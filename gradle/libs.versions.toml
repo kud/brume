@@ -3,12 +3,12 @@
 # Kotlin 2.4 line has no Room in the cache. Neither app uses Media3, and it is not in the cache, so
 # playback uses the platform MediaSession (CLAUDE.md, "Playback").
 [versions]
-agp = "8.7.3"
+agp = "9.5.3"
 kotlin = "2.0.21"
 ksp = "2.0.21-1.0.25"
 serialization-json = "1.7.3"
 room = "2.6.1"
-compose-bom = "2024.10.01"
+compose-bom = "2026.12.00"
 activity-compose = "1.9.2"
 core-ktx = "1.13.1"
 # In the offline cache (tutti's); needs compileSdk 35 and AGP 8.6+, both met.
