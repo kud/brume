@@ -35,7 +35,7 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - uses: gradle/actions/setup-gradle@v6.4.0
+      - uses: gradle/actions/setup-gradle@v6.5.0
 
       - name: Test, lint and assemble
         # The github build (with the updater) is tested and linted; the fdroid build, with no
@@ -140,7 +140,7 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - uses: gradle/actions/setup-gradle@v6.4.0
+      - uses: gradle/actions/setup-gradle@v6.5.0
 
       - name: Assemble release
         if: env.SIGNED == 'true'
