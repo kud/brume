@@ -4,13 +4,12 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 // Brume v0.1 uses, written to Gamme's spec.md. Adopting the kit later replaces this module's contents.
 plugins {
     id("com.android.library")
-    id("org.jetbrains.kotlin.android")
     alias(libs.plugins.kotlin.compose)
 }
 
 android {
     namespace = "app.beansontoast.design"
-    compileSdk = 35
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
     defaultConfig { minSdk = 29 }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -27,11 +26,4 @@ dependencies {
     api(libs.compose.foundation)
     api(libs.compose.material3)
     api(libs.compose.material.icons.core)
-    // Not used directly: they pin the graph to the versions the offline cache holds (pastille's set).
-    implementation(libs.core.ktx)
-    implementation(libs.activity.compose)
-    implementation(libs.lifecycle.runtime.ktx)
-    implementation(libs.lifecycle.runtime.compose)
-    implementation(libs.savedstate)
-    implementation(libs.coroutines.android)
 }

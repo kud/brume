@@ -67,7 +67,7 @@ import java.util.zip.DeflaterOutputStream
 
 /**
  * Local design renders, invented data only (pastille's RedesignRenders). Run only with
- * BRUME_RENDERS=<dir>: `BRUME_RENDERS=/tmp/shots ./gradlew --offline :app:testDebugUnitTest --tests '*Renders*'`.
+ * BRUME_RENDERS=<dir>: `BRUME_RENDERS=/tmp/shots ./gradlew :app:testDebugUnitTest --tests '*Renders*'`.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

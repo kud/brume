@@ -31,7 +31,7 @@ import java.io.File
 /**
  * Comprendre as play (Iris, 2026-10-31): the decibel dial at set levels, night and day; dial frames
  * for the GIF; two advice cards; and the tab's new top. French, 360x780, motion still.
- * `BRUME_RENDERS=<dir> ./gradlew --offline :app:testDebugUnitTest --tests '*LearnPlayRenders*'`.
+ * `BRUME_RENDERS=<dir> ./gradlew :app:testDebugUnitTest --tests '*LearnPlayRenders*'`.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

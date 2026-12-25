@@ -102,6 +102,21 @@ class GuardsTest {
         }
     }
 
+    /**
+     * The release build drops every resource it sees no use of, and a name built at run time is one it
+     * can't see: Learn, the tips, the help lines and the decibel dial would lose their words in the
+     * release alone. Every prefix looked up by name must be in keep.xml.
+     */
+    @Test fun `resources found by name are kept in the release build`() {
+        val lookup = Regex("getIdentifier\\(\"([a-z]+_)[^\"]*\\$.*?\", \"(string|drawable)\"")
+        val keep = File("src/main/res/raw/keep.xml").readText()
+        val byName = (sources + githubSources).flatMap { f -> lookup.findAll(f.readText()).map { "@${it.groupValues[2]}/${it.groupValues[1]}*" } }.toSet()
+        val calls = (sources + githubSources).sumOf { Regex("\\.getIdentifier\\(").findAll(it.readText()).count() }
+        assertEquals("every getIdentifier call read", calls, (sources + githubSources).sumOf { f -> lookup.findAll(f.readText()).count() })
+        assertTrue("$byName", byName.size >= 5)
+        byName.forEach { assertTrue("$it is missing from keep.xml", it in keep) }
+    }
+
     // « Mon acouphène » (2026-11-01): finding and describing, never testing or diagnosing, and no programme.
     private val clinical = Regex(
         "\\b(test|tests|testing|measure|measurement|detect|detection|assessment|diagnos\\w*|programme|program|" +

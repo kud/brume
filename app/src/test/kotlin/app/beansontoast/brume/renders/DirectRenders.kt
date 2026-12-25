@@ -41,7 +41,7 @@ import java.time.LocalDate
 
 /**
  * Direct tabs (Erwann, 2026-10-31), in French at 360x780, night and day, on invented data.
- * `BRUME_RENDERS=<dir> ./gradlew --offline :app:testDebugUnitTest --tests '*DirectRenders*'`.
+ * `BRUME_RENDERS=<dir> ./gradlew :app:testDebugUnitTest --tests '*DirectRenders*'`.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

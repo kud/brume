@@ -12,11 +12,12 @@ The name lives only in `gradle.properties` (`app.name`, `app.label`, `app.applic
 
 ## Working here
 
-- Full check, offline: `export ANDROID_HOME=/root/android-sdk; ./gradlew --offline -q :core:test :app:testGithubDebugUnitTest :app:testFdroidDebugUnitTest :app:lintGithubDebug :app:assembleGithubDebug :app:assembleFdroidDebug`, then `grep -c 'severity="Error"' app/build/reports/lint-results-githubDebug.xml` must print 0. Run it before every commit you'd push.
-- Versions are pastille's set (AGP 8.7.3, Gradle 8.10.2, Kotlin 2.0.21, KSP, Room 2.6.1, Compose BOM 2024.10.01, Robolectric 4.14.1) because it is the set the offline cache holds. `savedstate` and `kotlinx-coroutines-android` are pinned only to keep the graph inside the cache. A new or bumped dependency won't resolve offline; then CI is the compiler.
-- **Playback** uses the platform `MediaSession` and `Notification.MediaStyle`, not Media3: Media3 is not in the offline cache. Swap when a build can resolve it.
+- Full check: `export ANDROID_HOME=/root/android-sdk; ./gradlew -q :core:test :app:testGithubDebugUnitTest :app:testFdroidDebugUnitTest :app:lintGithubDebug :app:assembleGithubDebug :app:assembleFdroidDebug`, then `grep -c 'severity="Error"' app/build/reports/lint-results-githubDebug.xml` must print 0. Run it before every commit you'd push.
+- Versions move together, in `gradle/libs.versions.toml`: AGP 9 with its built-in Kotlin (no `org.jetbrains.kotlin.android`; `kotlin-jvm` in the root build sets the Kotlin version for every module), Gradle 9, KSP, Room, the Compose BOM and Robolectric. `compileSdk` follows what AndroidX asks for (37.2); `targetSdk` stays 35 until its behaviour changes are tested on a phone. Dependabot proposes updates weekly.
+- The release build shrinks resources it sees no use of. Anything found by name (`getIdentifier`) must have its prefix in `res/raw/keep.xml`; `GuardsTest` checks.
+- **Playback** uses the platform `MediaSession` and `Notification.MediaStyle`, not Media3. Media3 resolves now; the swap is a change of its own.
 - Room schemas are exported to `app/schemas` and committed; CI fails if they drift. Any schema change bumps the version and adds a migration test (`DatabaseTest`): stored data survives upgrades.
-- Renders: `BRUME_RENDERS=<dir> ./gradlew --offline :app:testGithubDebugUnitTest --tests '*Renders*'` writes PNGs of each screen on invented data.
+- Renders: `BRUME_RENDERS=<dir> ./gradlew :app:testGithubDebugUnitTest --tests '*Renders*'` writes PNGs of each screen on invented data.
 - **Sync** (ADR `docs/adr/0001-folder-sync.md`): a user-chosen SAF folder holding `brume-sync.json`, merged by `:core` `sync/SyncMerge` (per-day later save wins, sessions union, settings per group). Levels never sync. The storage app uploads; sync never touches the network.
 - Strings in English `values/` and French `values-fr/`, always both, in `src/main/res` and `src/github/res` (`GuardsTest` checks).
 - **Updater** (`docs/updates.md`): pastille's, copied until Gamme's `kit/updates` exists; `update/Updates.kt` stays identical to pastille's but for its header and package, and the drift is listed in the doc. Each install follows its own variant: `.debug` takes `brume-<v>-debug.apk`, release `brume-<v>.apk`, so CI must keep those asset names. Never change the versionCode formula in `.github/workflows/android.yml`.

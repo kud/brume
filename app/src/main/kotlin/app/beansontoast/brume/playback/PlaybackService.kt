@@ -36,8 +36,8 @@ import kotlin.concurrent.thread
 
 /**
  * Pumps the engine into an AudioTrack from a foreground mediaPlayback service, so it keeps playing
- * with the screen off. Platform MediaSession for the lock screen and Bluetooth buttons (Media3 is not
- * in the offline build cache; see CLAUDE.md). Pauses on any change of output route and on focus loss.
+ * with the screen off. Platform MediaSession for the lock screen and Bluetooth buttons (not Media3:
+ * see CLAUDE.md). Pauses on any change of output route and on focus loss.
  */
 class PlaybackService : Service() {
     private val player by lazy { (application as BrumeApp).graph.player }
