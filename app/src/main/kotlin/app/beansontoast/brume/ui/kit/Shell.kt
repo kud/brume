@@ -29,6 +29,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -42,7 +44,14 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -56,6 +65,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import app.beansontoast.brume.R
 import app.beansontoast.design.LocalReducedMotion
+import kotlinx.coroutines.delay
 
 /** The one thing a page asks for at the bottom of the screen: « Start », « Save ». */
 private data class BarClaim(val text: String, val glyph: Glyph?, val enabled: Boolean, val owner: Any)
@@ -66,6 +76,9 @@ class BarSlot internal constructor() {
     private var act: () -> Unit = {}
     internal val button: (@Composable (Modifier) -> Unit)?
         get() = claim?.let { c -> { m -> PrimaryButton(c.text, { act() }, m, c.glyph, c.enabled) } }
+
+    /** How dark the page and the tabs are, 0 to 1 (`Dim`). */
+    internal var dim by mutableFloatStateOf(0f)
 
     /** A line that offers one way back, above the bar: « “Cabin” deleted. Undo ». */
     internal var notice by mutableStateOf<NoticeClaim?>(null)
@@ -87,6 +100,20 @@ fun PrimaryAction(text: String, onClick: () -> Unit, glyph: Glyph? = null, enabl
     SideEffect { slot.put(text, glyph, enabled, owner) { act() } }
     DisposableEffect(slot) { onDispose { slot.drop(owner) } }
 }
+
+/**
+ * Darkens everything but the bottom bar to [amount], for eyes that are closing. Any touch brings
+ * the light back for a while; that touch does nothing else.
+ */
+@Composable
+fun Dim(amount: Float) {
+    val slot = LocalBar.current ?: return
+    SideEffect { slot.dim = amount }
+    DisposableEffect(slot) { onDispose { slot.dim = 0f } }
+}
+
+/** How long a touch keeps a dimmed page lit. */
+private const val LIT_MS = 8_000L
 
 /** Something just done, and the word that undoes it. It stays as long as this is called: no countdown. */
 @Composable
@@ -113,8 +140,29 @@ fun Shell(
 ) {
     val slot = remember { BarSlot() }
     val sheet = remember { SheetSlot() }
+    var touched by remember { mutableIntStateOf(0) }
+    var lit by remember { mutableStateOf(false) }
+    LaunchedEffect(touched) { if (touched > 0) { delay(LIT_MS); lit = false } }
+    val dark by eased(if (lit) 0f else slot.dim, Pace.BAR)
+    var bar by remember { mutableStateOf(0f..0f) }
     // Behind a sheet, the page is not there for TalkBack.
-    Column(Modifier.fillMaxSize().background(LocalTokens.current.ground).then(if (sheet.held != null) Modifier.clearAndSetSemantics { } else Modifier)
+    Column(Modifier.fillMaxSize().background(LocalTokens.current.ground)
+        .drawWithContent {
+            drawContent()
+            if (dark > 0f) {
+                drawRect(Color.Black, size = Size(size.width, bar.start), alpha = dark)
+                drawRect(Color.Black, Offset(0f, bar.endInclusive), Size(size.width, size.height - bar.endInclusive), alpha = dark)
+            }
+        }
+        .pointerInput(slot) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                if (slot.dim < 0.3f || down.position.y in bar) return@awaitEachGesture
+                val wake = !lit
+                lit = true; touched++
+                if (wake) { down.consume(); do { val e = awaitPointerEvent(PointerEventPass.Initial); e.changes.forEach { it.consume() } } while (e.changes.any { it.pressed }) }
+            }
+        }.then(if (sheet.held != null) Modifier.clearAndSetSemantics { } else Modifier)
         .statusBarsPadding().navigationBarsPadding().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.weight(1f).fillMaxWidth()) { CompositionLocalProvider(LocalBar provides slot, LocalSheet provides sheet) { content() } }
         slot.notice?.let { n ->
@@ -131,7 +179,7 @@ fun Shell(
             }
         }
         val first = slot.button ?: if (sounding) { m -> PrimaryButton(stringResource(R.string.action_pause), onPause, m, Glyph.PAUSE) } else null
-        BottomBar(first, if (sounding) { m -> TooLoud(onTooLoud, m) } else null)
+        Box(Modifier.onGloballyPositioned { it.boundsInRoot().let { b -> bar = b.top..b.bottom } }) { BottomBar(first, if (sounding) { m -> TooLoud(onTooLoud, m) } else null) }
         if (tab != null) TabBar(tab, onTab)
     }
     SheetLayer(sheet, stringResource(R.string.sheet_close), if (sounding) onTooLoud else null)
@@ -164,7 +212,7 @@ fun Page(title: String, onBack: (() -> Unit)? = null, end: (@Composable () -> Un
         Column(Modifier.widthIn(max = Space.column + Space.margin * 2).fillMaxWidth().padding(start = Space.margin, end = Space.margin, top = 8.dp, bottom = 6.dp)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (onBack != null) BackButton(onBack)
-                Text(title, Modifier.weight(1f).semantics { heading() }, style = capped(if (onBack != null) Type.titleSub else Type.title, TITLE_CAP))
+                if (title.isNotEmpty()) Fitted(title, capped(if (onBack != null) Type.titleSub else Type.title, TITLE_CAP), Modifier.weight(1f).semantics { heading() })
                 if (end != null && !stack) end()
             }
             if (stack) end()

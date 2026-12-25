@@ -3,7 +3,14 @@ package app.beansontoast.brume.ui.kit
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -82,6 +89,7 @@ object Type {
     /** A value between − and +. */ val value = style(40, 46, 700, -0.02)
     /** A mix's name in the list. */ val mix = style(19, 24, 650)
     /** What is typed. */ val field = style(19, 25, 600)
+    /** A meditation's line, read from a distance. */ val said = style(30, 38, 600, -0.015)
     val body = style(17, 23, 500)
     val button = style(17, 23, 700)
     val row = style(17, 23, 650)
@@ -100,6 +108,23 @@ fun capped(style: TextStyle, cap: Float): TextStyle {
     val density = LocalDensity.current
     if (density.fontScale <= cap) return style
     return with(density) { style.copy(fontSize = (style.fontSize.value * cap).dp.toSp(), lineHeight = (style.lineHeight.value * cap).dp.toSp()) }
+}
+
+/**
+ * Large words, made smaller when the longest one would not fit its line: a word is never broken.
+ * [among] are the others that take its place, so the size doesn't change from one to the next.
+ */
+@Composable
+fun Fitted(text: String, style: TextStyle, modifier: Modifier = Modifier, among: List<String> = listOf(text), align: TextAlign = TextAlign.Start) = BoxWithConstraints(modifier) {
+    val measure = rememberTextMeasurer()
+    val room = constraints.maxWidth
+    val fit = remember(among, style, room) {
+        val widest = among.flatMap { it.split(' ') }.maxOf { measure.measure(it, style, softWrap = false).size.width }
+        if (widest <= room) 1f else 0.98f * room / widest
+    }
+    // Through pixels: large sizes grow less than small ones with the font scale, so a size in sp can't simply be multiplied.
+    val fitted = with(LocalDensity.current) { style.copy(fontSize = (style.fontSize.toPx() * fit).toSp(), lineHeight = (style.lineHeight.toPx() * fit).toSp()) }
+    Text(text, Modifier.fillMaxWidth(), style = if (fit == 1f) style else fitted, textAlign = align)
 }
 
 const val TITLE_CAP = 1.25f

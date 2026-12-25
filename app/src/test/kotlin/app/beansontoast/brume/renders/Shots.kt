@@ -32,6 +32,16 @@ import app.beansontoast.brume.core.sound.SoundEngine
 import app.beansontoast.brume.core.sound.ToneSettings
 import app.beansontoast.brume.playback.Output
 import app.beansontoast.brume.playback.OutputKind
+import app.beansontoast.brume.core.breath.Technique
+import app.beansontoast.brume.voice.Voice
+import app.beansontoast.brume.ui.BreathHome
+import app.beansontoast.brume.ui.BreathSession
+import app.beansontoast.brume.ui.BreathSettings
+import app.beansontoast.brume.ui.BreathSetup
+import app.beansontoast.brume.ui.Meditation
+import app.beansontoast.brume.ui.MeditationSession
+import app.beansontoast.brume.ui.MeditationSettings
+import app.beansontoast.brume.ui.MeditationSetup
 import app.beansontoast.brume.ui.ListenActions
 import app.beansontoast.brume.ui.MixActions
 import app.beansontoast.brume.ui.MixesPage
@@ -106,6 +116,21 @@ class Shots(private val fr: Boolean, private val night: Boolean, private val sca
         Shot("tones-silent", false) { Framed(Tab.SOUNDS) { TonesPage(tones.copy(playing = false), ListenActions(), TonesNav(), {}) } },
         Shot("tones-trims", true) { Framed(Tab.SOUNDS, playing = true) { ToneTrimsPage(tones, ListenActions(), {}) } },
         Shot("tones-how", false) { Framed(Tab.SOUNDS) { TonesHowPage {} } },
+        Shot("breath", false) { Framed(Tab.BREATH) { BreathHome(BreathSetup(), true, true, {}, {}, {}) } },
+        Shot("breath-off", false) { Framed(Tab.BREATH) { BreathHome(BreathSetup(), false, false, {}, {}, {}) } },
+        Shot("breath-set", false) { Framed(Tab.BREATH) { BreathSettings(BreathSetup(sound = true, voice = false), names, Voice.State.IDLE, {}, {}, {}) } },
+        Shot("breath-set-hold", true) { Framed(Tab.BREATH, playing = true) { BreathSettings(BreathSetup(Technique.FOUR_SEVEN_EIGHT), names, Voice.State.MISSING, {}, {}, {}) } },
+        Shot("breath-set-hum", false) { Framed(Tab.BREATH) { BreathSettings(BreathSetup(Technique.HUM), names, Voice.State.IDLE, {}, {}, {}) } },
+        Shot("breathing-in", true) { Framed(Tab.BREATH, playing = true) { BreathSession(BreathSetup(), 0, {}, elapsed = 42.6) } },
+        Shot("breathing-hold", false) { Framed(Tab.BREATH) { BreathSession(BreathSetup(Technique.BOX), 0, {}, elapsed = 28.9) } },
+        Shot("breathing-out", true) { Framed(Tab.BREATH, playing = true) { BreathSession(BreathSetup(Technique.HUM), 0, {}, elapsed = 31.0) } },
+        Shot("breathing-still", false) { Framed(Tab.BREATH) { BreathSession(BreathSetup(), 0, {}, elapsed = 42.6, still = true) } },
+        Shot("breathing-over", true) { Framed(Tab.BREATH, playing = true) { BreathSession(BreathSetup(), 0, {}, elapsed = 900.0, after = w("The sound goes on, 38\u00a0min left.", "Le son continue, encore 38\u00a0min.")) } },
+        Shot("med-set", false) { Framed(Tab.BREATH) { MeditationSettings(MeditationSetup(Meditation.BODY), names, Voice.State.IDLE, {}, {}, {}) } },
+        Shot("med-set-timer", false) { Framed(Tab.BREATH) { MeditationSettings(MeditationSetup(Meditation.TIMER, 10), names, Voice.State.IDLE, {}, {}, {}) } },
+        Shot("meditating", true) { Framed(Tab.BREATH, playing = true) { MeditationSession(MeditationSetup(Meditation.BODY), 0, {}, elapsed = 2.0) } },
+        Shot("meditating-dim", true) { Framed(Tab.BREATH, playing = true) { MeditationSession(MeditationSetup(Meditation.BODY), 0, {}, elapsed = 156.0) } },
+        Shot("meditating-over", false) { Framed(Tab.BREATH) { MeditationSession(MeditationSetup(Meditation.BODY), 0, {}, elapsed = 400.0) } },
         Shot("kit-tiles", false) { Tiles() },
         Shot("kit-controls", false) { Controls() },
     )
@@ -124,6 +149,7 @@ class Shots(private val fr: Boolean, private val night: Boolean, private val sca
     private fun saved(id: String, name: String, timer: Int?, vararg a: Ambience) = SavedMix(id, name, Mix(a.map { MixLayer(Sound.Recorded(it)) }, timer))
     private val kept = listOf(saved("m1", w("Cabin", "Chalet"), null, Ambience.FIRE, Ambience.STORM, Ambience.CAFE), saved("m2", w("Journey", "Voyage"), 75, Ambience.TRAIN, Ambience.WIND),
         saved("m3", w("Quiet morning", "Matin calme"), 20, Ambience.STREAM, Ambience.BIRDS))
+    private val names = w("Brown + Rain", "Brun + Pluie")
     private val house = if (night) House.SLEEP else House.SETTLE
 
     /** A page as the app frames it, with the bar and the tabs. */

@@ -116,7 +116,8 @@ fun <K : Any> Pages(target: K, from: (K, K) -> Int, modifier: Modifier = Modifie
             return@LaunchedEffect
         }
         if (shown != target) {
-            alpha.ease(0f, Pace.PAGE_OUT, reduced)
+            // Already on its way out, it only takes what is left.
+            alpha.ease(0f, (Pace.PAGE_OUT * alpha.value).toInt(), reduced)
             slide.snapTo(if (reduced) 0f else from(shown, target).toFloat())
             shown = target
             arrival.snapTo(1f)

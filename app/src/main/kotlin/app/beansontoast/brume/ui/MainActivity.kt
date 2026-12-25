@@ -32,7 +32,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.LaunchedEffect
-import androidx.activity.compose.BackHandler
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -141,8 +140,8 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     var breathStartedAt by rememberSaveable { mutableStateOf<Long?>(null) }
     var meditationStartedAt by rememberSaveable { mutableStateOf<Long?>(null) }
     var breathStartedSound by rememberSaveable { mutableStateOf(false) }
-    // What to read before a breathing session (how to sit, the hold note the first time), shown in its place.
-    var breathPrelude by rememberSaveable { mutableStateOf(false) }
+    // « Too loud » was touched during this session: its voice and its bells stay quiet to the end.
+    var hushed by rememberSaveable { mutableStateOf(false) }
     val bells = remember { Bells() }
     // The guide's voice: the phone's offline text-to-speech, woken only when Breathe or a session is near.
     val voice = remember { Voice(context) }
@@ -238,34 +237,34 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
 
 
     // The sound underneath goes through the player as ever: its fade-in, its levels, Too loud.
-    // Already playing, it plays on and is left playing after. Breathe and Meditation share this.
-    fun startUnderneath(wanted: Boolean) {
-        breathStartedSound = wanted && player.hasSound && !player.playing
-        if (breathStartedSound) graph.player.play()
-    }
-    fun beginBreath() {
-        if (breath.pattern.holds) graph.settings.holdNoteSeen = true
-        breathPrelude = false
-        startUnderneath(breath.sound); breathStartedAt = System.currentTimeMillis()
-    }
+    // Already playing, it plays on and is left playing after. Breathing and meditation share this.
     fun startBreath() {
         if (breath.voice) voice.prepare()
-        if (breath.prelude(graph.settings.holdNoteSeen)) breathPrelude = true else beginBreath()
+        hushed = false
+        breathStartedSound = breath.sound && listening.startUnderneath(house)
+        meditationStartedAt = null; breathStartedAt = System.currentTimeMillis()
+        push("breathing")
     }
     fun startMeditation() {
         if (meditation.voice && meditation.meditation.guided != null) voice.prepare()
-        startUnderneath(meditation.sound); meditationStartedAt = System.currentTimeMillis()
+        hushed = false
+        breathStartedSound = meditation.sound && listening.startUnderneath(house)
+        breathStartedAt = null; meditationStartedAt = System.currentTimeMillis()
+        push("meditating")
     }
-    // « Respirer normalement », End or Back: the session gives way by the route's slow cross-fade, no question asked.
-    fun endBreath() {
+    /** Over, or ended before its time: no question asked. */
+    fun endSession() {
         if (breathStartedSound) graph.player.pause(EndedBy.USER)
         breathStartedSound = false
         bells.stop()
         voice.hush()
-        breathPrelude = false
         breathStartedAt = null
         meditationStartedAt = null
+        stacks[Tab.BREATH.ordinal] = stacks[Tab.BREATH.ordinal].substringBeforeLast("/", "")
     }
+    val inSession = breathStartedAt != null || meditationStartedAt != null
+    // Leaving the tab leaves its voice and its bells behind; the session itself goes on.
+    LaunchedEffect(tab) { if (tab != Tab.BREATH) { voice.hush(); bells.stop() } }
 
     // Bells and voice follow the session's level: the sound under it, or the listening level when none
     // plays, so neither is ever louder than the session.
@@ -273,6 +272,13 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     // The voice wakes when Respirer (and its setup sheet) is in view, so its row can say if it is missing.
     val voiceNear = tab == Tab.BREATH
     LaunchedEffect(voiceNear) { if (voiceNear) voice.prepare() }
+
+    // A meditation rings its bells; an exercise only speaks if it is asked to.
+    val speaks = meditationStartedAt != null || (breathStartedAt != null && breath.voice && voiceState != Voice.State.MISSING)
+    fun tooLoud() {
+        if (inSession) { hushed = true; voice.hush(); bells.stop() }
+        if (player.playing) listening.tooLoud()
+    }
 
     fun keepBreath(it: BreathSetup) {
         breath = it
@@ -316,50 +322,30 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     MotifsTheme(night = isSystemInDarkTheme() || night) {
         CompositionLocalProvider(LocalCountry provides country) {
             Box(Modifier.fillMaxSize()) {
-                val route = when {
-                    showIntro -> Route(Route.INTRO)
-                    breathStartedAt != null -> Route(Route.BREATH, breathStartedAt)
-                    breathPrelude -> Route(Route.PRELUDE)
-                    meditationStartedAt != null -> Route(Route.MEDITATION, meditationStartedAt)
-                    else -> Route(Route.HOME)
-                }
                 val here = Place(tab, stack.joinToString("/"))
-                Pages(route, from = { _, _ -> 0 }, modifier = Modifier.fillMaxSize()) { r ->
-                if (r.kind == Route.INTRO) {
+                Pages(showIntro, from = { _, _ -> 0 }, modifier = Modifier.fillMaxSize()) { intro ->
+                if (intro) {
                     Onboarding(onFinish = { setPitch ->
                         graph.settings.setIntroSeen()
                         showIntro = false
                         // Setting the pitch from the intro turns Tones back on if it was off.
                         if (setPitch) { if (!modules.tones) graph.settings.setModules(modules.copy(tones = true)); open(Tab.SOUNDS, "tones") }
                     })
-                } else if (r.kind == Route.PRELUDE) {
-                    BackHandler { endBreath() }
-                    BreathPrelude(breath, safety = breath.pattern.holds && !graph.settings.holdNoteSeen, onStart = ::beginBreath, onBack = ::endBreath)
-                } else if (r.kind == Route.BREATH) {
-                    BackHandler { endBreath() }
-                    val gain = Bell.gain(sessionLevel, 1f)
-                    BreathSession(breath.plan(), r.at!!, night, breath.haptics, onEnd = ::endBreath,
-                        speak = { cue: Cue -> voice.say(resources.getString(cue.spoken()), gain, flush = true) }.takeIf { breath.voice })
-                } else if (r.kind == Route.MEDITATION) {
-                    BackHandler { endBreath() }
-                    val gain = Bell.gain(sessionLevel, 1f)
-                    MeditationSession(meditation, r.at!!, night, onEnd = ::endBreath, onBell = { bells.ring(Bell.gain(sessionLevel, it.strength)) },
-                        speak = { line: Line -> voice.say(resources.getString(line.text()), gain, flush = false) }.takeIf { meditation.voice })
                 } else {
                     // Back closes a page, then comes to Sounds, then leaves. The page follows the finger.
                     val drag = remember { BackDrag() }
                     PredictiveBackHandler(enabled = stack.isNotEmpty() || tab != Tab.SOUNDS) { events ->
                         try {
                             events.collect { drag.at = it.progress }
-                            if (stack.isNotEmpty()) pop() else tab = Tab.SOUNDS
+                            if (tab == Tab.BREATH && inSession) endSession() else if (stack.isNotEmpty()) pop() else tab = Tab.SOUNDS
                         } catch (e: CancellationException) {
                             drag.at = 0f
                             throw e
                         }
                     }
                     Shell(
-                        tab, onTab = { if (it == tab) stacks[it.ordinal] = "" else tab = it },
-                        sounding = player.playing, onPause = { graph.player.pause(EndedBy.USER) }, onTooLoud = listening::tooLoud,
+                        tab, onTab = { if (it != tab) tab = it else { if (it == Tab.BREATH && inSession) endSession(); stacks[it.ordinal] = "" } },
+                        sounding = player.playing || (tab == Tab.BREATH && speaks && !hushed), onPause = { graph.player.pause(EndedBy.USER) }, onTooLoud = ::tooLoud,
                     ) {
                     Pages(here, from = Place::side, modifier = Modifier.fillMaxSize(), back = drag, grows = { a, b -> a == Place(Tab.SOUNDS, "") && b == Place(Tab.SOUNDS, "play") }) { place ->
                         val at = place.pages.substringAfterLast('/')
@@ -397,16 +383,23 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                                     }
                                 }
                             }
-                            Tab.BREATH -> when (at) {
-                                "" -> Page(stringResource(R.string.tab_breath)) {
-                                    if (modules.breath) EntryRow(stringResource(R.string.scene_breathe), stringResource(R.string.fn_breathe_line), { push("breathe") })
-                                    if (modules.meditation) EntryRow(stringResource(R.string.fn_meditate), stringResource(R.string.fn_meditate_line), { push("meditate") })
-                                }
-                                "breathe" -> Hosted(stringResource(R.string.scene_breathe), back) {
-                                    BreatheScreen(breath, onChange = ::keepBreath, onStart = ::startBreath, soundName = chosenSound(context, player).ifEmpty { null }, voice = voiceState)
-                                }
-                                else -> Hosted(stringResource(R.string.fn_meditate), back) {
-                                    MeditateScreen(meditation, chosenSound(context, player).ifEmpty { null }, voiceState, onChange = ::keepMeditation, onStart = ::startMeditation)
+                            Tab.BREATH -> {
+                                val under = soundNames(listening.underneath(house))
+                                val gain = Bell.gain(sessionLevel, 1f)
+                                // What is still heard once a session is over: only what it did not start itself.
+                                val after = if (player.playing && !breathStartedSound) player.timerRemainingMinutes?.let { stringResource(R.string.breath_sound_goes_on_for, duration(it)) } ?: stringResource(R.string.breath_sound_goes_on) else null
+                                when {
+                                    at == "breathing" && breathStartedAt != null -> BreathSession(breath, breathStartedAt!!, ::endSession, after = after,
+                                        speak = { cue: Cue -> voice.say(resources.getString(cue.spoken()), gain, flush = true) }.takeIf { breath.voice && !hushed })
+                                    at == "meditating" && meditationStartedAt != null -> MeditationSession(meditation, meditationStartedAt!!, ::endSession, after = after,
+                                        onBell = { if (!hushed) bells.ring(Bell.gain(sessionLevel, it.strength)) },
+                                        speak = { line: Line -> voice.say(resources.getString(line.text()), gain, flush = false) }.takeIf { meditation.voice && !hushed })
+                                    at.startsWith("set:") -> BreathSettings(breath, under, voiceState, ::keepBreath, ::startBreath, ::pop)
+                                    at.startsWith("med:") -> MeditationSettings(meditation, under, voiceState, ::keepMeditation, ::startMeditation, ::pop)
+                                    else -> BreathHome(breath, modules.breath, modules.meditation,
+                                        onTechnique = { keepBreath(breath.copy(technique = it)); push("set:${it.name}") },
+                                        onMeditation = { keepMeditation(meditation.copy(meditation = it)); push("med:${it.name}") },
+                                        onTurnOn = { graph.settings.setModules(modules.copy(breath = true, meditation = true)) })
                                 }
                             }
                             Tab.JOURNAL -> when {
@@ -453,17 +446,12 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                 }
                 LaunchIntroOverlay(intro)
                 // A newer build found on opening offers itself once, never over the introduction or a session.
-                UpdatesOnOpen(canAnnounce = { !showIntro && !breathPrelude && breathStartedAt == null && meditationStartedAt == null }, onFound = { showUpdate = true })
+                UpdatesOnOpen(canAnnounce = { !showIntro && !inSession }, onFound = { showUpdate = true })
                 // Always composed, so it fades and rises like every quiet sheet rather than popping.
                 UpdateSheet(open = showUpdate, onDismiss = { showUpdate = false })
             }
         }
     }
-}
-
-/** Where the app stands: the introduction, a session started at [at], or home. */
-private data class Route(val kind: Int, val at: Long? = null) {
-    companion object { const val INTRO = 0; const val BREATH = 1; const val MEDITATION = 2; const val HOME = 3; const val PRELUDE = 4 }
 }
 
 /** Where navigation stands: a tab, and the pages open in it. */

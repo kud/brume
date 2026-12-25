@@ -60,6 +60,17 @@ class Listening(private val player: Player, private val settings: Settings, priv
         if (!player.ui.value.playing) player.play()
     }
 
+    /** What a session would put under itself: what is on, else the mix last on, else [house]'s. */
+    fun underneath(house: House): List<Sound> = player.ui.value.sounds.ifEmpty { mixOf(house).sounds }
+
+    /** Starts the sound under a session, fading in as ever. Already playing, it plays on. True when this started it. */
+    fun startUnderneath(house: House): Boolean {
+        val ui = player.ui.value
+        if (ui.playing && ui.mode == Mode.SOUNDS) return false
+        if (ui.sounds.isEmpty()) start(house) else { player.selectMode(Mode.SOUNDS); player.play() }
+        return true
+    }
+
     /** A touch on a tile. Silent, it starts that sound alone; otherwise it puts it in the mix, or takes it out. */
     fun touch(sound: Sound) {
         val ui = player.ui.value

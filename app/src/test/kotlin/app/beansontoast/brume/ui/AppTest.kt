@@ -26,9 +26,11 @@ class AppTest {
     @get:Rule val compose = createEmptyComposeRule()
     private val graph by lazy { (ApplicationProvider.getApplicationContext<android.app.Application>() as BrumeApp).graph }
 
+    private lateinit var scenario: ActivityScenario<MainActivity>
+
     @Before fun open() {
         graph.settings.setIntroSeen()
-        ActivityScenario.launch(MainActivity::class.java)
+        scenario = ActivityScenario.launch(MainActivity::class.java)
         compose.waitForIdle()
     }
 
@@ -64,5 +66,31 @@ class AppTest {
         touch("Keep"); compose.waitUntil(5_000) { compose.onAllNodes(hasText("Kept")).fetchSemanticsNodes().isNotEmpty() }
         touch("Sounds"); touch("Mixes")
         compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription("Fire. ", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun `a meditation can be silenced, and ended, from its own page`() {
+        touch("Breath"); touch("Body"); touch("Start")
+        // Its bells sound even with no sound underneath, so the way to cut them is there.
+        tooLoud().assertIsDisplayed().performClick()
+        compose.waitForIdle()
+        tooLoud().assertDoesNotExist()
+        touch("End")
+        compose.onNodeWithText("Start").assertIsDisplayed()
+    }
+
+    @Test fun `a session goes on behind another tab, and back ends it`() {
+        touch("Breath"); touch("near and far"); touch("Start")
+        touch("Journal"); touch("Breath")
+        compose.onNodeWithText("End").assertIsDisplayed()
+        scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        compose.onNodeWithText("Start").assertIsDisplayed()
+    }
+
+    @Test fun `with both practices off, the breath tab offers them back`() {
+        graph.settings.setModules(app.beansontoast.brume.Modules(breath = false, meditation = false))
+        touch("Breath"); touch("Turn back on")
+        compose.onNodeWithText("Box").assertIsDisplayed()
+        assertTrue(graph.settings.modules.value.meditation)
     }
 }
