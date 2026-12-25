@@ -67,7 +67,6 @@
     <string name="noise_pink_hint">Softer, balanced</string>
     <string name="noise_brown_hint">Deep and low</string>
     <string name="noise_grey_hint">Even to the ear</string>
-    <string name="listen_levels">Levels</string>
     <string name="listen_state_empty">Choose a sound above.</string>
     <string name="listen_state_ready">Ready: %1$s. It starts softly.</string>
     <string name="listen_state_playing">Playing: %1$s</string>
@@ -96,19 +95,12 @@
     <string name="ux_now_playing">Now playing</string>
     <string name="ux_ready">Ready to play</string>
     <string name="ux_remove">Remove</string>
-    <string name="ux_one_at_a_time">Playing a sound stops the tone pattern, and starting the tone pattern stops these sounds.</string>
     <string name="ux_tones_heading">Tone pattern</string>
     <string name="ux_tones_session">ACRN · a practice in timed sessions, on its own, never over other sounds.</string>
     <string name="ux_session_timer">Session</string>
     <string name="ux_tone_kind">Tone pattern</string>
     <string name="ux_level_short">%1$d/20</string>
-    <!-- The playing view (prototype) -->
-    <string name="play_back">Back to Listen</string>
-    <string name="play_with">with %1$s</string>
-    <string name="play_no_timer">No sleep timer</string>
     <string name="play_state_playing">Playing</string>
-    <string name="play_state_paused">Paused</string>
-    <string name="play_resume">Resume</string>
 
     <!-- The introduction (Iris, 2026-10-31): shown once, skippable, replayed from About Brume. -->
     <string name="intro_skip">Skip</string>
