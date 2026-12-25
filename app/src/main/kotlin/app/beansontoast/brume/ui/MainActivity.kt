@@ -1,5 +1,16 @@
 package app.beansontoast.brume.ui
 
+import android.Manifest
+import android.app.NotificationManager
+import android.content.Intent
+import android.net.Uri
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import app.beansontoast.brume.core.export.Csv
+import app.beansontoast.brume.reminder.JournalReminder
+import kotlinx.coroutines.flow.first
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.activity.compose.PredictiveBackHandler
 import app.beansontoast.brume.ui.kit.BackDrag
 import kotlinx.coroutines.CancellationException
@@ -65,7 +76,6 @@ import app.beansontoast.brume.core.breath.Technique
 import app.beansontoast.brume.core.guide.Line
 import app.beansontoast.brume.core.breath.Variants
 import app.beansontoast.brume.voice.Voice
-import androidx.compose.runtime.DisposableEffect
 import app.beansontoast.brume.core.sound.SoundEngine
 import app.beansontoast.brume.sync.ImportResult
 import app.beansontoast.brume.sync.SyncProblem
@@ -75,6 +85,13 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
+    /** Opened by the journal's reminder: the root goes to the journal, once. */
+    private var toJournal by mutableStateOf(false)
+
+    private fun fromReminder(intent: Intent?) { if (intent?.action == JournalReminder.OPEN) toJournal = true }
+
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); fromReminder(intent) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
         enableEdgeToEdge()
@@ -89,12 +106,13 @@ class MainActivity : ComponentActivity() {
             if (event == Lifecycle.Event.ON_START) { graph.player.onReturn(); graph.sync.request() }
             if (event == Lifecycle.Event.ON_STOP) graph.sync.flush()
         })
-        setContent { BrumeRoot(graph, intro) }
+        fromReminder(intent)
+        setContent { BrumeRoot(graph, intro, toJournal) { toJournal = false } }
     }
 }
 
 @Composable
-private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
+private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro, toJournal: Boolean, onJournal: () -> Unit) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
@@ -163,6 +181,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
         on = player.held && player.sounds.isNotEmpty(),
     )
     fun setTimer(minutes: Int?, until: Int?) { if (until != null) graph.settings.morning = until; listening.setTimer(minutes, until) }
+    LaunchedEffect(toJournal) { if (toJournal) { open(Tab.JOURNAL, ""); onJournal() } }
     // The mix of the hour: Sleep from 22:00 to 06:00, Settle the rest of the day, read as Brume comes to the screen.
     val house = if (nightNow) House.SLEEP else House.SETTLE
     // Tones is a practice, not a background: leaving its page pauses it. The sounds play on everywhere.
@@ -174,16 +193,37 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     val weekSeconds by remember(today) { graph.journal.weekSeconds(today) }.collectAsStateWithLifecycle(0L)
     var journalMessage by remember { mutableStateOf<String?>(null) }
 
-    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+    // Writing a file where the person says: the same for both, but for what is in it.
+    suspend fun write(uri: Uri, text: suspend () -> String) {
+        val ok = runCatching {
+            val all = text()
+            withContext(Dispatchers.IO) { context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(all.toByteArray()) } }
+        }.isSuccess
+        journalMessage = resources.getString(if (ok) R.string.journal_exported else R.string.journal_export_failed)
+    }
+    val exportJson = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) scope.launch { write(uri) { graph.journal.exportJson(BuildConfig.VERSION_NAME) } }
+    }
+    val exportCsv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
         if (uri != null) scope.launch {
-            val ok = runCatching {
-                val json = graph.journal.exportJson(BuildConfig.VERSION_NAME)
-                withContext(Dispatchers.IO) {
-                    context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(json.toByteArray()) }
-                }
-            }.isSuccess
-            journalMessage = resources.getString(if (ok) R.string.journal_exported else R.string.journal_export_failed)
+            write(uri) {
+                val headers = listOf(R.string.csv_day, R.string.scale_loud, R.string.scale_room, R.string.csv_tags, R.string.csv_note).map(resources::getString)
+                val comma = java.text.DecimalFormatSymbols.getInstance(resources.configuration.locales[0]).decimalSeparator == ','
+                Csv.journal(graph.journal.checkIns.first(), headers, if (comma) ';' else ',') { resources.getString(it.word()) }
+            }
         }
+    }
+    var reminder by remember { mutableStateOf(graph.settings.reminder) }
+    var reminderAt by remember { mutableStateOf(graph.settings.reminderAt) }
+    var notifies by remember { mutableStateOf(true) }
+    LifecycleResumeEffect(Unit) { notifies = context.getSystemService(NotificationManager::class.java).areNotificationsEnabled(); onPauseOrDispose { } }
+    val askToNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { notifies = it }
+    fun setReminder(on: Boolean, at: Int = reminderAt) {
+        // The permission is asked for here, when the reminder is, and at no other time.
+        if (on && !reminder && Build.VERSION.SDK_INT >= 33 && !notifies) askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
+        reminder = on; reminderAt = at
+        graph.settings.reminder = on; graph.settings.reminderAt = at
+        JournalReminder.schedule(context)
     }
 
     val syncState by graph.sync.state.collectAsStateWithLifecycle()
@@ -196,9 +236,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     val importFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             syncMessage = when (val result = graph.sync.import(uri)) {
-                is ImportResult.Done ->
-                    if (result.days == 0 && result.sessions == 0) resources.getString(R.string.import_nothing)
-                    else resources.getString(R.string.import_done, result.days, result.sessions)
+                is ImportResult.Done -> if (result.nothing) resources.getString(R.string.import_nothing) else importWords(resources, result)
                 is ImportResult.Failed ->
                     resources.getString(if (result.problem == SyncProblem.NEWER) R.string.import_newer else R.string.import_failed)
             }
@@ -262,6 +300,12 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
         meditationStartedAt = null
         stacks[Tab.BREATH.ordinal] = stacks[Tab.BREATH.ordinal].substringBeforeLast("/", "")
     }
+    val journalActions = JournalActions(
+        tab = { stacks[Tab.JOURNAL.ordinal] = it.page }, month = { push("month") },
+        day = { if (it == today) stacks[Tab.JOURNAL.ordinal] = "" else push("day:$it") }, card = { push("card:$it") },
+        save = { day, loudness, room, note -> scope.launch { graph.journal.save(CheckIn.of(day, loudness, room, note)); JournalReminder.clear(context) } },
+        exportJson = { exportJson.launch("brume-export-${LocalDate.now()}.json") }, exportCsv = { exportCsv.launch("brume-journal-${LocalDate.now()}.csv") },
+    )
     val inSession = breathStartedAt != null || meditationStartedAt != null
     // Leaving the tab leaves its voice and its bells behind; the session itself goes on.
     LaunchedEffect(tab) { if (tab != Tab.BREATH) { voice.hush(); bells.stop() } }
@@ -404,24 +448,15 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                                 }
                             }
                             Tab.JOURNAL -> when {
-                                at == "" -> Page(stringResource(R.string.tab_journal)) {
-                                    EntryRow(stringResource(R.string.tab_journal), stringResource(R.string.fn_journal_line), { push("days") })
-                                    EntryRow(stringResource(R.string.finder_title), stringResource(R.string.fn_ear_line), { push("ear") })
-                                    EntryRow(stringResource(R.string.tab_learn), stringResource(R.string.fn_learn_line), { push("learn") })
-                                }
-                                at == "days" -> Hosted(stringResource(R.string.tab_journal), back) {
-                                    JournalScreen(checkIns = checkIns, weekSeconds = weekSeconds, today = today, message = journalMessage,
-                                        onSave = { loudness, bother, note ->
-                                            scope.launch {
-                                                graph.journal.save(CheckIn.of(today, loudness, bother, note))
-                                                journalMessage = resources.getString(R.string.journal_saved)
-                                            }
-                                        },
-                                        onExport = { export.launch("brume-export-${LocalDate.now()}.json") }, onCard = { push("card:$it") })
-                                }
-                                at == "ear" -> Hosted(stringResource(R.string.finder_title), back) { finderPage(::pop) }
-                                at == "learn" -> Hosted(stringResource(R.string.tab_learn), back) {
-                                    LearnScreen(onFinder = { push("ear") }, onTopic = { push("topic:$it") }, onSettings = { open(Tab.SETTINGS, "") }, onAbout = { push("about") }, onCard = { push("card:$it") })
+                                at == "" -> DayPage(today, today, checkIns, journalActions)
+                                at == "month" -> MonthPage(today, checkIns, weekSeconds, journalMessage, journalActions, ::pop)
+                                at.startsWith("day:") -> DayPage(LocalDate.parse(at.removePrefix("day:")), today, checkIns, journalActions, ::pop)
+                                at == "ear" -> Hosted(stringResource(R.string.finder_title), null) { Column { Box(Modifier.padding(horizontal = 20.dp)) { JournalTabs(JournalTab.EAR, journalActions.tab) }; finderPage {} } }
+                                at == "learn" -> Hosted(stringResource(R.string.tab_learn), null) {
+                                    Column {
+                                        Box(Modifier.padding(horizontal = 20.dp)) { JournalTabs(JournalTab.LEARN, journalActions.tab) }
+                                        LearnScreen(onFinder = { open(Tab.JOURNAL, "ear") }, onTopic = { push("topic:$it") }, onSettings = { open(Tab.SETTINGS, "") }, onAbout = { push("about") }, onCard = { push("card:$it") })
+                                    }
                                 }
                                 at == "about" -> Hosted(stringResource(R.string.about_brume), back) {
                                     AboutScreen(version = BuildConfig.VERSION_NAME, onIntro = { showIntro = true }, onBack = ::pop, updates = { UpdatesAbout(onOpen = { showUpdate = true }) })
@@ -439,7 +474,14 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                                     }
                                 }
                             }
-                            Tab.SETTINGS -> Hosted(stringResource(R.string.settings_title), null) { settingsPage {} }
+                            Tab.SETTINGS -> if (at == "reminder") ReminderPage(reminder, reminderAt, reminder && !notifies, { setReminder(it) }, { setReminder(reminder, it) },
+                                onPermission = { context.startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)) }, ::pop)
+                            else Hosted(stringResource(R.string.settings_title), null) {
+                                Column {
+                                    Box(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) { EntryRow(stringResource(R.string.reminder_title), if (reminder) clock(reminderAt) else stringResource(R.string.reminder_off), { push("reminder") }) }
+                                    settingsPage {}
+                                }
+                            }
                         }
                     }
                     }
@@ -455,11 +497,22 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     }
 }
 
+private fun beside(pages: String): JournalTab? = JournalTab.entries.firstOrNull { it.page == pages }
+
+/** What an import brought, only what there is of it. */
+private fun importWords(resources: android.content.res.Resources, r: ImportResult.Done): String = resources.getString(R.string.import_brought, listOfNotNull(
+    r.days.takeIf { it > 0 }?.let { resources.getQuantityString(R.plurals.import_days, it, it) }, r.sessions.takeIf { it > 0 }?.let { resources.getQuantityString(R.plurals.import_sessions, it, it) },
+    r.profiles.takeIf { it > 0 }?.let { resources.getQuantityString(R.plurals.import_profiles, it, it) }, r.mixes.takeIf { it > 0 }?.let { resources.getQuantityString(R.plurals.import_mixes, it, it) },
+    resources.getString(R.string.import_settings).takeIf { r.settings },
+).joinToString(", "))
+
 /** Where navigation stands: a tab, and the pages open in it. */
 private data class Place(val tab: Tab, val pages: String) {
     /** The side [next] comes in from: its tab's side of the bar; a page opened from the right, one closed from the left. */
     fun side(next: Place): Int = when {
         tab != next.tab -> if (next.tab > tab) 1 else -1
+        // The three first pages of the journal lie side by side, in the order of their names.
+        tab == Tab.JOURNAL && beside(pages) != null && beside(next.pages) != null -> if (beside(next.pages)!! > beside(pages)!!) 1 else -1
         else -> if (next.pages.count { it == '/' } + (if (next.pages.isEmpty()) 0 else 1) >= pages.count { it == '/' } + (if (pages.isEmpty()) 0 else 1)) 1 else -1
     }
 }

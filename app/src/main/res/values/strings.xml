@@ -145,7 +145,6 @@
     <string name="import_title">Import a file</string>
     <string name="import_body">Adds the check-ins, listening and tone settings from a Brume export or sync file. Nothing on this phone is removed; for a day in both, the later check-in stays.</string>
     <string name="import_action">Import a file</string>
-    <string name="import_done">Imported. Days added or updated: %1$d. Listening sessions added: %2$d.</string>
     <string name="import_nothing">Nothing new in that file.</string>
     <string name="import_failed">That file couldn\'t be read. Nothing changed.</string>
     <string name="import_newer">That file comes from a newer Brume. Nothing changed.</string>
@@ -807,4 +806,62 @@
     <string name="breath_sound_goes_on_for">The sound goes on, %1$s left.</string>
     <string name="med_timer_note">A soft bell at the start and at the end. The screen dims, so your eyes can close.</string>
     <string name="med_dim_note">The screen dims. Touch it to bring it back.</string>
+
+    <!-- The journal, thirty days, files, the reminder -->
+    <string name="journal_tab_ear">Tinnitus</string>
+    <string name="month_title">30 days</string>
+    <string name="scale_room">The room the sound took</string>
+    <string name="scale_loud">Its volume</string>
+    <string name="scale_unset">not set</string>
+    <string name="scale_of_ten">%1$d out of 10</string>
+    <string name="scale_less">%1$s, one less</string>
+    <string name="scale_more">%1$s, one more</string>
+    <string name="journal_both">Choose on both scales to save.</string>
+    <string name="note_write">Write a note</string>
+    <string name="note_yours">Your note</string>
+    <string name="note_title">Note</string>
+    <string name="note_done">Done</string>
+    <string name="day_nothing">nothing noted</string>
+    <string name="day_spoken">room %1$d out of 10, volume %2$d out of 10</string>
+    <string name="month_room">The room it took</string>
+    <string name="month_loud">Its volume</string>
+    <string name="month_note">Touch a day to open it or fill it in. “–”: nothing noted.</string>
+    <string name="month_listened">Listened this week</string>
+    <string name="month_export">Export</string>
+    <string name="month_export_line">JSON or a CSV table</string>
+    <string name="export_all">Export everything</string>
+    <string name="export_all_line">A JSON file, to come back here</string>
+    <string name="export_csv">Export the journal</string>
+    <string name="export_csv_line">A CSV table, to read elsewhere</string>
+    <string name="csv_day">Day</string>
+    <string name="csv_tags">Tags</string>
+    <string name="csv_note">Note</string>
+    <string name="reminder_title">Journal reminder</string>
+    <string name="reminder_on">Remind me</string>
+    <string name="reminder_on_line">One notification a day, silent</string>
+    <string name="reminder_when">At what time</string>
+    <string name="reminder_words">A word for your journal?</string>
+    <string name="reminder_quote">“%1$s”</string>
+    <string name="reminder_note">Off to begin with. Nothing on days already noted. On the lock screen, only Brume\'s name shows.</string>
+    <string name="reminder_off">Off</string>
+    <string name="reminder_blocked">Android blocks Brume\'s notifications</string>
+    <string name="reminder_blocked_line">Touch to allow them.</string>
+    <string name="import_brought">Imported: %1$s.</string>
+    <string name="import_settings">settings</string>
+    <plurals name="import_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="import_sessions">
+        <item quantity="one">%1$d listening session</item>
+        <item quantity="other">%1$d listening sessions</item>
+    </plurals>
+    <plurals name="import_profiles">
+        <item quantity="one">%1$d tinnitus profile</item>
+        <item quantity="other">%1$d tinnitus profiles</item>
+    </plurals>
+    <plurals name="import_mixes">
+        <item quantity="one">%1$d mix</item>
+        <item quantity="other">%1$d mixes</item>
+    </plurals>
 </resources>

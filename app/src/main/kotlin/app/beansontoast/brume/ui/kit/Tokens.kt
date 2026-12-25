@@ -107,6 +107,9 @@ object Type {
     val choice = style(16, 20, 600)
     val choiceOn = style(16, 20, 750)
     val small = style(15, 20, 500)
+    /** A figure of the 0 to 10 scale. */ val cell = style(15, 20, 600)
+    val cellOn = style(15, 20, 750)
+    /** A day's figure in the thirty days. */ val day = style(20, 26, 700)
     val tab = style(14, 14, 600)
     val tabOn = style(14, 14, 750)
 }
