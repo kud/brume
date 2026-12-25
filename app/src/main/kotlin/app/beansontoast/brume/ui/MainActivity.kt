@@ -360,6 +360,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                     Shell(
                         tab, onTab = { if (it == tab) stacks[it.ordinal] = "" else tab = it },
                         sounding = player.playing, onPause = { graph.player.pause(EndedBy.USER) }, onTooLoud = listening::tooLoud,
+                        keepsBar = tab == Tab.SOUNDS && here.pages in KEEPS_BAR,
                     ) {
                     Pages(here, from = Place::side, modifier = Modifier.fillMaxSize(), back = drag, grows = { a, b -> a == Place(Tab.SOUNDS, "") && b == Place(Tab.SOUNDS, "play") }) { place ->
                         val at = place.pages.substringAfterLast('/')
@@ -483,3 +484,6 @@ private fun Hosted(title: String, onBack: (() -> Unit)?, content: @Composable ()
         Page(title, inner.value?.onBack ?: onBack, scrolls = false) { Box(Modifier.fillMaxSize()) { content() } }
     }
 }
+
+/** The pages of tiles: the first one and « All 15 sounds ». */
+private val KEEPS_BAR = setOf("", "sounds")
