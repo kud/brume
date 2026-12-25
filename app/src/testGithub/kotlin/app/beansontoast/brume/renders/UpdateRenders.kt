@@ -11,10 +11,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import app.beansontoast.brume.ui.BrumeTheme
 import app.beansontoast.brume.ui.QuietSheet
+import app.beansontoast.brume.ui.FnFrame
+import app.beansontoast.brume.ui.Land
+import app.beansontoast.brume.ui.LanguageChoice
+import app.beansontoast.brume.ui.SettingsScreen
+import app.beansontoast.brume.ui.UpdatesRowContent
 import app.beansontoast.brume.ui.UpdateSheetContent
 import app.beansontoast.brume.update.AppVersion
 import app.beansontoast.brume.update.ReleaseAsset
 import app.beansontoast.brume.update.Update
+import app.beansontoast.brume.update.UpdateProblem
 import app.beansontoast.brume.update.UpdateState
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -41,6 +47,13 @@ class UpdateRenders(private val shot: String) {
     @Test fun render() {
         val night = shot.endsWith("-night")
         val update = Update(AppVersion(0, 4, 0, 31), "v0.4.0-dev.31", ReleaseAsset("brume-0.4.0-dev.31-debug.apk", "https://example.invalid/a.apk", null, 1L), ByteArray(32))
+        if (shot.startsWith("update-settings")) {
+            val problem = UpdateState.Failed(UpdateProblem.DOWNLOAD, update)
+            compose.setContent { BrumeTheme(dark = night, night = night) { FnFrame(onClose = {}, title = "Réglages", land = Land.SKY) {
+                SettingsScreen(true, {}, {}, language = LanguageChoice("fr") {}, updates = { UpdatesRowContent("0.4.0-dev.30", problem, null) {} })
+            } } }
+            return save()
+        }
         val state = when (shot.substringBeforeLast('-')) {
             "update-available" -> UpdateState.Available(update)
             else -> UpdateState.Downloading(update, 40)
@@ -52,6 +65,10 @@ class UpdateRenders(private val shot: String) {
                 }
             }
         }
+        save()
+    }
+
+    private fun save() {
         compose.waitForIdle()
         val bitmap = compose.runOnUiThread {
             val v = compose.activity.window.decorView
@@ -63,6 +80,6 @@ class UpdateRenders(private val shot: String) {
     companion object {
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
-        fun shots() = listOf("update-available-day", "update-available-night", "update-downloading-day")
+        fun shots() = listOf("update-available-day", "update-available-night", "update-downloading-day", "update-settings-day", "update-settings-night")
     }
 }

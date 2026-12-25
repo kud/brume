@@ -295,7 +295,8 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
             sync = syncState, syncMessage = syncMessage, syncActions = syncActions,
             modules = modules, onModules = graph.settings::setModules, onOutput = { openOutputSwitcher(context) },
             country = CountryChoice(chosen, guessedCountry) { graph.settings.setCountry(it?.name) },
-            language = if (Build.VERSION.SDK_INT >= 33) remember { LanguageChoice(currentLanguage(context)) { applyLanguage(context, it) } } else null)
+            language = if (Build.VERSION.SDK_INT >= 33) remember { LanguageChoice(currentLanguage(context)) { applyLanguage(context, it) } } else null,
+            updates = { UpdatesRow(onOpen = { showUpdate = true }) })
     }
     val finderPage: @Composable (() -> Unit) -> Unit = { onBack ->
         // The search plays on its own track; the mixer goes quiet first (start from silence).
