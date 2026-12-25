@@ -721,6 +721,7 @@
     <string name="timer_hours_minutes">%1$d h %2$02d</string>
     <plurals name="sounds_chosen">
         <item quantity="one">%1$d choisi</item>
+        <item quantity="many">%1$d choisis</item>
         <item quantity="other">%1$d choisis</item>
     </plurals>
 </resources>
