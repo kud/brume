@@ -250,7 +250,7 @@
     <string name="learn_c3_9_body">Chez certaines personnes, l\'acouphène change quand elles serrent les dents ou tournent la tête : on parle d\'acouphène somatosensoriel. Si c\'est votre cas, un dentiste, un kiné ou un ORL peut regarder la mâchoire ou la nuque.</string>
     <string name="learn_c3_10_title">Le cérumen</string>
     <string name="learn_c3_10_body">Un bouchon de cérumen peut faire entendre un acouphène ou l\'accentuer. Le cérumen sort d\'habitude tout seul ; les cotons-tiges le poussent plus loin. Quelques gouttes d\'huile pendant quelques jours, ou un médecin s\'il persiste.</string>
-    <string name="learn_c4_1_title">Le cercle sommeil–inquiétude</string>
+    <string name="learn_c4_1_title">Le cercle sommeil–\u200Binquiétude</string>
     <string name="learn_c4_1_body">L\'acouphène s\'entend plus dans le calme du soir, l\'inquiétude empêche de dormir, et le manque de sommeil rend l\'acouphène plus pesant. Les approches TCC pour l\'insomnie ont donné de bons résultats chez les personnes avec acouphène, sur le sommeil et sur la gêne.</string>
     <string name="learn_c4_1_try">Se coucher quand le sommeil vient, garder le lit pour dormir, se lever si l\'éveil dure.</string>
     <string name="learn_c4_2_title">Un son pour la nuit</string>
@@ -751,7 +751,14 @@
     <string name="timer_later">Cinq minutes plus tard</string>
     <string name="timer_ends">Le son s\'arrête à %1$s.</string>
     <string name="timer_never">Le son ne s\'arrête pas tout seul.</string>
-    <string name="timer_note">Il baisse tout seul pendant les cinq dernières minutes. − et + avancent de cinq minutes.</string>
+    <string name="timer_note">− et + avancent de cinq minutes.</string>
+    <string name="timer_fade">Une fin en douceur</string>
+    <plurals name="timer_fade_last">
+        <item quantity="one">Baisse sur la dernière minute</item>
+        <item quantity="many">Baisse sur les %1$d dernières minutes</item>
+        <item quantity="other">Baisse sur les %1$d dernières minutes</item>
+    </plurals>
+    <string name="timer_fade_note">Avec une minuterie courte, la baisse en prend la moitié au plus. Une baisse déjà commencée reste telle quelle.</string>
     <string name="timer_hour_note">− et + avancent de cinq minutes. Restez appuyé pour aller plus vite.</string>
     <string name="output_here">Le son sort ici</string>
     <string name="output_whole">Volume du mélange</string>

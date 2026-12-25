@@ -1,5 +1,13 @@
 package app.beansontoast.brume.ui
 
+import app.beansontoast.brume.ui.kit.unseen
+import app.beansontoast.brume.ui.kit.LocalRoom
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.layout.Layout
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -75,50 +83,78 @@ class SoundsNav(val resume: () -> Unit = {}, val touch: (Sound) -> Unit = {}, va
 /**
  * Brume's first page. On top, what to go back to: the mix of the hour while nothing is on, or what is
  * playing. Under it, the sounds: a touch starts one and stays here, the next touch adds another.
+ *
+ * Nothing here moves when a sound starts or stops: the next tile is under the finger already. The
+ * bar's room, the line over the tiles and the top tile's two lines are kept whatever they hold.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SoundsHome(ui: PlayerUi, house: House, houseMix: Mix, nav: SoundsNav) = Page(stringResource(R.string.tab_sounds)) {
+fun SoundsHome(ui: PlayerUi, house: House, houseMix: Mix, nav: SoundsNav) = Page(stringResource(R.string.tab_sounds)) { Filled({
     if (ui.held) ResumeTile(
         sounds = ui.sounds,
         name = stringResource(if (ui.playing) R.string.ux_now_playing else R.string.home_paused),
-        line = when {
-            !ui.playing && ui.status != null -> stringResource(ui.status.words())
-            ui.playing && ui.timerRemainingMinutes != null -> stringResource(R.string.home_mix_left, soundNames(ui.sounds), duration(ui.timerRemainingMinutes))
-            else -> soundNames(ui.sounds)
+        lines = when {
+            ui.playing && ui.timerRemainingMinutes != null -> listOf(soundNames(ui.sounds), chosen(ui.sounds.size)).map { stringResource(R.string.home_mix_left, it, duration(ui.timerRemainingMinutes)) }
+            else -> listOf(soundNames(ui.sounds), chosen(ui.sounds.size))
         },
         glyph = if (ui.playing) Glyph.OPEN else Glyph.PLAY, act = stringResource(if (ui.playing) R.string.ux_open_playing else R.string.home_resume), onClick = nav.resume,
     ) else ResumeTile(
-        houseMix.sounds, stringResource(house.title), mixLine(houseMix), Glyph.PLAY, stringResource(R.string.home_start), nav.resume,
+        houseMix.sounds, stringResource(house.title), listOf(mixLine(houseMix)), Glyph.PLAY, stringResource(R.string.home_start), nav.resume,
     )
-    // The timer's end is said here too, where the time left was.
-    if (!ui.held) Text(stringResource(if (ui.status == Status.TIMER) R.string.status_timer else R.string.home_touch), style = Type.label,
-        color = LocalTokens.current.muted, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-    TileGrid(NINE, ui, height = if (ui.held) 113.dp else 120.dp, onTouch = nav.touch)
-    Spacer(Modifier.weight(1f))
+    // Why it stopped is said here, and the timer's end.
+    Box {
+        (listOf(R.string.home_touch) + Status.entries.map { it.words() }).forEach { Text(stringResource(it), Modifier.unseen(), style = Type.label) }
+        val line = if (ui.playing) null else ui.status?.takeIf { ui.held || it == Status.TIMER }?.words() ?: R.string.home_touch.takeIf { !ui.held }
+        if (line != null) Text(stringResource(line), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = Type.label, color = LocalTokens.current.muted)
+    }
+}, NINE.size, { TileGrid(NINE, ui, Dp.Unspecified, nav.touch) }) {
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Link(stringResource(R.string.home_all), nav.all, end = Glyph.OPEN)
         nav.mixes?.let { Link(stringResource(R.string.home_mixes), it, end = Glyph.OPEN) }
         nav.tones?.let { Link(stringResource(R.string.scene_tones), it, end = Glyph.OPEN) }
+    }
+} }
+
+/** [top], then tiles as tall as the screen lets them be within reason, then [foot] at the bottom. */
+@Composable
+private fun Filled(top: @Composable () -> Unit, tiles: Int, grid: @Composable () -> Unit, foot: @Composable () -> Unit) {
+    val room = LocalRoom.current
+    val rows = (tiles + columns() - 1) / columns()
+    val least = 120.dp * LocalProportion.current; val most = 160.dp * LocalProportion.current
+    Layout({ Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { top() }; grid(); foot() }) { (head, tilesOf, links), c ->
+        val loose = Constraints(maxWidth = c.maxWidth)
+        val a = head.measure(loose); val z = links.measure(loose)
+        val gap = 14.dp.roundToPx(); val between = GAP.roundToPx() * (rows - 1)
+        val left = room.roundToPx() - a.height - z.height - 2 * gap - between
+        val g = tilesOf.measure(Constraints.fixed(c.maxWidth, (left / rows).coerceIn(least.roundToPx(), most.roundToPx()) * rows + between))
+        val height = maxOf(room.roundToPx(), a.height + g.height + z.height + 2 * gap)
+        layout(c.maxWidth, height) { a.placeRelative(0, 0); g.placeRelative(0, a.height + gap); z.placeRelative(0, height - z.height) }
     }
 }
 
 /** Every sound at once, the comfort sound last if one is in the mix. */
 @Composable
 fun AllSounds(ui: PlayerUi, onBack: () -> Unit, onTouch: (Sound) -> Unit) {
-    val chosen = if (ui.held) ui.sounds.size else 0
-    Page(stringResource(R.string.home_all), onBack, end = if (chosen == 0) null else {
-        { Text(androidx.compose.ui.res.pluralStringResource(R.plurals.sounds_chosen, chosen, chosen), style = Type.label, color = LocalTokens.current.muted) }
-    }) { TileGrid(FIFTEEN + ui.sounds.filterIsInstance<Sound.Band>(), ui, 107.dp, onTouch) }
+    val n = if (ui.held) ui.sounds.size else 0
+    Page(stringResource(R.string.home_all), onBack, end = { Text(if (n == 0) "" else chosen(n), style = Type.label, color = LocalTokens.current.muted) }) { TileGrid(FIFTEEN + ui.sounds.filterIsInstance<Sound.Band>(), ui, 107.dp, onTouch) }
 }
 
+private val GAP = 12.dp
+
 /** Three tiles a row, two from font scale 1.3. */
+@Composable private fun columns() = if (bigText()) 2 else 3
+
+/** « 3 chosen ». */
+@Composable private fun chosen(n: Int) = pluralStringResource(R.plurals.sounds_chosen, n, n)
+
+/** With no [height], the rows share the height given. */
 @Composable
 private fun TileGrid(sounds: List<Sound>, ui: PlayerUi, height: Dp, onTouch: (Sound) -> Unit) {
-    val columns = if (bigText()) 2 else 3
-    Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val columns = columns()
+    val shared = !height.isSpecified
+    Column(verticalArrangement = Arrangement.spacedBy(GAP)) {
         sounds.chunked(columns).forEach { line ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(if (shared) Modifier.weight(1f) else Modifier, Arrangement.spacedBy(GAP)) {
                 line.forEach { s ->
                     val state = if (!ui.held || s !in ui.sounds) TileState.IDLE else if (ui.playing) TileState.PLAYING else TileState.PAUSED
                     MotifTile(Motif.of(s), stringResource(s.shortLabel()), state, { onTouch(s) }, Modifier.weight(1f), height, spoken = stringResource(s.label()))
@@ -129,21 +165,30 @@ private fun TileGrid(sounds: List<Sound>, ui: PlayerUi, height: Dp, onTouch: (So
     }
 }
 
-/** A mix under its own motifs, side by side, with its name, what is in it and one thing to do. */
+/**
+ * A mix under its own motifs, side by side, with its name, what is in it and one thing to do. Of
+ * [lines], the first that fits in two is written, and the room of two is always kept.
+ */
 @Composable
-private fun ResumeTile(sounds: List<Sound>, name: String, line: String, glyph: Glyph, act: String, onClick: () -> Unit) {
+private fun ResumeTile(sounds: List<Sound>, name: String, lines: List<String>, glyph: Glyph, act: String, onClick: () -> Unit) {
     val t = LocalTokens.current
     val source = remember { MutableInteractionSource() }
     Box(Modifier.fillMaxWidth().pressed(source).focusRing(source, 30.dp).clip(RoundedCornerShape(30.dp))
         .clickable(source, indication = null, role = Role.Button, onClick = onClick)
-        .semantics(mergeDescendants = true) { contentDescription = "$name. $line. $act" }) {
+        .semantics(mergeDescendants = true) { contentDescription = "$name. ${lines.first()}. $act" }) {
         MotifStrip(sounds.map { Motif.of(it) }, Modifier.matchParentSize())
         Row(Modifier.heightIn(min = 124.dp * LocalProportion.current).padding(10.dp).padding(top = 36.dp * LocalProportion.current).align(Alignment.BottomStart).fillMaxWidth()
             .clip(RoundedCornerShape(22.dp)).background(t.ground).heightIn(min = 68.dp).padding(start = 16.dp, top = 8.dp, end = 8.dp, bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(name, style = Type.resume)
-                Text(line, style = Type.label.tabular(), color = t.muted, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            BoxWithConstraints(Modifier.weight(1f), Alignment.CenterStart) {
+                val style = Type.label.tabular()
+                val measurer = rememberTextMeasurer()
+                val line = lines.firstOrNull { measurer.measure(it, style, constraints = Constraints(maxWidth = constraints.maxWidth)).lineCount <= 2 } ?: lines.last()
+                Column(Modifier.unseen()) { Text(name, style = Type.resume); Text("\n", style = style) }
+                Column {
+                    Text(name, style = Type.resume)
+                    Text(line, style = style, color = t.muted, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                }
             }
             Box(Modifier.size(52.dp).clip(RoundedCornerShape(18.dp)).background(t.solid), contentAlignment = Alignment.Center) { Icon(glyph, color = t.onSolid) }
         }

@@ -12,6 +12,10 @@ object SleepTimer {
     const val MORNING = 7 * 60
     val CHOICES = listOf(10, 20, 30, 45, 60, 90, 120, 180)
 
+    /** How long the end can take to fade, in minutes. Five until another is chosen. */
+    val FADES = listOf(1, 2, 5, 10, 15, 20)
+    const val FADE = 5
+
     /** Minutes from [now] to the next time the clock shows [until]; a whole day when it is that minute now. */
     fun minutesTo(until: Int, now: LocalTime): Int = Math.floorMod(until - (now.hour * 60 + now.minute) - 1, DAY) + 1
 
