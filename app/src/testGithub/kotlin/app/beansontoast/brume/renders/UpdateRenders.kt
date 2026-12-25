@@ -28,7 +28,7 @@ import java.io.File
 
 /**
  * The updater in the quiet sheet (Iris, phase 4), in French at 360x780, on an invented release.
- * `BRUME_RENDERS=<dir> ./gradlew --offline :app:testGithubDebugUnitTest --tests '*UpdateRenders*'`.
+ * `BRUME_RENDERS=<dir> ./gradlew :app:testGithubDebugUnitTest --tests '*UpdateRenders*'`.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

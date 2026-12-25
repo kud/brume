@@ -37,7 +37,7 @@ import java.io.File
 /**
  * The Country setting (Erwann, 2026-10-31): language and country apart. Erwann's case (French, UK),
  * French in France, English in the UK: the setting, when to see a doctor, the crisis and support
- * cards. 360x780, day. `BRUME_RENDERS=<dir> ./gradlew --offline :app:testDebugUnitTest --tests '*CountryRenders*'`.
+ * cards. 360x780, day. `BRUME_RENDERS=<dir> ./gradlew :app:testDebugUnitTest --tests '*CountryRenders*'`.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

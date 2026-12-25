@@ -38,7 +38,7 @@ import java.time.LocalDate
 /**
  * The misty-landscape direction, phase 1 (Iris, 2026-11-01): home, Respirer's orb, Se poser and a ✕
  * screen, in French at 360x780, on invented data.
- * `BRUME_RENDERS=<dir> ./gradlew --offline :app:testGithubDebugUnitTest --tests '*DirectionRenders*'`.
+ * `BRUME_RENDERS=<dir> ./gradlew :app:testGithubDebugUnitTest --tests '*DirectionRenders*'`.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

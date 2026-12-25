@@ -66,7 +66,6 @@
     <string name="noise_pink_hint">Plus doux, équilibré</string>
     <string name="noise_brown_hint">Profond et grave</string>
     <string name="noise_grey_hint">Égal à l\'oreille</string>
-    <string name="listen_levels">Niveaux</string>
     <string name="listen_state_empty">Choisissez un son plus haut.</string>
     <string name="listen_state_ready">Prêt : %1$s. Le son démarre en douceur.</string>
     <string name="listen_state_playing">En lecture : %1$s</string>
@@ -95,19 +94,12 @@
     <string name="ux_now_playing">En lecture</string>
     <string name="ux_ready">Prêt à jouer</string>
     <string name="ux_remove">Retirer</string>
-    <string name="ux_one_at_a_time">Lancer un son arrête le motif de tons, et lancer le motif de tons arrête ces sons.</string>
     <string name="ux_tones_heading">Motif de tons</string>
     <string name="ux_tones_session">ACRN · une pratique en séances minutées, seule, jamais par-dessus d\'autres sons.</string>
     <string name="ux_session_timer">Séance</string>
     <string name="ux_tone_kind">Motif de tons</string>
     <string name="ux_level_short">%1$d/20</string>
-    <!-- The playing view (prototype) -->
-    <string name="play_back">Revenir à Écouter</string>
-    <string name="play_with">avec %1$s</string>
-    <string name="play_no_timer">Sans minuterie</string>
     <string name="play_state_playing">En lecture</string>
-    <string name="play_state_paused">En pause</string>
-    <string name="play_resume">Reprendre</string>
 
     <!-- L'introduction (Iris, 2026-10-31) -->
     <string name="intro_skip">Passer</string>

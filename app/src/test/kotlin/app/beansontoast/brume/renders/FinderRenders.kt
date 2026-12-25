@@ -45,7 +45,7 @@ import java.io.File
 /**
  * « Mon acouphène »: the conditions, the fine dial, the octave check, the safety note, a profile with
  * its range across three searches, and the comfort layer in the mixer. Invented values, French,
- * 360x780, night and day. `BRUME_RENDERS=<dir> ./gradlew --offline :app:testGithubDebugUnitTest --tests '*FinderRenders*'`.
+ * 360x780, night and day. `BRUME_RENDERS=<dir> ./gradlew :app:testGithubDebugUnitTest --tests '*FinderRenders*'`.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

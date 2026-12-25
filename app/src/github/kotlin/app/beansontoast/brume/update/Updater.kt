@@ -16,9 +16,11 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 import javax.net.ssl.HttpsURLConnection
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -59,7 +61,11 @@ sealed interface UpdateState {
  * and that is a newer build of this very app, through PackageInstaller, which asks for
  * confirmation. It sends nothing but the request itself: no snippet, no clipboard, no identifier.
  */
-class Updater private constructor(private val context: Context) {
+internal open class Updater(
+    private val context: Context,
+    /** Where the state moves and the work is held; tests pass their own. */
+    main: CoroutineDispatcher = Dispatchers.Main.immediate,
+) {
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = _state.asStateFlow()
 
@@ -118,13 +124,19 @@ class Updater private constructor(private val context: Context) {
         return update.takeIf { UpdateCue.announces(it.version, before) }
     }
 
-    /** Outlives any screen, so closing the update sheet never abandons a download halfway. */
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    /** Outlives any screen, so closing the update sheet never abandons a check or a download halfway. */
+    private val scope = CoroutineScope(SupervisorJob() + main)
+
+    /** The install session waiting for an answer; an answer about any other one is old news. */
+    @Volatile private var session: Int? = null
+    /** Android has been asked to show its confirmation, and has not answered yet. */
+    private var confirming = false
 
     /**
      * One tap means install (the sheet's Download, or About's Update): downloads
      * the known build, asking GitHub first if this run doesn't hold one, then installs; Android
-     * still asks to confirm. After a failure it resumes at the step that failed.
+     * still asks to confirm. A file already downloaded and still good is used again; after a
+     * download that failed GitHub is asked anew, since the release may have been replaced.
      */
     fun startInstall() {
         scope.launch { installNow() }
@@ -133,20 +145,35 @@ class Updater private constructor(private val context: Context) {
     internal suspend fun installNow() {
         val update = when (val now = _state.value) {
             is UpdateState.Available -> now.update
-            is UpdateState.NeedsPermission -> return install(now.update)
-            is UpdateState.Failed -> when {
-                now.update != null && now.problem == UpdateProblem.INSTALL -> return install(now.update)
-                now.update != null -> now.update
-                else -> check()
-            }
+            is UpdateState.NeedsPermission -> now.update
+            is UpdateState.Failed -> now.update?.takeIf { now.problem == UpdateProblem.INSTALL } ?: check()
             UpdateState.Idle, UpdateState.UpToDate -> check()
             UpdateState.Checking, is UpdateState.Downloading, is UpdateState.Installing -> null
         }
         update?.let { downloadAndInstall(it) }
     }
 
-    /** Asks GitHub now. Leaves a download or install in progress alone. */
-    suspend fun check(): Update? {
+    /**
+     * The sheet was opened by hand: asks GitHub unless something is under way, or a build was found
+     * within the last minute. What a past failure or an old answer left behind never stands in the way.
+     */
+    suspend fun refresh() {
+        when (_state.value) {
+            UpdateState.Checking, is UpdateState.Downloading, is UpdateState.Installing, is UpdateState.NeedsPermission -> return
+            is UpdateState.Available -> if (!CheckSchedule.isDue(_lastCheck.value, System.currentTimeMillis(), CheckSchedule.MINUTE_MS)) return
+            UpdateState.Idle, UpdateState.UpToDate, is UpdateState.Failed -> Unit
+        }
+        check()
+    }
+
+    /**
+     * Asks GitHub now. Leaves a download or install in progress alone. The work is the updater's own:
+     * a screen that closes stops waiting for the answer, but the check still ends in a state that
+     * says something, never on "Checking".
+     */
+    suspend fun check(): Update? = scope.async { checkNow() }.await()
+
+    private suspend fun checkNow(): Update? {
         if (!isAvailable || busy.isLocked) return null
         return busy.withLock {
             _state.value = UpdateState.Checking
@@ -179,7 +206,7 @@ class Updater private constructor(private val context: Context) {
         if (busy.isLocked) return
         busy.withLock {
             val file = apkFile()
-            val problem = withContext(Dispatchers.IO) { download(update, file) }
+            val problem = withContext(Dispatchers.IO) { if (isGood(file, update)) null else download(update, file) }
             if (problem != null) {
                 file.delete()
                 _state.value = UpdateState.Failed(problem, update)
@@ -190,34 +217,61 @@ class Updater private constructor(private val context: Context) {
     }
 
     /** Installs the verified file, or says Android's permission is needed first. */
-    fun install(update: Update) {
-        // The sheet and About may both come back from Android's permission page: one session only.
+    private suspend fun install(update: Update) {
         if (_state.value is UpdateState.Installing) return
-        val file = apkFile()
-        if (!file.isFile) {
-            _state.value = UpdateState.Failed(UpdateProblem.DOWNLOAD, update)
-            return
-        }
-        if (!context.packageManager.canRequestPackageInstalls()) {
+        if (!canInstall()) {
             _state.value = UpdateState.NeedsPermission(update)
             return
         }
+        confirming = false
+        session = null
         _state.value = UpdateState.Installing(update)
-        runCatching { commit(file) }.onFailure {
+        // Off the main thread: it copies the whole APK.
+        runCatching { withContext(Dispatchers.IO) { commit(apkFile()) { session = it } } }.onFailure {
             _state.value = UpdateState.Failed(UpdateProblem.INSTALL, update, it.message)
         }
+    }
+
+    /** Back on Android's permission page's answer: carries on if installs are now allowed. */
+    fun resumeAfterPermission() {
+        if (_state.value is UpdateState.NeedsPermission && canInstall()) startInstall()
+    }
+
+    /** Android's confirmation for session [id] is about to show. */
+    fun onConfirming(id: Int) {
+        if (id == session) confirming = true
+    }
+
+    /**
+     * Brume is on screen again. If Android's confirmation was asked for, it has been answered or
+     * walked away from; a yes replaces the app, so being here means it wasn't one. Android doesn't
+     * always say so, and "Installing" would then never end: offer the build again.
+     */
+    fun onReturned() {
+        val now = _state.value
+        if (confirming && now is UpdateState.Installing) _state.value = UpdateState.Available(now.update)
+        confirming = false
     }
 
     /** Android's "Install unknown apps" page for Brume. */
     fun permissionIntent(): Intent =
         Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
 
-    internal fun onInstallFinished(status: Int, message: String?) {
-        val update = (state.value as? UpdateState.Installing)?.update
+    internal fun onInstallFinished(id: Int, status: Int, message: String?) {
+        // A session given up for a newer one still reports its end; that says nothing about this one.
+        if (id != session) return
+        val now = _state.value
+        val update = (now as? UpdateState.Installing)?.update ?: (now as? UpdateState.Available)?.update ?: return
+        session = null
+        confirming = false
         _state.value = when (status) {
             PackageInstaller.STATUS_SUCCESS -> UpdateState.UpToDate
-            PackageInstaller.STATUS_FAILURE_ABORTED -> update?.let { UpdateState.Available(it) } ?: UpdateState.Idle
-            else -> UpdateState.Failed(UpdateProblem.INSTALL, update, message)
+            PackageInstaller.STATUS_FAILURE_ABORTED -> UpdateState.Available(update)
+            else -> {
+                // Android turned this file down: trying again fetches a fresh one.
+                apkFile().delete()
+                UpdateState.Failed(UpdateProblem.INSTALL, update, message)
+            }
         }
     }
 
@@ -237,7 +291,7 @@ class Updater private constructor(private val context: Context) {
         prefs.getString(KEY_CHANNEL, null)?.let { runCatching { Channel.valueOf(it) }.getOrNull() }
             ?: if (current.isDev) Channel.DEV else Channel.STABLE
 
-    private fun fetchText(url: String): String = open(url, api = true).let { connection ->
+    protected open fun fetchText(url: String): String = open(url, api = true).let { connection ->
         try {
             connection.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
         } finally {
@@ -245,7 +299,19 @@ class Updater private constructor(private val context: Context) {
         }
     }
 
-    private fun download(update: Update, file: File): UpdateProblem? {
+    /** The file on the phone is [update]'s, whole and acceptable: nothing to download again. */
+    private fun isGood(file: File, update: Update): Boolean = file.isFile && runCatching {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) { val n = input.read(buffer); if (n < 0) break; digest.update(buffer, 0, n) }
+        }
+        Sha256.matches(update.sha256, digest.digest()) && isThisAppAt(file, update.version)
+    }.getOrDefault(false)
+
+    protected open fun canInstall(): Boolean = context.packageManager.canRequestPackageInstalls()
+
+    protected open fun download(update: Update, file: File): UpdateProblem? {
         val digest = MessageDigest.getInstance("SHA-256")
         try {
             val connection = open(update.asset.url, api = false)
@@ -277,14 +343,15 @@ class Updater private constructor(private val context: Context) {
             } finally {
                 connection.disconnect()
             }
-        } catch (_: IOException) {
+        } catch (_: Exception) {
+            // Whatever stopped it, the sheet says so and can try again: never a crash, never a stuck bar.
             return UpdateProblem.DOWNLOAD
         }
         if (!Sha256.matches(update.sha256, digest.digest())) return UpdateProblem.DIGEST
         return if (isThisAppAt(file, update.version)) null else UpdateProblem.PACKAGE
     }
 
-    private fun isThisAppAt(file: File, expected: AppVersion): Boolean {
+    protected open fun isThisAppAt(file: File, expected: AppVersion): Boolean {
         val pm = context.packageManager
         val archive: PackageInfo = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             pm.getPackageArchiveInfo(file.path, PackageManager.PackageInfoFlags.of(0))
@@ -342,8 +409,10 @@ class Updater private constructor(private val context: Context) {
         throw IOException("too many redirects")
     }
 
-    private fun commit(file: File) {
+    protected open fun commit(file: File, onSession: (Int) -> Unit) {
         val installer = context.packageManager.packageInstaller
+        // One at a time: a confirmation left unanswered would otherwise linger beside the new one.
+        installer.mySessions.forEach { old -> runCatching { installer.abandonSession(old.sessionId) } }
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(context.packageName)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -351,6 +420,7 @@ class Updater private constructor(private val context: Context) {
             }
         }
         val id = installer.createSession(params)
+        onSession(id)
         try {
             installer.openSession(id).use { session ->
                 session.openWrite("brume.apk", 0, file.length()).use { out ->
@@ -374,7 +444,7 @@ class Updater private constructor(private val context: Context) {
         }
     }
 
-    private fun apkFile(): File = File(File(context.cacheDir, "updates"), "brume-update.apk")
+    internal fun apkFile(): File = File(File(context.cacheDir, "updates"), "brume-update.apk")
 
     companion object {
         private const val PREFS = "updates"

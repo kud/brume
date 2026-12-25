@@ -34,7 +34,7 @@ import java.io.File
  * Breathing techniques and spoken guidance (2026-11-01), in French at 360x780, night and day, on
  * invented data: the technique picker and its options, hold phases, the note before a first hold,
  * the humming prelude, and a guided meditation's start and its sounds cue.
- * `BRUME_RENDERS=<dir> ./gradlew --offline :app:testGithubDebugUnitTest --tests '*GuidanceRenders*'`.
+ * `BRUME_RENDERS=<dir> ./gradlew :app:testGithubDebugUnitTest --tests '*GuidanceRenders*'`.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
