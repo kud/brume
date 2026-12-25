@@ -167,7 +167,7 @@ fun SoloScene(
             .padding(bottom = LocalChromeBottom.current).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             TimerWord(view, mine.timer)
             Spacer(Modifier.weight(1f))
-            TooLoudWord(actions.tooLoud)
+            TooLoudButton(actions.tooLoud)
         }
     }
 }
@@ -461,18 +461,5 @@ private fun TimerWord(ui: PlayerUi, onTimer: (Int?) -> Unit) {
     ) {
         Icon(painterResource(R.drawable.ic_timer), null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
         Text(value, style = MaterialTheme.typography.labelLarge.tabular(), modifier = Modifier.padding(start = 8.dp))
-    }
-}
-
-/** Always on screen, playing or not: it cuts to silence and lowers the next start. */
-@Composable
-private fun TooLoudWord(onTooLoud: () -> Unit) {
-    Row(
-        Modifier.heightIn(min = 48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onTooLoud).padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(painterResource(R.drawable.ic_too_loud), null, modifier = Modifier.size(20.dp))
-        Text(stringResource(R.string.action_too_loud), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(start = 8.dp))
     }
 }

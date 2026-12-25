@@ -86,7 +86,7 @@ class FitTest(private val case: String) {
         "probe" -> listOf(shot { Framed("Probe") { Column(Modifier.fillMaxSize()) { repeat(60) { Text("Ligne $it") } } } })
         "home" -> listOf(
             shot { HomeScreen(Modules().fns(), onOpen = {}) },
-            shot { HomeScreen(Modules().fns(), onOpen = {}, mini = { MiniPlayer("Bruit rose + Pluie + Café", onPause = {}) }) },
+            shot { HomeScreen(Modules().fns(), onOpen = {}, mini = { MiniPlayer("Bruit rose + Pluie + Café", onPause = {}, onTooLoud = {}) }) },
         )
         "scenes" -> listOf(Scene.SLEEP, Scene.SETTLE).flatMap { s ->
             listOf(

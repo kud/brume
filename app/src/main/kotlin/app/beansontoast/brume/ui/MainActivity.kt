@@ -130,6 +130,8 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     var breathStartedAt by rememberSaveable { mutableStateOf<Long?>(null) }
     var meditationStartedAt by rememberSaveable { mutableStateOf<Long?>(null) }
     var breathStartedSound by rememberSaveable { mutableStateOf(false) }
+    // "Too loud" in a session: the sound, the bells and the voice stay silent until the next one.
+    var hushed by rememberSaveable { mutableStateOf(false) }
     // What to read before a breathing session (how to sit, the hold note the first time), shown in its place.
     var breathPrelude by rememberSaveable { mutableStateOf(false) }
     val bells = remember { Bells() }
@@ -243,6 +245,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     // The sound underneath goes through the player as ever: its fade-in, its levels, Too loud.
     // Already playing, it plays on and is left playing after. Breathe and Meditation share this.
     fun startUnderneath(wanted: Boolean) {
+        hushed = false
         breathStartedSound = wanted && player.hasSound && !player.playing
         if (breathStartedSound) graph.player.play()
     }
@@ -260,6 +263,12 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
         startUnderneath(meditation.sound); meditationStartedAt = System.currentTimeMillis()
     }
     // « Respirer normalement », End or Back: the session gives way by the route's slow cross-fade, no question asked.
+    fun hush() {
+        hushed = true
+        graph.player.tooLoud()
+        bells.stop()
+        voice.hush()
+    }
     fun endBreath() {
         if (breathStartedSound) graph.player.pause(EndedBy.USER)
         breathStartedSound = false
@@ -343,12 +352,14 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                     BackHandler { endBreath() }
                     val gain = Bell.gain(sessionLevel, 1f)
                     BreathSession(breath.plan(), r.at!!, night, breath.haptics, onEnd = ::endBreath,
-                        speak = { cue: Cue -> voice.say(resources.getString(cue.spoken()), gain, flush = true) }.takeIf { breath.voice })
+                        speak = { cue: Cue -> voice.say(resources.getString(cue.spoken()), gain, flush = true) }.takeIf { breath.voice && !hushed },
+                        onTooLoud = ::hush.takeIf { player.playing || (breath.voice && !hushed) })
                 } else if (r.kind == Route.MEDITATION) {
                     BackHandler { endBreath() }
                     val gain = Bell.gain(sessionLevel, 1f)
-                    MeditationSession(meditation, r.at!!, night, onEnd = ::endBreath, onBell = { bells.ring(Bell.gain(sessionLevel, it.strength)) },
-                        speak = { line: Line -> voice.say(resources.getString(line.text()), gain, flush = false) }.takeIf { meditation.voice })
+                    MeditationSession(meditation, r.at!!, night, onEnd = ::endBreath, onBell = { if (!hushed) bells.ring(Bell.gain(sessionLevel, it.strength)) },
+                        speak = { line: Line -> voice.say(resources.getString(line.text()), gain, flush = false) }.takeIf { meditation.voice && !hushed },
+                        onTooLoud = ::hush.takeIf { player.playing || !hushed })
                 } else {
                     // Home, a function's own screen, or a page inside it: the next one slides in from the
                     // right over the last, which moves a quarter left; ✕, ‹ and Back slide it out to the
@@ -360,7 +371,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                     if (shownFn == null) {
                         HomeScreen(modules.fns(), onOpen = ::open,
                             mini = if (player.playing && player.mode == SoundEngine.Mode.SOUNDS) {
-                                { MiniPlayer(chosenSound(context, player), onPause = { graph.player.pause(EndedBy.USER) },
+                                { MiniPlayer(chosenSound(context, player), onPause = { graph.player.pause(EndedBy.USER) }, onTooLoud = graph.player::tooLoud,
                                     onOpen = { open(if (scene.sounds) Fn.entries.first { it.name == scene.name } else Fn.SETTLE) }) }
                             } else null)
                         return@AnimatedContent

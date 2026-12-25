@@ -285,14 +285,9 @@ internal fun Dock(ui: PlayerUi, actions: ListenActions, @StringRes timerTitle: I
                 PlayDisc(ui, actions.toggle)
                 Spacer(Modifier.width(16.dp))
                 Box(Modifier.weight(1f)) {
-                    // Only while playing (Iris, 2026-10-31). Outlined: tonal would mean "selected".
+                    // Only while playing.
                     if (ui.playing) {
-                        OutlinedButton(onClick = actions.tooLoud, modifier = Modifier.fillMaxWidth().height(56.dp),
-                            contentPadding = PaddingValues(horizontal = 8.dp)) {
-                            Icon(painterResource(R.drawable.ic_too_loud), null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.action_too_loud), style = MaterialTheme.typography.labelLarge, maxLines = 1)
-                        }
+                        TooLoudButton(actions.tooLoud, Modifier.fillMaxWidth().heightIn(min = 56.dp))
                     }
                 }
             }
