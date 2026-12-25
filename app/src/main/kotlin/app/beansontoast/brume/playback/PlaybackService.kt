@@ -36,8 +36,8 @@ import kotlin.concurrent.thread
 
 /**
  * Pumps the engine into an AudioTrack from a foreground mediaPlayback service, so it keeps playing
- * with the screen off. Platform MediaSession for the lock screen and Bluetooth buttons (Media3 is not
- * in the offline build cache; see CLAUDE.md). Pauses on any change of output route and on focus loss.
+ * with the screen off. Platform MediaSession for the lock screen and Bluetooth buttons (not Media3:
+ * see CLAUDE.md). Pauses on any change of output route and on focus loss.
  */
 class PlaybackService : Service() {
     private val player by lazy { (application as BrumeApp).graph.player }
@@ -100,7 +100,16 @@ class PlaybackService : Service() {
         if (player.ui.value.playing) {
             startForeground(NOTIFICATION_ID, notification(playing = true), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
             publish(playing = true)
-            if (requestFocus()) startPump() else player.pause(EndedBy.FOCUS_LOSS)
+            // Refused (a call is on): the pause goes in before the pump starts, so the engine takes both
+            // in one block, stays silent and stops the usual way. Without the pump it would never stop,
+            // and Brume would say "playing" over silence.
+            if (!requestFocus()) player.pause(EndedBy.FOCUS_LOSS)
+            startPump()
+        } else if (intent?.action == ACTION_PLAY) {
+            // Play on the paused notification after the last sound left the mix: nothing starts, but
+            // Android ends an app whose foreground start never shows its notification.
+            startForeground(NOTIFICATION_ID, notification(playing = false), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+            stopForeground(STOP_FOREGROUND_DETACH)
         }
         return START_NOT_STICKY
     }
@@ -215,7 +224,7 @@ class PlaybackService : Service() {
         super.onDestroy()
     }
 
-    private companion object {
+    internal companion object {
         const val CHANNEL = "playback"
         const val NOTIFICATION_ID = 1
         const val ACTION_PLAY = "app.beansontoast.brume.PLAY"

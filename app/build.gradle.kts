@@ -2,7 +2,6 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.ksp)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
@@ -17,7 +16,7 @@ val releaseKeystore: String? = providers.environmentVariable("BRUME_KEYSTORE_PAT
 
 android {
     namespace = "app.beansontoast.brume"
-    compileSdk = 35
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
 
     defaultConfig {
         applicationId = appId
@@ -95,6 +94,7 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        resValues = true // app_name, from gradle.properties
     }
 
     testOptions {
@@ -116,7 +116,7 @@ android {
 
     sourceSets {
         // MigrationTestHelper reads the exported Room schemas as assets (Robolectric sees the debug ones; pastille does the same).
-        getByName("debug").assets.srcDir("$projectDir/schemas")
+        getByName("debug").assets.directories.add("$projectDir/schemas")
     }
 }
 
@@ -180,7 +180,6 @@ dependencies {
     implementation(libs.core.splashscreen)
     implementation(libs.lifecycle.runtime.ktx)
     implementation(libs.lifecycle.runtime.compose)
-    implementation(libs.savedstate)
     implementation(libs.coroutines.android)
     // The updater reads GitHub's release list; only the github build carries it.
     "githubImplementation"(libs.serialization.json)

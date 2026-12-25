@@ -43,7 +43,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.OutlinedButton
+import app.beansontoast.design.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
@@ -229,9 +229,11 @@ internal fun LineSlider(
     val ink = scheme.onSurface
     val quiet = scheme.outline.copy(alpha = 0.45f)
     val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    // The value stays the caller's: the state only carries it, as Material's own value overload does.
+    val held = remember(steps, valueRange) { androidx.compose.material3.SliderState(value, steps, valueRange) }
+    held.value = value
     androidx.compose.material3.Slider(
-        value = value, onValueChange = onValueChange, modifier = modifier, steps = steps, valueRange = valueRange,
-        interactionSource = source,
+        state = held, onValueChange = onValueChange, modifier = modifier, interactionSource = source,
         thumb = {
             androidx.compose.foundation.layout.Box(
                 Modifier.size(18.dp)
@@ -241,8 +243,8 @@ internal fun LineSlider(
         },
         track = { state ->
             androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(18.dp)) {
-                val span = state.valueRange.endInclusive - state.valueRange.start
-                val f = if (span <= 0f) 0f else ((state.value - state.valueRange.start) / span).coerceIn(0f, 1f)
+                val span = state.trackRange.endInclusive - state.trackRange.start
+                val f = if (span <= 0f) 0f else ((state.value - state.trackRange.start) / span).coerceIn(0f, 1f)
                 val y = size.height / 2
                 drawLine(quiet, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), 1.dp.toPx())
                 drawLine(ink, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width * f, y), 2.dp.toPx(),

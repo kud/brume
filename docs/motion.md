@@ -20,7 +20,7 @@ Brume is a relaxation app: it should feel extremely soft. Erwann on dev.21: « e
 
 ## Checking
 
-The renders (`BRUME_RENDERS=<dir> ./gradlew --offline :app:testGithubDebugUnitTest --tests '*Renders*'`) show states side by side: a state change that moves anything else on screen is a bug.
+The renders (`BRUME_RENDERS=<dir> ./gradlew :app:testGithubDebugUnitTest --tests '*Renders*'`) show states side by side: a state change that moves anything else on screen is a bug.
 
 Nothing scrolls (the no-scroll pass, 2026-11-01): a screen fits its frame, or pages a page at a time through `PagerWords` or `PageStepper`. `NoScrollTest` fails on any `verticalScroll(`, `horizontalScroll(` or lazy list in the app's sources; `FitTest` composes the key screens at 360x780 dp in French, font scale 1.0, and fails on anything that ends below the window or is squeezed out of it. It also measures font scale 1.3 and writes what it finds to `app/build/reports/fit/`, without failing.
 
@@ -32,4 +32,4 @@ Erwann: « des second screens pour chaque fonction, et la home, c'est un choix d
 - **Each function is its own screen** in `FnFrame` (`ui/Chrome.kt`): ✕ top-left, always the same place, or system Back, returns home; a page inside a function keeps its own back. Functions and pages slide in from the right and back out (see the spec above); reduced motion cross-fades.
 - **Landscape** (`ui/Landscape.kt`): sky, far, mist and near layers, cropped to fill and pinned to the bottom. Home shows all four; Respirer, Dormir and Se poser keep sky, far and mist; reading screens keep the sky only, so text never sits on a hill.
 - **The orb** (`BreathOrb`, `ui/Breath.kt`) carries the breath: size follows fullness, its edge drifts slowly and less in a hold, the cue and count sit still at its centre. Reduced motion: it rests at half size and does not drift.
-- Sacha's files replace the placeholders without code changes: delete `res/drawable/land_home_<layer>_<day|night>.xml` and drop the PNG of the same name (1440x3120) into `res/drawable-nodpi/`.
+- The layers are in `res/drawable-nodpi/` as `land_home_<layer>_<day|night>`: replacing a file of the same name changes the art, with no code change.

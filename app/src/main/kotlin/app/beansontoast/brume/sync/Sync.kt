@@ -79,7 +79,7 @@ class Sync(
 
     @OptIn(FlowPreview::class)
     fun start() {
-        database.invalidationTracker.addObserver(object : InvalidationTracker.Observer(arrayOf("check_ins", "sessions")) {
+        database.invalidationTracker.addObserver(object : InvalidationTracker.Observer(SYNCED_TABLES) {
             override fun onInvalidated(tables: Set<String>) = request()
         })
         scope.launch { settings.nightHours.drop(1).collect { request() } }
@@ -199,7 +199,9 @@ class Sync(
         problem = prefs.getString(PROBLEM, null)?.let { p -> SyncProblem.entries.firstOrNull { it.name == p } },
     )
 
-    private companion object {
+    internal companion object {
+        /** Every table a sync file carries: a write to any of them asks for a merge. */
+        val SYNCED_TABLES = arrayOf("check_ins", "sessions", "profiles")
         const val DEBOUNCE_MS = 1_500L
         const val FOLDER = "folder"; const val FOLDER_NAME = "folder_name"; const val AUTO = "auto"
         const val LAST = "last_synced_at"; const val PROBLEM = "problem"

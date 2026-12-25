@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts and drawings the code finds by name (getIdentifier), so the release build's shrinker can't see
+     them used and would drop them. GuardsTest checks that every such prefix is listed here. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@string/learn_*,@string/advice_*,@string/region_*,@string/db_*,@drawable/db_*" />
