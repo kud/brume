@@ -16,6 +16,11 @@ Copied from pastille's updater (kud/pastille, `app/src/github`, at 49975a8; its 
 - **Which file — each variant follows its own variant:** the `.debug` install takes `brume-<version>-debug.apk`, the release install `brume-<version>.apk`. An `-fdroid.apk` is never taken. CI names the assets this way (`.github/workflows/android.yml`); renaming them strands every install.
 - **Safety:** HTTPS only, to `api.github.com`, `github.com` and GitHub's two asset hosts, redirects followed by hand and each hop checked; the asset must sit under `/kud/brume/releases/download/`, carry GitHub's SHA-256 digest and match it once downloaded; the APK must be this very package at the version named, with a versionCode no lower than the installed one. Then `PackageInstaller`, which always asks the person to confirm.
 - **When GitHub says no** (2026-11-15, as tutti and pastille): a rate limit (429, or a 403 with `retry-after` or `x-ratelimit-remaining: 0`) reads "GitHub asks to wait", any other non-2xx "GitHub answered with an error", instead of "GitHub is unreachable" (`ApiRefusal` in `Updates.kt`). A failed check (unreachable, refused, unreadable) also offers "See releases on GitHub", which opens github.com/kud/brume/releases in the browser; the app fetches nothing more.
+- **Always a way back** (`UpdaterRetryTest`): no step may end where the next tap does nothing.
+  - A check belongs to the updater, not to the sheet that asked: closing the sheet or leaving Brume no longer strands it on "Asking GitHub…".
+  - Coming back from Android's confirmation without an answer offers the build again. Only the newest install session is listened to; older ones are given up.
+  - A file already downloaded is checked again and used, also after a restart. One Android turned down is deleted, so the next try downloads afresh.
+  - After a failed download GitHub is asked anew, in case the release was replaced. Opening the sheet by hand asks again unless a build was found within the last minute.
 - **UI:** a build found for the first time opens the update sheet by itself, once (Later sets it aside; About still offers it). The sheet asks nothing until Download. About › Updates says where things stand and opens the sheet. Every state is a sentence, every step a word, never a colour alone; EN and FR.
 
 ## versionCode
@@ -33,4 +38,5 @@ The debug build, which every dev release ships, is signed with `app/debug.keysto
 - **Debug builds update.** Pastille's debug build never self-updates (`isAvailable = !DEBUG`, its CI debug key changes every run); Brume's does, from the `-debug.apk`, since every dev release so far is a debug build and its key is stable. `Updater.isAvailable` is always true and `brumeSource(debug)` picks the asset.
 - **No snackbar or ⋮ menu.** Pastille announces with a snackbar over its list and keeps a ⋮ item; Brume has neither, so the sheet opens by itself once, and About carries it after.
 - **No Test builds switch.** The channel follows the installed build (dev → dev pre-releases).
+- **The ways back above** are Brume's; pastille's updater, which this was copied from, may need them too.
 - **Strings are resources** (EN and FR), where pastille's are inline English.

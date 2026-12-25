@@ -20,9 +20,7 @@ import app.beansontoast.brume.R
  * registered on any phone.
  *
  * The seam for Sacha's art is the resource name, nothing else: `land_home_{sky,far,mist,near}_{day,night}`.
- * Today they are quiet vector placeholders in res/drawable. To drop in the art, delete
- * res/drawable/land_home_<layer>_<time>.xml and put land_home_<layer>_<time>.png in
- * res/drawable-nodpi/: no code changes. Night follows the theme (the dusk scheme), not the clock.
+ * To change a layer, replace its file in res/drawable-nodpi/: no code changes. Night follows the theme (the dusk scheme), not the clock.
  */
 
 /** Which layers a screen shows. Home has them all; a working screen keeps the sky and the far haze, so text never sits on a hill. */
