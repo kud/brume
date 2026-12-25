@@ -24,20 +24,15 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** Why a step failed, each said in words by Settings › About and the update sheet (never colour alone). */
+/** Why a step failed, each said in words on the update page (never colour alone). GONE: the version asked for again is no longer on GitHub. */
 enum class UpdateProblem {
-    NETWORK, RATE_LIMITED, GITHUB_ERROR, FEED, DOWNLOAD, DIGEST, PACKAGE, INSTALL;
-
-    /**
-     * A check that failed for a reason the app can't fix (out of reach, refused, unreadable) offers
-     * the releases page in the browser (2026-11-15); a download or install keeps to "Try again".
-     */
-    val offersReleasesPage: Boolean get() = this == NETWORK || this == RATE_LIMITED || this == GITHUB_ERROR || this == FEED
+    NETWORK, RATE_LIMITED, GITHUB_ERROR, FEED, DOWNLOAD, DIGEST, PACKAGE, INSTALL, GONE
 }
 
 sealed interface UpdateState {
@@ -49,6 +44,8 @@ sealed interface UpdateState {
     data class Downloading(val update: Update, val percent: Int?) : UpdateState
     /** Downloaded and verified; Android must first let Brume install packages. */
     data class NeedsPermission(val update: Update) : UpdateState
+    /** Downloaded and verified, waiting for Install: Android's question was turned down, or never answered. */
+    data class Ready(val update: Update) : UpdateState
     data class Installing(val update: Update) : UpdateState
     /** [retryAtMs] is when GitHub said to come back ([UpdateProblem.RATE_LIMITED]), if it said. */
     data class Failed(val problem: UpdateProblem, val update: Update?, val detail: String? = null, val retryAtMs: Long? = null) : UpdateState
@@ -104,7 +101,7 @@ internal open class Updater(
         _channel.value = channel
     }
 
-    /** "Later": the sheet stops opening by itself for this build; About still offers it. A newer build notices again. */
+    /** "Later": Brume stops marking this build as new; Settings still offers it. A newer build is marked again. */
     fun setAside(version: AppVersion) {
         prefs.edit().putString(KEY_SET_ASIDE, version.toString()).apply()
         _setAside.value = version
@@ -114,7 +111,7 @@ internal open class Updater(
     /**
      * The automatic check, when Brume comes up: at most every 15 minutes on a dev build, daily
      * otherwise ([CheckSchedule.intervalFor]). Returns a newer build only the first time it is found
-     * ([UpdateCue.announces]), so the sheet opens by itself once; after that About carries it.
+     * ([UpdateCue.announces]), and nothing opens by itself: Settings and its tab carry the news.
      */
     suspend fun checkIfDue(): Update? {
         if (!isAvailable) return null
@@ -124,7 +121,80 @@ internal open class Updater(
         return update.takeIf { UpdateCue.announces(it.version, before) }
     }
 
-    /** Outlives any screen, so closing the update sheet never abandons a check or a download halfway. */
+    /** Counts what was started, on the main thread: a piece of work whose number is no longer this one was cancelled, and says nothing. */
+    @Volatile private var run = 0
+    /** Where a cancelled check returns to. */
+    private var before: UpdateState = UpdateState.Idle
+    @Volatile private var live: HttpURLConnection? = null
+
+    /** Something is on its way that a second request would only double. */
+    private val underWay get() = when (_state.value) {
+        UpdateState.Checking, is UpdateState.Downloading, is UpdateState.Installing -> true
+        else -> false
+    }
+
+    /** Ends a check or a download at once: the page is free again whatever the network is doing. */
+    fun cancel() {
+        val now = _state.value
+        if (now !is UpdateState.Checking && now !is UpdateState.Downloading) return
+        run++
+        live?.let { connection -> scope.launch(Dispatchers.IO) { runCatching { connection.disconnect() } } }
+        _state.value = if (now is UpdateState.Downloading) offered(now.update) else before
+    }
+
+    /** [update] as it stands with nothing of it on the phone: offered, or, when it is the version installed, nothing newer. */
+    private fun offered(update: Update): UpdateState = if (update.version == current) UpdateState.UpToDate else UpdateState.Available(update)
+
+    /** "Later": the page goes back to what it knows, and Brume stops marking this build as new. */
+    fun later() {
+        val now = _state.value
+        val update = when (now) {
+            is UpdateState.Available -> now.update
+            is UpdateState.Ready -> now.update
+            is UpdateState.NeedsPermission -> now.update
+            is UpdateState.Failed -> now.update
+            else -> null
+        }
+        if (now is UpdateState.NeedsPermission) _state.value = UpdateState.Ready(now.update)
+        if (now is UpdateState.Failed) _state.value = update?.let(::offered) ?: UpdateState.Idle
+        if (update != null && update.version > current) setAside(update.version)
+    }
+
+    /**
+     * "Download again": what is on the phone goes, and the same version is fetched anew. With nothing
+     * newer that is the version installed, over itself: the one case where a build that isn't newer
+     * is accepted, and only this exact version.
+     */
+    fun redownload() {
+        scope.launch { redownloadNow() }
+    }
+
+    internal suspend fun redownloadNow() {
+        if (underWay) return
+        val known = when (val now = _state.value) {
+            is UpdateState.Ready -> now.update
+            is UpdateState.NeedsPermission -> now.update
+            is UpdateState.Available -> now.update
+            is UpdateState.Failed -> now.update
+            else -> null
+        }
+        withContext(Dispatchers.IO) { apkFile().delete() }
+        (known ?: checkNow(again = true))?.let { downloadAndInstall(it) }
+    }
+
+    /** "Try again", after any failure: the check when it was the check, the download when it was the download. */
+    fun retry() {
+        scope.launch {
+            val failed = _state.value as? UpdateState.Failed ?: return@launch
+            when {
+                failed.update == null && failed.problem != UpdateProblem.GONE -> checkNow()
+                failed.update == null || failed.update.version == current -> redownloadNow()
+                else -> installNow()
+            }
+        }
+    }
+
+    /** Outlives any screen, so leaving the update page never abandons a check or a download halfway. */
     private val scope = CoroutineScope(SupervisorJob() + main)
 
     /** The install session waiting for an answer; an answer about any other one is old news. */
@@ -133,7 +203,7 @@ internal open class Updater(
     private var confirming = false
 
     /**
-     * One tap means install (the sheet's Download, or About's Update): downloads
+     * One tap means install (Download, or Install): downloads
      * the known build, asking GitHub first if this run doesn't hold one, then installs; Android
      * still asks to confirm. A file already downloaded and still good is used again; after a
      * download that failed GitHub is asked anew, since the release may have been replaced.
@@ -146,24 +216,12 @@ internal open class Updater(
         val update = when (val now = _state.value) {
             is UpdateState.Available -> now.update
             is UpdateState.NeedsPermission -> now.update
+            is UpdateState.Ready -> now.update
             is UpdateState.Failed -> now.update?.takeIf { now.problem == UpdateProblem.INSTALL } ?: check()
             UpdateState.Idle, UpdateState.UpToDate -> check()
             UpdateState.Checking, is UpdateState.Downloading, is UpdateState.Installing -> null
         }
         update?.let { downloadAndInstall(it) }
-    }
-
-    /**
-     * The sheet was opened by hand: asks GitHub unless something is under way, or a build was found
-     * within the last minute. What a past failure or an old answer left behind never stands in the way.
-     */
-    suspend fun refresh() {
-        when (_state.value) {
-            UpdateState.Checking, is UpdateState.Downloading, is UpdateState.Installing, is UpdateState.NeedsPermission -> return
-            is UpdateState.Available -> if (!CheckSchedule.isDue(_lastCheck.value, System.currentTimeMillis(), CheckSchedule.MINUTE_MS)) return
-            UpdateState.Idle, UpdateState.UpToDate, is UpdateState.Failed -> Unit
-        }
-        check()
     }
 
     /**
@@ -173,11 +231,17 @@ internal open class Updater(
      */
     suspend fun check(): Update? = scope.async { checkNow() }.await()
 
-    private suspend fun checkNow(): Update? {
-        if (!isAvailable || busy.isLocked) return null
+    /** [again] looks for the version installed instead of a newer one, to fetch it once more; a newer one is still said first. */
+    private suspend fun checkNow(again: Boolean = false): Update? {
+        if (!isAvailable || underWay) return null
+        val mine = ++run
+        before = _state.value
+        _state.value = UpdateState.Checking
+        // A cancelled piece of work may still hold the place for a moment; this one waits its turn.
         return busy.withLock {
-            _state.value = UpdateState.Checking
+            if (mine != run) return@withLock null
             val outcome = withContext(Dispatchers.IO) { runCatching { fetchText(source.feedUrl) } }
+            if (mine != run) return@withLock null
             val now = System.currentTimeMillis()
             prefs.edit().putLong(KEY_LAST_CHECK, now).apply()
             _lastCheck.value = now
@@ -194,19 +258,35 @@ internal open class Updater(
                 return@withLock null
             }
             val update = ReleaseFeed.pickUpdate(current, releases, source, _channel.value)
-            _state.value = if (update == null) UpdateState.UpToDate else UpdateState.Available(update)
             rememberFound(update?.version)
+            if (again && update == null) {
+                val installed = ReleaseFeed.pickUpdate(BEFORE_ALL, releases.filter { AppVersion.parse(it.tag) == current }, source, Channel.DEV)
+                _state.value = if (installed == null) UpdateState.Failed(UpdateProblem.GONE, null) else UpdateState.UpToDate
+                return@withLock installed
+            }
+            // A file already here and still good is this build, downloaded: only the install is left.
+            val here = update != null && withContext(Dispatchers.IO) { isGood(apkFile(), update) }
+            if (mine != run) return@withLock null
+            _state.value = if (update == null) UpdateState.UpToDate else if (here) UpdateState.Ready(update) else UpdateState.Available(update)
             if (update == null) withContext(Dispatchers.IO) { apkFile().delete() }
-            update
+            update.takeUnless { again }
         }
     }
 
     /** Downloads [update], verifies it, then installs it (or asks for the install permission first). */
     suspend fun downloadAndInstall(update: Update) {
-        if (busy.isLocked) return
+        if (underWay) return
+        val mine = ++run
+        // Said before the first byte, so the tap is answered at once.
+        if (!withContext(Dispatchers.IO) { apkFile().isFile }) _state.value = UpdateState.Downloading(update, null)
         busy.withLock {
+            if (mine != run) return
             val file = apkFile()
-            val problem = withContext(Dispatchers.IO) { if (isGood(file, update)) null else download(update, file) }
+            val good = withContext(Dispatchers.IO) { isGood(file, update) }
+            if (mine != run) return
+            if (!good) _state.value = UpdateState.Downloading(update, null)
+            val problem = if (good) null else withContext(Dispatchers.IO) { download(update, file) }
+            if (mine != run) { withContext(Dispatchers.IO) { file.delete() }; return }
             if (problem != null) {
                 file.delete()
                 _state.value = UpdateState.Failed(problem, update)
@@ -230,7 +310,15 @@ internal open class Updater(
         runCatching { withContext(Dispatchers.IO) { commit(apkFile()) { session = it } } }.onFailure {
             _state.value = UpdateState.Failed(UpdateProblem.INSTALL, update, it.message)
         }
+        // Android may never answer: after a while the build is offered again rather than waited for.
+        val waiting = session
+        scope.launch {
+            delay(patienceMs)
+            if (_state.value == UpdateState.Installing(update) && session == waiting) _state.value = UpdateState.Ready(update)
+        }
     }
+
+    protected open val patienceMs: Long get() = 60_000L
 
     /** Back on Android's permission page's answer: carries on if installs are now allowed. */
     fun resumeAfterPermission() {
@@ -249,7 +337,7 @@ internal open class Updater(
      */
     fun onReturned() {
         val now = _state.value
-        if (confirming && now is UpdateState.Installing) _state.value = UpdateState.Available(now.update)
+        if (confirming && now is UpdateState.Installing) _state.value = UpdateState.Ready(now.update)
         confirming = false
     }
 
@@ -261,12 +349,12 @@ internal open class Updater(
         // A session given up for a newer one still reports its end; that says nothing about this one.
         if (id != session) return
         val now = _state.value
-        val update = (now as? UpdateState.Installing)?.update ?: (now as? UpdateState.Available)?.update ?: return
+        val update = (now as? UpdateState.Installing)?.update ?: (now as? UpdateState.Ready)?.update ?: return
         session = null
         confirming = false
         _state.value = when (status) {
             PackageInstaller.STATUS_SUCCESS -> UpdateState.UpToDate
-            PackageInstaller.STATUS_FAILURE_ABORTED -> UpdateState.Available(update)
+            PackageInstaller.STATUS_FAILURE_ABORTED -> UpdateState.Ready(update)
             else -> {
                 // Android turned this file down: trying again fetches a fresh one.
                 apkFile().delete()
@@ -314,13 +402,16 @@ internal open class Updater(
     protected open fun download(update: Update, file: File): UpdateProblem? {
         val digest = MessageDigest.getInstance("SHA-256")
         try {
+            val mine = run
             val connection = open(update.asset.url, api = false)
+            live = connection
             try {
                 val total = connection.contentLengthLong.takeIf { it > 0 } ?: update.asset.size.takeIf { it > 0 }
                 if (total != null && total > MAX_APK_BYTES) return UpdateProblem.PACKAGE
                 file.parentFile?.mkdirs()
                 var read = 0L
                 var shown = -1
+                if (mine != run) return UpdateProblem.DOWNLOAD
                 _state.value = UpdateState.Downloading(update, total?.let { 0 })
                 connection.inputStream.use { input ->
                     file.outputStream().use { output ->
@@ -328,6 +419,7 @@ internal open class Updater(
                         while (true) {
                             val n = input.read(buffer)
                             if (n < 0) break
+                            if (mine != run) return UpdateProblem.DOWNLOAD
                             read += n
                             if (read > MAX_APK_BYTES) return UpdateProblem.PACKAGE
                             digest.update(buffer, 0, n)
@@ -341,10 +433,11 @@ internal open class Updater(
                     }
                 }
             } finally {
+                live = null
                 connection.disconnect()
             }
         } catch (_: Exception) {
-            // Whatever stopped it, the sheet says so and can try again: never a crash, never a stuck bar.
+            // Whatever stopped it, the page says so and can try again: never a crash, never a stuck bar.
             return UpdateProblem.DOWNLOAD
         }
         if (!Sha256.matches(update.sha256, digest.digest())) return UpdateProblem.DIGEST
@@ -362,7 +455,8 @@ internal open class Updater(
         return ArchiveCheck.accepts(
             installedPackage = context.packageName,
             installedCode = BuildConfig.VERSION_CODE.toLong(),
-            installedVersion = current,
+            // The version installed, asked for again, is accepted over itself; [expected] still names it exactly.
+            installedVersion = if (expected == current) BEFORE_ALL else current,
             archivePackage = archive.packageName,
             archiveCode = archive.longVersionCode,
             archiveVersionName = archive.versionName,
@@ -447,6 +541,8 @@ internal open class Updater(
     internal fun apkFile(): File = File(File(context.cacheDir, "updates"), "brume-update.apk")
 
     companion object {
+        /** Older than every release. */
+        private val BEFORE_ALL = AppVersion(-1, 0, 0, 0)
         private const val PREFS = "updates"
         private const val KEY_LAST_CHECK = "last_check_ms"
         private const val KEY_FOUND = "found_version"

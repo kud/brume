@@ -1,15 +1,28 @@
 package app.beansontoast.brume.ui
 
+import android.app.Application
+import android.content.Context
+import android.content.Intent
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import app.beansontoast.brume.BrumeApp
+import app.beansontoast.brume.Modules
+import app.beansontoast.brume.core.learn.Learn
+import app.beansontoast.brume.playback.House
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -93,4 +106,52 @@ class AppTest {
         compose.onNodeWithText("Box").assertIsDisplayed()
         assertTrue(graph.settings.modules.value.meditation)
     }
+
+    @Test fun `a card leads to the next one, and back returns to the list`() {
+        touch("Journal"); touch("Learn"); touch("Sleep")
+        val first = Learn.topic(4).first()
+        compose.onAllNodes(hasText(text("learn_${first.id}_title"))).onFirst().performClick(); compose.waitForIdle()
+        touch("Next"); touch("Back")
+        compose.onNodeWithText(text("learn_${first.id}_title")).assertIsDisplayed()
+    }
+
+    @Test fun `the search is walked to a profile, which can be opened and deleted`() {
+        touch("Journal"); touch("Tinnitus"); touch("Start")
+        repeat(FinderStep.entries.size - 1) { touch("Next") }
+        touch("Save")
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("My sound 1")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasText("My profile")).performScrollTo().performClick(); compose.waitForIdle()
+        touch("Remove this profile"); touch("Remove")
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Find the sound you hear")).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun `a sound of the search is cut like any other`() {
+        touch("Journal"); touch("Tinnitus"); touch("Start")
+        repeat(FinderStep.LEVEL.ordinal) { touch("Next") }
+        compose.onNodeWithContentDescription("Volume").performSemanticsAction(SemanticsActions.SetProgress) { it(0.3f) }
+        compose.waitForIdle()
+        tooLoud().assertIsDisplayed().performClick(); compose.waitForIdle()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription("Too loud", substring = true)).fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithText("silence").assertIsDisplayed()
+    }
+
+    @Test fun `every row of the settings opens a page, and back closes it`() {
+        touch("Settings")
+        listOf("Activities", "Sound output", "Journal reminder", "Back up and sync", "When to see a doctor", "About").forEach { row ->
+            compose.onNode(hasText(row)).performScrollTo().performClick(); compose.waitForIdle()
+            touch("Back")
+            compose.onNodeWithText("Night hours").assertExists()
+        }
+    }
+
+    @Test fun `the icon's shortcut starts Sleep and shows it`() {
+        scenario.close()
+        scenario = ActivityScenario.launch(Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java).setAction(Asked.SLEEP.action))
+        compose.waitForIdle()
+        assertTrue(graph.player.ui.value.playing)
+        assertEquals(House.SLEEP.first.layers.map { it.sound }, graph.player.ui.value.sounds)
+        compose.onNodeWithText("Pause").assertIsDisplayed()
+    }
+
+    private fun text(name: String): String { val c = ApplicationProvider.getApplicationContext<android.content.Context>(); return c.getString(c.resources.getIdentifier(name, "string", c.packageName)) }
 }

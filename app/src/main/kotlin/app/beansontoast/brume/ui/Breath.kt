@@ -20,11 +20,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
@@ -59,7 +61,6 @@ import app.beansontoast.brume.core.breath.Phase
 import app.beansontoast.brume.core.breath.Technique
 import app.beansontoast.brume.core.breath.Variant
 import app.beansontoast.brume.core.breath.Variants
-import app.beansontoast.brume.core.calm.sit
 import app.beansontoast.brume.core.guide.BreathGuide
 import app.beansontoast.brume.ui.kit.Choice
 import app.beansontoast.brume.ui.kit.ChoiceRow
@@ -82,7 +83,9 @@ import app.beansontoast.design.LocalReducedMotion
 import app.beansontoast.design.tabular
 import java.text.NumberFormat
 import kotlin.math.ceil
+import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.map
 
 /** The choices a Souffle session starts from. Kept per phone. */
 data class BreathSetup(

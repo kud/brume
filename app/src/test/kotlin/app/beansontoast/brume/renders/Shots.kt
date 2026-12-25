@@ -10,87 +10,136 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import app.beansontoast.brume.Modules
+import app.beansontoast.brume.core.breath.Technique
+import app.beansontoast.brume.core.finder.Character
+import app.beansontoast.brume.core.finder.OctaveCheck
+import app.beansontoast.brume.core.finder.PitchMatch
+import app.beansontoast.brume.core.finder.Rhythm
+import app.beansontoast.brume.core.finder.Side
+import app.beansontoast.brume.core.finder.TinnitusProfile
+import app.beansontoast.brume.core.journal.CheckIn
+import app.beansontoast.brume.core.learn.Learn
+import app.beansontoast.brume.core.region.Country
 import app.beansontoast.brume.core.sound.Ambience
 import app.beansontoast.brume.core.sound.Mix
 import app.beansontoast.brume.core.sound.MixLayer
+import app.beansontoast.brume.core.sound.NoiseColour
 import app.beansontoast.brume.core.sound.SavedMix
+import app.beansontoast.brume.core.sound.Sound
 import app.beansontoast.brume.core.sound.SoundEngine
+import app.beansontoast.brume.core.sound.SoundEngine.Mode
 import app.beansontoast.brume.core.sound.ToneSettings
+import app.beansontoast.brume.playback.House
 import app.beansontoast.brume.playback.Output
 import app.beansontoast.brume.playback.OutputKind
-import app.beansontoast.brume.core.breath.Technique
-import app.beansontoast.brume.voice.Voice
+import app.beansontoast.brume.playback.PlayerUi
+import app.beansontoast.brume.playback.Status
+import app.beansontoast.brume.sync.SyncProblem
+import app.beansontoast.brume.sync.SyncState
+import app.beansontoast.brume.ui.AboutPage
+import app.beansontoast.brume.ui.ActivitiesPage
+import app.beansontoast.brume.ui.AdvicePage
+import app.beansontoast.brume.ui.AllSounds
 import app.beansontoast.brume.ui.BreathHome
 import app.beansontoast.brume.ui.BreathSession
 import app.beansontoast.brume.ui.BreathSettings
 import app.beansontoast.brume.ui.BreathSetup
+import app.beansontoast.brume.ui.CardPage
+import app.beansontoast.brume.ui.CountryChoice
+import app.beansontoast.brume.ui.CreditsPage
+import app.beansontoast.brume.ui.DayPage
+import app.beansontoast.brume.ui.DecibelsPage
+import app.beansontoast.brume.ui.DoctorPage
+import app.beansontoast.brume.ui.FinderActions
+import app.beansontoast.brume.ui.FinderDraft
+import app.beansontoast.brume.ui.FinderSearch
+import app.beansontoast.brume.ui.FinderStep
+import app.beansontoast.brume.ui.HelpPage
+import app.beansontoast.brume.ui.INTRO_PAGES
+import app.beansontoast.brume.ui.JournalActions
+import app.beansontoast.brume.ui.LanguageChoice
+import app.beansontoast.brume.ui.LanguagePage
+import app.beansontoast.brume.ui.LearnNav
+import app.beansontoast.brume.ui.LearnPage
+import app.beansontoast.brume.ui.ListenActions
 import app.beansontoast.brume.ui.Meditation
 import app.beansontoast.brume.ui.MeditationSession
 import app.beansontoast.brume.ui.MeditationSettings
 import app.beansontoast.brume.ui.MeditationSetup
-import app.beansontoast.brume.core.journal.CheckIn
-import app.beansontoast.brume.ui.DayPage
-import app.beansontoast.brume.ui.JournalActions
-import app.beansontoast.brume.ui.MonthPage
-import app.beansontoast.brume.ui.ReminderPage
-import app.beansontoast.brume.ui.ListenActions
 import app.beansontoast.brume.ui.MixActions
 import app.beansontoast.brume.ui.MixesPage
+import app.beansontoast.brume.ui.MonthPage
+import app.beansontoast.brume.ui.Onboarding
 import app.beansontoast.brume.ui.OutputPage
 import app.beansontoast.brume.ui.Playing
 import app.beansontoast.brume.ui.PlayingNav
+import app.beansontoast.brume.ui.PrivacyPage
+import app.beansontoast.brume.ui.ProfilePage
+import app.beansontoast.brume.ui.ProfilesPage
+import app.beansontoast.brume.ui.ReminderPage
+import app.beansontoast.brume.ui.SettingsPage
+import app.beansontoast.brume.ui.SettingsState
+import app.beansontoast.brume.ui.SoundsHome
+import app.beansontoast.brume.ui.SoundsNav
+import app.beansontoast.brume.ui.SourcesPage
+import app.beansontoast.brume.ui.SyncActions
+import app.beansontoast.brume.ui.SyncPage
 import app.beansontoast.brume.ui.TimerPage
+import app.beansontoast.brume.ui.TinnitusNav
+import app.beansontoast.brume.ui.TinnitusPage
 import app.beansontoast.brume.ui.ToneTrimsPage
 import app.beansontoast.brume.ui.TonesHowPage
 import app.beansontoast.brume.ui.TonesNav
 import app.beansontoast.brume.ui.TonesPage
-import app.beansontoast.brume.core.sound.NoiseColour
-import app.beansontoast.brume.core.sound.Sound
-import app.beansontoast.brume.playback.House
-import app.beansontoast.brume.playback.PlayerUi
-import app.beansontoast.brume.playback.Status
-import app.beansontoast.brume.ui.AllSounds
-import app.beansontoast.brume.ui.SoundsHome
-import app.beansontoast.brume.ui.SoundsNav
-import app.beansontoast.brume.ui.kit.Shell
+import app.beansontoast.brume.ui.TopicPage
 import app.beansontoast.brume.ui.kit.Buttons
 import app.beansontoast.brume.ui.kit.Choice
 import app.beansontoast.brume.ui.kit.ChoiceRow
 import app.beansontoast.brume.ui.kit.EntryRow
+import app.beansontoast.brume.ui.kit.Glyph
 import app.beansontoast.brume.ui.kit.LocalTokens
 import app.beansontoast.brume.ui.kit.Motif
 import app.beansontoast.brume.ui.kit.MotifTile
 import app.beansontoast.brume.ui.kit.MotifsTheme
 import app.beansontoast.brume.ui.kit.PrimaryButton
 import app.beansontoast.brume.ui.kit.SecondaryButton
+import app.beansontoast.brume.ui.kit.Shell
 import app.beansontoast.brume.ui.kit.SwitchRow
+import app.beansontoast.brume.ui.kit.TITLE_CAP
 import app.beansontoast.brume.ui.kit.Tab
 import app.beansontoast.brume.ui.kit.TabBar
 import app.beansontoast.brume.ui.kit.TileState
 import app.beansontoast.brume.ui.kit.TooLoud
-import app.beansontoast.brume.ui.kit.TITLE_CAP
 import app.beansontoast.brume.ui.kit.Type
 import app.beansontoast.brume.ui.kit.capped
+import app.beansontoast.brume.ui.numbers
 import app.beansontoast.brume.ui.shortLabel
-import androidx.compose.ui.res.stringResource
+import app.beansontoast.brume.ui.title
+import app.beansontoast.brume.voice.Voice
 import java.time.LocalDate
 import java.time.LocalTime
 import java.util.Locale
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 /** One state of one screen. [sounding]: something plays, so « Too loud » must be in reach. */
 class Shot(val name: String, val sounding: Boolean, val content: @Composable () -> Unit)
@@ -102,6 +151,7 @@ class Shots(private val fr: Boolean, private val night: Boolean, private val sca
         Shot("home-playing", true) { Framed(Tab.SOUNDS, playing = true, tiles = true) { Home(mix) } },
         Shot("home-paused", false) { Framed(Tab.SOUNDS, tiles = true) { Home(mix.copy(playing = false, held = true, status = Status.TOO_LOUD, timerRemainingMinutes = null)) } },
         Shot("home-timer-over", false) { Framed(Tab.SOUNDS, tiles = true) { Home(silent.copy(status = Status.TIMER)) } },
+        Shot("home-update", false) { Shell(Tab.SOUNDS, {}, false, {}, {}, keepsBar = true, marked = Tab.SETTINGS) { Home(silent) } },
         Shot("sounds-silent", false) { Framed(Tab.SOUNDS, tiles = true) { AllSounds(silent, {}, {}) } },
         Shot("sounds", true) { Framed(Tab.SOUNDS, playing = true, tiles = true) { AllSounds(mix, {}, {}) } },
         Shot("sounds-every", true) { Framed(Tab.SOUNDS, playing = true) { AllSounds(every, {}, {}) } },
@@ -150,7 +200,51 @@ class Shots(private val fr: Boolean, private val night: Boolean, private val sca
         Shot("reminder-blocked", false) { Framed(Tab.SETTINGS) { ReminderPage(true, 21 * 60 + 30, true, {}, {}, {}, {}) } },
         Shot("kit-tiles", false) { Tiles() },
         Shot("kit-controls", false) { Controls() },
+        Shot("ear-none", false) { Framed(Tab.JOURNAL) { TinnitusPage(emptyList(), FinderActions(), TinnitusNav()) } },
+        Shot("ear", true) { Framed(Tab.JOURNAL, playing = true) { TinnitusPage(sounds.take(1), FinderActions(), TinnitusNav()) } },
+        Shot("ear-profile", false) { Framed(Tab.JOURNAL) { ProfilePage(sounds[0], FinderActions(), TinnitusNav(), {}) } },
+        Shot("ear-delete", true) { Framed(Tab.JOURNAL, playing = true) { ProfilePage(sounds[0], FinderActions(), TinnitusNav(), {}, confirming = true) } },
+        Shot("ear-others", false) { Framed(Tab.JOURNAL) { ProfilesPage(sounds, TinnitusNav(), {}) } },
+    ) + FinderStep.entries.map { step ->
+        Shot("search-${step.name.lowercase()}", step.sound) { Framed(null, playing = step.sound) { FinderSearch(null, 0, FinderActions(), {}, {}, start = step, from = found) } }
+    } + listOf(
+        Shot("search-unset", false) { Framed(null) { FinderSearch(null, 0, FinderActions(), {}, {}, start = FinderStep.RATE) } },
+        Shot("learn", false) { Framed(Tab.JOURNAL) { LearnPage(LearnNav()) } },
+        Shot("learn-playing", true) { Framed(Tab.JOURNAL, playing = true) { LearnPage(LearnNav()) } },
+        Shot("learn-topic", false) { Framed(Tab.JOURNAL) { TopicPage(3, LearnNav(), {}) } },
+        Shot("learn-card", true) { Framed(Tab.JOURNAL, playing = true) { CardPage(Learn.card("c3_1")!!, LearnNav(), {}) } },
+        Shot("learn-sources", false) { Framed(Tab.JOURNAL) { CardPage(Learn.card("c3_1")!!, LearnNav(), {}, sources = true) } },
+        Shot("learn-advice", false) { Framed(Tab.JOURNAL) { AdvicePage(LearnNav(), {}, start = 2) } },
+        Shot("doctor", false) { Framed(Tab.JOURNAL) { DoctorPage(LearnNav(), {}) } },
+        Shot("doctor-numbers", true) { Framed(Tab.JOURNAL, playing = true) { DoctorPage(LearnNav(), {}, numbers = true) } },
+        Shot("decibels", false) { Framed(Tab.JOURNAL) { DecibelsPage(LearnNav(), {}) } },
+        Shot("decibels-loud", true) { Framed(Tab.JOURNAL, playing = true) { DecibelsPage(LearnNav(), {}, initial = 105) } },
+        Shot("decibels-unweighted", false) { Framed(Tab.JOURNAL) { DecibelsPage(LearnNav(), {}, initial = 135) } },
+        Shot("settings", false) { Framed(Tab.SETTINGS) { SettingsPage(set(), {}, {}) } },
+        Shot("settings-problem", true) { Framed(Tab.SETTINGS, playing = true) { SettingsPage(set(synced.copy(problem = SyncProblem.UNREACHABLE), Modules(tones = false)), {}, {}) } },
+        Shot("activities", false) { Framed(Tab.SETTINGS) { ActivitiesPage(Modules(tones = false), {}, {}) } },
+        Shot("language", false) { Framed(Tab.SETTINGS) { LanguagePage(LanguageChoice(if (fr) "fr" else "en") {}, country, {}) } },
+        Shot("sync", false) { Framed(Tab.SETTINGS) { SyncPage(synced, null, SyncActions(), JournalActions(), {}) } },
+        Shot("sync-off", false) { Framed(Tab.SETTINGS) { SyncPage(SyncState(), null, SyncActions(), JournalActions(), {}) } },
+        Shot("sync-problem", true) { Framed(Tab.SETTINGS, playing = true) { SyncPage(synced.copy(problem = SyncProblem.NEWER), w("Nothing new in this file.", "Rien de nouveau dans ce fichier."), SyncActions(), JournalActions(), {}) } },
+        Shot("about", false) { Framed(Tab.SETTINGS) { AboutPage("0.9.2", {}, {}, {}) } },
+        Shot("about-help", false) { Framed(Tab.SETTINGS) { HelpPage({}, {}) } },
+        Shot("about-privacy", false) { Framed(Tab.SETTINGS) { PrivacyPage {} } },
+        Shot("about-sources", false) { Framed(Tab.SETTINGS) { SourcesPage {} } },
+        Shot("about-credits", false) { Framed(Tab.SETTINGS) { CreditsPage({}) } },
+        Shot("about-licence", true) { Framed(Tab.SETTINGS, playing = true) { CreditsPage({}, reading = true) } },
+    ) + (0 until INTRO_PAGES).map { p -> Shot("intro-${p + 1}", false) { Framed(null) { Onboarding({}, startPage = p) } } } + updateShots { playing, page -> Framed(Tab.SETTINGS, playing = playing) { page() } }
+
+    private val found get() = FinderDraft(level = 0.3f, coarse = 4000, hz = 4120, searched = true, octave = OctaveCheck.Choice.SAME, side = Side.LEFT, rhythm = Rhythm.STEADY, loudness = 4, bother = 6, name = w("My sound 1", "Mon son 1"))
+    private val sounds get() = listOf(
+        TinnitusProfile("p1", w("The high one", "L’aigu"), Character.TONE, Side.LEFT, Rhythm.STEADY, 4, 6, listOf(
+            PitchMatch("a", "2026-01-04", 4000, Character.TONE, true), PitchMatch("b", "2026-01-11", 4300, Character.TONE, true), PitchMatch("c", "2026-01-20", 4120, Character.TONE, false))),
+        TinnitusProfile("p2", "", null, null, null, null, null, emptyList()),
+        TinnitusProfile("p3", w("The breath", "Le souffle"), Character.HISS, Side.HEAD, Rhythm.PULSING, 2, 1, listOf(PitchMatch("d", "2026-01-12", 1800, Character.HISS, true))),
     )
+    private val synced = SyncState(folderName = "Brume", hasFolder = true, auto = true, lastSyncedAt = 1_768_900_000_000)
+    private val country = CountryChoice(null, Country.FR) {}
+    private fun set(sync: SyncState = synced, modules: Modules = Modules()) = SettingsState(true, modules, w("Bluetooth headphones, centre", "Casque Bluetooth, centre"), null, sync, LanguageChoice(if (fr) "fr" else "en") {}, country)
 
     private val rain = Sound.Recorded(Ambience.RAIN); private val brown = Sound.Noise(NoiseColour.BROWN); private val band = Sound.Band(6200, 5)
     private fun w(en: String, french: String) = if (fr) french else en
@@ -175,7 +269,7 @@ class Shots(private val fr: Boolean, private val night: Boolean, private val sca
     private val house = if (night) House.SLEEP else House.SETTLE
 
     /** A page as the app frames it, with the bar and the tabs. */
-    @Composable private fun Framed(tab: Tab?, playing: Boolean = false, tiles: Boolean = false, content: @Composable () -> Unit) = Shell(tab, {}, playing, {}, {}, tiles, content)
+    @Composable private fun Framed(tab: Tab?, playing: Boolean = false, tiles: Boolean = false, content: @Composable () -> Unit) = Shell(tab, {}, playing, {}, {}, tiles, content = content)
 
     @Composable private fun Home(ui: PlayerUi) = SoundsHome(ui, house, house.first, SoundsNav(mixes = {}, tones = {}))
 

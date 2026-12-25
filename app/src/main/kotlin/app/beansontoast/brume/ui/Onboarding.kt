@@ -1,235 +1,111 @@
 package app.beansontoast.brume.ui
 
-import app.beansontoast.design.Motion
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-
-import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import app.beansontoast.design.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.beansontoast.brume.R
 import app.beansontoast.brume.core.region.Regions
+import app.beansontoast.brume.ui.kit.Fitted
+import app.beansontoast.brume.ui.kit.Link
+import app.beansontoast.brume.ui.kit.LocalProportion
+import app.beansontoast.brume.ui.kit.LocalTokens
+import app.beansontoast.brume.ui.kit.Motif
+import app.beansontoast.brume.ui.kit.Page
+import app.beansontoast.brume.ui.kit.Pages
+import app.beansontoast.brume.ui.kit.PrimaryAction
+import app.beansontoast.brume.ui.kit.SecondaryAction
+import app.beansontoast.brume.ui.kit.StepMarks
+import app.beansontoast.brume.ui.kit.TITLE_CAP
+import app.beansontoast.brume.ui.kit.Type
+import app.beansontoast.brume.ui.kit.bigText
+import app.beansontoast.brume.ui.kit.capped
+import app.beansontoast.brume.ui.kit.motif
 
 /*
- * The introduction (Iris, 2026-10-31). Six quiet pages in night mist, following the splash:
- * what Brume is, that everything stays on the phone, how to listen safely, when to see a doctor,
- * the numbers for help where you are, and, optionally, the pitch for the tone pattern. It plays no sound: the pitch is set in Tones,
- * where the level, the dock and Too loud already are, so nothing is heard before the safety page
- * has been read in the place where it applies.
+ * The first opening. Six pages: what Brume is, that everything stays on the phone, how to listen
+ * safely, when to see a doctor, the numbers where you are and, if wanted, the pitch for the tones.
+ * Nothing sounds: the pitch is set on its own page, where « Too loud » is.
  *
- *  - Skippable from every page but the last, which has its own two ways out; Back steps back.
- *  - Where you are is told in words ("2 of 6") and by the marks' size and fill, never by a hue.
- *  - Pages crossfade; with reduced motion (animator scale 0) they change at once.
- *  - The disclaimer, the privacy text and the red flags are About's own strings, so the two
- *    places can never say different things.
+ * It can be passed from every page but the last, which has its own two ways out, and ‹ goes back a
+ * page. The disclaimer, the privacy text and the signs are the app's own strings, so no two places
+ * can say different things.
  */
 const val INTRO_PAGES = 6
 
 @Composable
 fun Onboarding(onFinish: (setPitch: Boolean) -> Unit, startPage: Int = 0) {
-    val context = LocalContext.current
-    val still = remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
     var page by rememberSaveable { mutableIntStateOf(startPage) }
-    BackHandler(enabled = page > 0) { page-- }
+    fun back() { if (page > 0) page-- }
+    BackHandler(page > 0) { back() }
     val last = page == INTRO_PAGES - 1
-
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).systemBarsPadding()) {
-        Row(gutter.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-            Steps(page, Modifier.weight(1f))
-            if (!last) TextButton({ onFinish(false) }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.intro_skip)) }
-        }
-        Crossfade(page, Modifier.weight(1f), animationSpec = if (still) snap() else Motion.tween(Motion.CALM), label = "intro") { p ->
-            // Every page fits one frame (the no-scroll pass): the red flags and the numbers are two pages.
-            Column(Modifier.fillMaxSize()) {
-                when (p) {
-                    0 -> Welcome()
-                    1 -> Privacy()
-                    2 -> Safely()
-                    3 -> Doctor()
-                    4 -> Help()
-                    else -> Pitch()
+    Pages(page, from = { a, b -> if (b > a) 1 else -1 }, modifier = Modifier.fillMaxSize()) { p ->
+        Page("", head = { StepMarks(p + 1, INTRO_PAGES, stringResource(R.string.intro_step, p + 1, INTRO_PAGES)) },
+            end = if (p == INTRO_PAGES - 1) null else { { Link(stringResource(R.string.intro_skip), { onFinish(false) }) } }) {
+            Fitted(stringResource(TITLES[p]), capped(if (p == 0) Type.display else Type.question, TITLE_CAP), Modifier.semantics { heading() })
+            when (p) {
+                0 -> Welcome()
+                1 -> Text(stringResource(R.string.about_privacy))
+                2 -> Safely()
+                3 -> { Text(stringResource(R.string.intro_doctor_intro)); RedFlags() }
+                4 -> {
+                    RegionRows(Regions.redFlags)
+                    Muted(stringResource(R.string.region_onboarding, countryName(LocalCountry.current)))
+                    Text(stringResource(R.string.intro_hearing_title), Modifier.semantics { heading() }, style = Type.heading)
+                    Text(stringResource(R.string.intro_hearing))
                 }
-                Spacer(Modifier.height(if (largeText()) 4.dp else 16.dp))
-            }
-        }
-        Row(gutter.fillMaxWidth().padding(top = if (largeText()) 4.dp else 8.dp, bottom = if (largeText()) 8.dp else 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            val tall = Modifier.weight(1f).heightIn(min = 52.dp)
-            if (last) {
-                OutlinedButton({ onFinish(false) }, tall) { Text(stringResource(R.string.intro_pitch_later)) }
-                Button({ onFinish(true) }, tall) { Text(stringResource(R.string.intro_pitch_now)) }
-            } else {
-                if (page > 0) OutlinedButton({ page-- }, tall) { Text(stringResource(R.string.intro_back)) } else Spacer(Modifier.weight(1f))
-                Button({ page++ }, tall) { Text(stringResource(R.string.intro_next)) }
+                else -> { Text(stringResource(R.string.intro_pitch_body)); Muted(R.string.intro_pitch_optional) }
             }
         }
     }
-}
-
-/** One mark per page: the current one long and filled, those read short and filled, those ahead outlined. */
-@Composable
-private fun Steps(page: Int, modifier: Modifier) {
-    val ink = MaterialTheme.colorScheme.onSurface
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val text = stringResource(R.string.intro_step, page + 1, INTRO_PAGES)
-    Row(modifier.clearAndSetSemantics { contentDescription = text }, verticalAlignment = Alignment.CenterVertically) {
-        repeat(INTRO_PAGES) { i ->
-            val shape = RoundedCornerShape(50)
-            val mark = Modifier.padding(end = 6.dp).height(6.dp).width(if (i == page) 22.dp else 6.dp)
-            Box(
-                when {
-                    i == page -> mark.background(ink, shape)
-                    i < page -> mark.background(muted, shape)
-                    else -> mark.border(1.dp, muted, shape)
-                },
-            )
-        }
-        Text(text, style = MaterialTheme.typography.labelMedium, color = muted, modifier = Modifier.padding(start = 8.dp))
+    if (last) {
+        SecondaryAction(stringResource(R.string.intro_pitch_later), { onFinish(false) })
+        PrimaryAction(stringResource(R.string.intro_pitch_now), { onFinish(true) })
+    } else {
+        if (page > 0) SecondaryAction(stringResource(R.string.intro_back), ::back)
+        PrimaryAction(stringResource(R.string.intro_next), { page++ })
     }
 }
 
-/** The mist band every page opens on, its icon and title at the foot, like About's. */
-@Composable
-private fun Header(@StringRes title: Int, icon: Painter) {
-    // At large text the band is only as tall as its title and the icon, a drawing, steps aside, so the
-    // page's words keep their room: the red flags and the numbers are never cut (Iris, 2026-11-01).
-    val large = largeText()
-    Box(Modifier.fillMaxWidth().then(if (large) Modifier else Modifier.height(148.dp))) {
-        Mist(Modifier.matchParentSize(), strength = 0.5f)
-        Column(gutter.align(Alignment.BottomStart).padding(top = if (large) 8.dp else 0.dp, bottom = 4.dp)) {
-            if (!large) Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(28.dp))
-            Text(stringResource(title), style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.padding(top = if (large) 0.dp else 8.dp).semantics { heading() })
-        }
-    }
-}
+private val TITLES = listOf(R.string.app_name, R.string.about_privacy_title, R.string.intro_safe_title, R.string.doctor_title, R.string.about_help_title, R.string.intro_pitch_title)
 
-@Composable
-private fun Body(@StringRes text: Int, modifier: Modifier = Modifier, muted: Boolean = false) =
-    Text(stringResource(text), style = if (muted) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
-        color = if (muted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-        modifier = gutter.then(modifier))
+@Composable private fun Muted(text: String) = Text(text, style = Type.label, color = LocalTokens.current.muted)
+@Composable private fun Muted(@StringRes text: Int) = Muted(stringResource(text))
 
-/** The splash's Horizon and the wordmark, centred in the mist, then what Brume is and is not. */
+/** Four motifs, only to be looked at: they are not controls here. */
 @Composable
 private fun Welcome() {
-    Box(Modifier.fillMaxWidth().height(260.dp)) {
-        Mist(Modifier.fillMaxSize(), strength = 0.6f)
-        Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(painterResource(R.drawable.ic_horizon), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(96.dp))
-            Wordmark()
+    val night = LocalTokens.current.night
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        listOf(listOf(Motif.BROWN, Motif.RAIN), listOf(Motif.SEA, Motif.SUMMER_NIGHT)).forEach { line ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                line.forEach { Box(Modifier.weight(1f).height(if (bigText()) 80.dp else 140.dp * LocalProportion.current).clip(RoundedCornerShape(30.dp)).motif(it, night, small = false)) }
+            }
         }
     }
-    Body(R.string.about_what, Modifier.padding(top = 8.dp))
-    Body(R.string.about_disclaimer, Modifier.padding(top = 16.dp), muted = true)
-}
-
-@Composable
-private fun Privacy() {
-    Header(R.string.about_privacy_title, painterResource(R.drawable.ic_lock))
-    Body(R.string.about_privacy, Modifier.padding(top = 16.dp))
-    Body(R.string.journal_export_body, Modifier.padding(top = 16.dp), muted = true)
+    Text(stringResource(R.string.about_what), style = Type.resume)
+    Muted(R.string.about_disclaimer)
 }
 
 @Composable
 private fun Safely() {
-    Header(R.string.intro_safe_title, painterResource(R.drawable.ic_horizon))
-    Column(gutter.padding(top = 12.dp)) {
-        Card {
-            listOf(R.string.intro_safe_level, R.string.intro_safe_fade, R.string.intro_safe_too_loud, R.string.intro_safe_volume)
-                .forEachIndexed { i, text ->
-                    if (i > 0) HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                    Text(stringResource(text), style = if (i == 0) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
-                        fontWeight = if (i == 0) FontWeight.Medium else FontWeight.Normal)
-                }
-        }
-    }
+    Text(stringResource(R.string.intro_safe_level), style = Type.resume)
+    listOf(R.string.intro_safe_fade, R.string.intro_safe_too_loud, R.string.intro_safe_volume).forEach { Text(stringResource(it)) }
 }
-
-/** The red flags, calmly: About's list. The hearing check and the numbers follow on their own page. */
-@Composable
-private fun Doctor() {
-    Header(R.string.doctor_title, painterResource(R.drawable.ic_info))
-    val large = largeText()
-    // At large text the lead takes the list's size, so the last red flag keeps all its words.
-    if (large) Text(stringResource(R.string.intro_doctor_intro), style = MaterialTheme.typography.bodyMedium, modifier = gutter.padding(top = 8.dp))
-    else Body(R.string.intro_doctor_intro, Modifier.padding(top = 16.dp))
-    Column(gutter.padding(top = 4.dp)) {
-        listOf(R.string.doctor_1, R.string.doctor_2, R.string.doctor_3, R.string.doctor_4, R.string.doctor_5, R.string.doctor_6).forEach {
-            Row(Modifier.padding(top = if (large) 2.dp else 6.dp)) {
-                Text("–", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(16.dp))
-                Text(stringResource(it), style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-    }
-}
-
-/** The one step worth taking anyway, then the country's own numbers, with the guess said out loud and where to change it: a page of its own, so nothing scrolls. */
-@Composable
-private fun Help() {
-    Header(R.string.about_help_title, painterResource(R.drawable.ic_info))
-    val gap = if (largeText()) 8.dp else 16.dp
-    Column(gutter.padding(top = gap)) {
-        Card {
-            Text(stringResource(R.string.intro_hearing_title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
-            Text(stringResource(R.string.intro_hearing), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
-        }
-    }
-    Column(gutter.padding(top = gap)) {
-        RegionLines(Regions.redFlags)
-        Text(stringResource(R.string.region_onboarding, countryName(LocalCountry.current)), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
-    }
-}
-
-@Composable
-private fun Pitch() {
-    Header(R.string.intro_pitch_title, painterResource(R.drawable.ic_tones))
-    Body(R.string.intro_pitch_body, Modifier.padding(top = 16.dp))
-    Body(R.string.intro_pitch_optional, Modifier.padding(top = 12.dp), muted = true)
-}
-

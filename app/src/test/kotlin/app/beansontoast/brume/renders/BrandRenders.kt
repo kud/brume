@@ -75,7 +75,7 @@ class BrandRenders {
         val w = 1080; val h = 2340; val icon = 288 * 3; val shown = 192 * 3f
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
-        c.drawColor(ctx.getColor(R.color.splash_ground))
+        c.drawColor(ctx.getColor(R.color.ground))
         c.clipPath(Path().apply { addCircle(w / 2f, h / 2f, shown / 2, Path.Direction.CW) })
         ctx.getDrawable(R.drawable.ic_launcher_foreground)!!.apply { setBounds((w - icon) / 2, (h - icon) / 2, (w + icon) / 2, (h + icon) / 2) }.draw(c)
         writePng(bmp, File(out, "icon/splash-${if (night) "night" else "day"}.png"))

@@ -1,5 +1,7 @@
 package app.beansontoast.brume.ui
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -9,6 +11,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,9 +20,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -76,6 +81,8 @@ import app.beansontoast.brume.ui.kit.ring
 import app.beansontoast.design.tabular
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 /** The three first pages of the Journal tab, one touch from each other. */
 enum class JournalTab(val page: String, @StringRes val label: Int) { DAY("", R.string.tab_journal), EAR("ear", R.string.journal_tab_ear), LEARN("learn", R.string.tab_learn) }
@@ -175,6 +182,7 @@ private fun Week(today: LocalDate, checkIns: List<CheckIn>, onDay: (LocalDate) -
  * 0 to 10. One control: a touch or a drag along it sets it, and nothing is set until then. At large
  * text it is a value between − and +.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun Scale(name: String, value: Int?, onValue: (Int) -> Unit, ochre: Boolean, ends: Pair<String, String>) {
     val t = LocalTokens.current
@@ -216,8 +224,9 @@ internal fun Scale(name: String, value: Int?, onValue: (Int) -> Unit, ochre: Boo
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.SpaceBetween) {
-            Text(ends.first, style = Type.small, color = t.muted); Text(ends.second, Modifier.padding(start = 12.dp), style = Type.small, color = t.muted, textAlign = TextAlign.End)
+        // At the largest text the two may not share a line: the second then goes under the first.
+        FlowRow(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.SpaceBetween) {
+            Text(ends.first, style = Type.small, color = t.muted); Text(ends.second, style = Type.small, color = t.muted, textAlign = TextAlign.End)
         }
     }
 }

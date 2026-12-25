@@ -3,6 +3,7 @@ package app.beansontoast.brume.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -26,7 +27,10 @@ import app.beansontoast.brume.ui.kit.PrimaryAction
 import app.beansontoast.brume.ui.kit.Slider
 import app.beansontoast.brume.ui.kit.Stepper
 import app.beansontoast.brume.ui.kit.Type
+import kotlin.math.exp
+import kotlin.math.ln
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.map
 
 class TonesNav(val how: () -> Unit = {}, val trims: () -> Unit = {}, val timer: () -> Unit = {}, val find: () -> Unit = {})
 
@@ -83,3 +87,12 @@ fun TonesHowPage(onBack: () -> Unit) = Page(stringResource(R.string.tones_how), 
     Text(stringResource(R.string.ux_tones_session))
     Text(stringResource(R.string.tones_evidence_note), color = LocalTokens.current.muted)
 }
+
+/** A slider position 0..1 on a log scale, so each octave takes the same width. Rounded to 10 Hz. */
+internal fun pitchAt(position: Float): Int =
+    TonePattern.clampPitch((exp(logMin + (logMax - logMin) * position.coerceIn(0f, 1f)) / 10).roundToInt() * 10)
+
+internal fun positionOf(pitch: Int): Float = ((ln(pitch.toDouble()) - logMin) / (logMax - logMin)).toFloat()
+
+private val logMin = ln(TonePattern.PITCH_MIN.toDouble())
+private val logMax = ln(TonePattern.PITCH_MAX.toDouble())

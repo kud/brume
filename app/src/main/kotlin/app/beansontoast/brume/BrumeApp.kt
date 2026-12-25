@@ -49,9 +49,6 @@ class Settings(context: Context) {
     val introSeen: Boolean get() = prefs.getBoolean(INTRO_SEEN, false)
 
     fun setIntroSeen() = prefs.edit().putBoolean(INTRO_SEEN, true).apply()
-    /** « Un fond et une ambiance, à mélanger. » shows on the first visit to the sounds only. */
-    val pickerHintSeen: Boolean get() = prefs.getBoolean("picker_hint_seen", false)
-    fun setPickerHintSeen() = prefs.edit().putBoolean("picker_hint_seen", true).apply()
 
     private val _modules = MutableStateFlow(Modules(
         tones = prefs.getBoolean(MODULE_TONES, true),
@@ -116,10 +113,6 @@ class Settings(context: Context) {
     var meditationVoice: Boolean
         get() = prefs.getBoolean(MEDITATION_VOICE, true)
         set(v) = prefs.edit().putBoolean(MEDITATION_VOICE, v).apply()
-    /** True once the note on holding the breath has been read, before the first technique with a hold. */
-    var holdNoteSeen: Boolean
-        get() = prefs.getBoolean(HOLD_NOTE_SEEN, false)
-        set(v) = prefs.edit().putBoolean(HOLD_NOTE_SEEN, v).apply()
 
     /** The last meditation choices: this phone only, like Breathe's. */
     var meditationChoice: String?
@@ -181,7 +174,6 @@ class Settings(context: Context) {
         const val BREATH_ROUNDS = "breath_rounds"
         const val BREATH_VOICE = "breath_voice"
         const val MEDITATION_VOICE = "meditation_voice"
-        const val HOLD_NOTE_SEEN = "hold_note_seen"
         const val NIGHT_HOURS = "night_hours"
         const val NIGHT_HOURS_AT = "night_hours_at"
         const val INTRO_SEEN = "intro_seen"

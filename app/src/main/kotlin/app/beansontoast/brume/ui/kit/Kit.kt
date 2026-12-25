@@ -1,9 +1,9 @@
 package app.beansontoast.brume.ui.kit
 
-import androidx.compose.ui.unit.isSpecified
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -22,14 +23,13 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
 import androidx.compose.material3.Text
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -42,21 +42,33 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import app.beansontoast.brume.R
 import app.beansontoast.design.tabular
+import kotlin.math.abs
+import kotlin.math.max
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 /** What a tile wears: nothing, a ring and a tick while its sound plays, a ring and a pause mark while it waits. */
 enum class TileState { IDLE, PLAYING, PAUSED }
@@ -182,22 +194,25 @@ fun Link(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, lead:
 
 private val CHOICE = 16.dp
 
-/** One of a few, or, with [many], one of several that can be on together. Chosen, it is solid, ticked and heavier. */
+/** One of a few, or, with [many], one of several that can be on together. Chosen, it is solid, ticked and heavier. [bars] draws that many above the word. */
 @Composable
-fun Choice(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, spoken: String? = null, many: Boolean = false) {
+fun Choice(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, spoken: String? = null, many: Boolean = false, bars: Int = 0) {
     val t = LocalTokens.current
     val source = remember { MutableInteractionSource() }
     val on by eased(if (selected) 1f else 0f, Pace.SELECT)
     val ink = if (enabled) lerp(t.text, t.onSolid, on) else t.muted
-    Row(modifier.heightIn(min = 52.dp).pressed(source).focusRing(source, CHOICE).clip(RoundedCornerShape(CHOICE)).background(lerp(t.ground, t.solid, on))
+    Column(modifier.heightIn(min = 52.dp).pressed(source).focusRing(source, CHOICE).clip(RoundedCornerShape(CHOICE)).background(lerp(t.ground, t.solid, on))
         .then(if (enabled) Modifier.border(1.5.dp, lerp(t.line, t.solid, on), RoundedCornerShape(CHOICE)) else Modifier.dashed(t.line, 1.5.dp, CHOICE))
         .then(if (many) Modifier.toggleable(selected, source, indication = null, enabled = enabled, role = Role.Checkbox) { onClick() }
             else Modifier.selectable(selected, source, indication = null, enabled = enabled, role = Role.RadioButton, onClick = onClick))
         .then(if (spoken != null) Modifier.semantics { contentDescription = spoken } else Modifier)
         .padding(horizontal = 8.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+        Arrangement.spacedBy(6.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+        if (bars > 0) Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) { repeat(bars) { Box(Modifier.size(3.dp, 16.dp).background(ink, RoundedCornerShape(2.dp))) } }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         if (selected) Icon(Glyph.CHECK, color = ink)
         Text(text, style = (if (selected) Type.choiceOn else Type.choice).tabular(), color = ink, textAlign = TextAlign.Center)
+        }
     }
 }
 
@@ -246,7 +261,7 @@ fun EntryRow(name: String, state: String?, onClick: () -> Unit, modifier: Modifi
     val source = remember { MutableInteractionSource() }
     RowShape(modifier.pressed(source).focusRing(source, ROW).clip(RoundedCornerShape(ROW)).background(LocalTokens.current.run { if (selected) solid else card })
         .clickable(source, indication = null, role = Role.Button, onClick = onClick).then(if (selected) Modifier.semantics { this.selected = true } else Modifier),
-        name, state, if (selected) ({ Icon(Glyph.CHECK, color = LocalTokens.current.onSolid) }) else lead, selected, end)
+        name, state, if (selected) ({ Icon(Glyph.CHECK, color = LocalTokens.current.onSolid) }) else lead, selected, end = end)
 }
 
 /** The same, with a switch: the whole row turns it. */
@@ -254,17 +269,18 @@ fun EntryRow(name: String, state: String?, onClick: () -> Unit, modifier: Modifi
 fun SwitchRow(name: String, state: String?, on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val source = remember { MutableInteractionSource() }
     RowShape(modifier.pressed(source).focusRing(source, ROW).clip(RoundedCornerShape(ROW)).background(LocalTokens.current.card)
-        .toggleable(on, source, indication = null, role = Role.Switch, onValueChange = onChange), name, state, null, false) { Switch(on) }
+        .toggleable(on, source, indication = null, role = Role.Switch, onValueChange = onChange), name, state, null, false, fits = true) { Switch(on) }
 }
 
 @Composable
-private fun RowShape(modifier: Modifier, name: String, state: String?, lead: (@Composable () -> Unit)?, selected: Boolean, end: @Composable () -> Unit) {
+private fun RowShape(modifier: Modifier, name: String, state: String?, lead: (@Composable () -> Unit)?, selected: Boolean, fits: Boolean = false, end: @Composable () -> Unit) {
     val t = LocalTokens.current
     Row(modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 9.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         lead?.invoke()
         Column(Modifier.weight(1f)) {
-            Text(name, style = Type.row, color = if (selected) t.onSolid else t.text)
+            // The switch takes room from the name: a long word then shrinks rather than break.
+            if (fits) Fitted(name, Type.row) else Text(name, style = Type.row, color = if (selected) t.onSolid else t.text)
             if (state != null) Text(state, style = Type.label.tabular(), color = if (selected) t.onSolid else t.muted)
         }
         end()
@@ -301,6 +317,41 @@ fun TextBox(value: String, onValue: (String) -> Unit, label: String, modifier: M
     }
 }
 
+/** Where a journey stands: a mark per step, the present one long, those done filled, those to come hollow. */
+@Composable
+fun StepMarks(at: Int, of: Int, words: String) {
+    val t = LocalTokens.current
+    val small = of > 6
+    Row(Modifier.clearAndSetSemantics { contentDescription = words }, Arrangement.spacedBy(if (small) 4.dp else 6.dp), Alignment.CenterVertically) {
+        // At large text the words say it alone.
+        if (!bigText()) repeat(of) { i ->
+            val shape = RoundedCornerShape(4.dp)
+            Box(Modifier.size(if (i == at - 1) 22.dp else if (small) 6.dp else 8.dp, 8.dp).then(if (i < at) Modifier.background(t.text, shape) else Modifier.border(1.5.dp, t.line, shape)))
+        }
+        Text(words, Modifier.padding(start = 6.dp), style = Type.label.tabular(), color = t.muted, softWrap = false)
+    }
+}
+
+/** One of a list: a filled square for what can't wait, a ring for what can, and the group's own heading says which. */
+@Composable
+fun Flag(text: String, filled: Boolean) {
+    val t = LocalTokens.current
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.padding(top = 6.dp).size(11.dp).then(if (filled) Modifier.background(t.text) else Modifier.border(2.5.dp, t.text, CircleShape)))
+        Text(text, Modifier.weight(1f))
+    }
+}
+
+/** Something to try, set apart by a bar on its left and by its heading. */
+@Composable
+fun Aside(title: String, text: String) {
+    val bar = LocalTokens.current.ochre
+    Column(Modifier.fillMaxWidth().drawBehind { drawRect(bar, size = Size(6.dp.toPx(), size.height)) }.padding(start = 22.dp, top = 4.dp, bottom = 4.dp)) {
+        Text(title, Modifier.semantics { heading() }, style = Type.row)
+        Text(text)
+    }
+}
+
 // --- Tabs ---------------------------------------------------------------------------------------
 
 /** The four places, always here and always in this order. */
@@ -312,7 +363,7 @@ enum class Tab(val label: Int, val glyph: Glyph) {
 }
 
 @Composable
-fun TabBar(selected: Tab, onTab: (Tab) -> Unit, modifier: Modifier = Modifier) {
+fun TabBar(selected: Tab, onTab: (Tab) -> Unit, modifier: Modifier = Modifier, marked: Tab? = null) {
     val t = LocalTokens.current
     val at by travelled(selected.ordinal.toFloat(), Pace.TAB)
     // Four words share one line: a narrow window lets them grow less.
@@ -331,8 +382,14 @@ fun TabBar(selected: Tab, onTab: (Tab) -> Unit, modifier: Modifier = Modifier) {
             Column(Modifier.weight(1f).fillMaxHeight().focusRing(source, 22.dp).clip(RoundedCornerShape(22.dp))
                 .selectable(on, source, indication = null, role = Role.Tab) { onTab(tab) },
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
-                Icon(tab.glyph, color = ink)
-                Text(stringResource(tab.label), style = capped(if (on) Type.tabOn else Type.tab, cap), color = ink, softWrap = false)
+                val word = stringResource(tab.label)
+                // Something waits behind [marked]: a dot, and TalkBack says what.
+                val says = if (tab == marked) stringResource(R.string.tab_marked, word) else word
+                Box {
+                    Icon(tab.glyph, color = ink)
+                    if (tab == marked) Box(Modifier.align(Alignment.TopEnd).offset(x = 7.dp, y = (-3).dp).size(9.dp).background(ink, CircleShape))
+                }
+                Text(word, Modifier.semantics { contentDescription = says }, style = capped(if (on) Type.tabOn else Type.tab, cap), color = ink, softWrap = false)
             }
         }
     }

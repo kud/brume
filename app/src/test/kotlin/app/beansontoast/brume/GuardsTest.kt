@@ -113,7 +113,7 @@ class GuardsTest {
         val byName = (sources + githubSources).flatMap { f -> lookup.findAll(f.readText()).map { "@${it.groupValues[2]}/${it.groupValues[1]}*" } }.toSet()
         val calls = (sources + githubSources).sumOf { Regex("\\.getIdentifier\\(").findAll(it.readText()).count() }
         assertEquals("every getIdentifier call read", calls, (sources + githubSources).sumOf { f -> lookup.findAll(f.readText()).count() })
-        assertTrue("$byName", byName.size >= 5)
+        assertTrue("$byName", byName.size >= 4)
         byName.forEach { assertTrue("$it is missing from keep.xml", it in keep) }
     }
 

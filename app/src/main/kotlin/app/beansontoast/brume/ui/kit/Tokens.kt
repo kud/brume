@@ -99,6 +99,7 @@ object Type {
     /** A mix's name in the list. */ val mix = style(19, 24, 650)
     /** What is typed. */ val field = style(19, 25, 600)
     /** A meditation's line, read from a distance. */ val said = style(30, 38, 600, -0.015)
+    /** A card's title, a step's question. */ val question = style(28, 33, 700, -0.02)
     val body = style(17, 23, 500)
     val button = style(17, 23, 700)
     val row = style(17, 23, 650)
@@ -114,12 +115,15 @@ object Type {
     val tabOn = style(14, 14, 750)
 }
 
+/** The line height as a share of the size, so the lines stay as close whatever the size becomes. */
+private fun TextStyle.leading() = if (lineHeight.isEm) lineHeight else (lineHeight.value / fontSize.value).em
+
 /** [style] no larger than it would be at font scale [cap]: for titles, large already, and the tab names, which share one line. */
 @Composable
 fun capped(style: TextStyle, cap: Float): TextStyle {
     val density = LocalDensity.current
     if (density.fontScale <= cap) return style
-    return with(density) { style.copy(fontSize = (style.fontSize.value * cap).dp.toSp(), lineHeight = (style.lineHeight.value * cap).dp.toSp()) }
+    return with(density) { style.copy(fontSize = (style.fontSize.value * cap).dp.toSp(), lineHeight = style.leading()) }
 }
 
 /**
@@ -135,7 +139,7 @@ fun Fitted(text: String, style: TextStyle, modifier: Modifier = Modifier, among:
         if (widest <= room) 1f else 0.98f * room / widest
     }
     // Through pixels: large sizes grow less than small ones with the font scale, so a size in sp can't simply be multiplied.
-    val fitted = with(LocalDensity.current) { style.copy(fontSize = (style.fontSize.toPx() * fit).toSp(), lineHeight = (style.lineHeight.toPx() * fit).toSp()) }
+    val fitted = with(LocalDensity.current) { style.copy(fontSize = (style.fontSize.toPx() * fit).toSp(), lineHeight = style.leading()) }
     Text(text, Modifier.fillMaxWidth(), style = if (fit == 1f) style else fitted, textAlign = align)
 }
 

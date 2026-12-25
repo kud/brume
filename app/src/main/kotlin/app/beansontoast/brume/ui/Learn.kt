@@ -3,64 +3,61 @@ package app.beansontoast.brume.ui
 import android.annotation.SuppressLint
 import android.content.Context
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PagerDefaults
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.text.style.TextOverflow
-import app.beansontoast.design.Motion
-import kotlinx.coroutines.launch
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.beansontoast.brume.R
+import app.beansontoast.brume.core.learn.AdviceItem
+import app.beansontoast.brume.core.learn.Advice
 import app.beansontoast.brume.core.learn.Card as LearnCard
 import app.beansontoast.brume.core.learn.Evidence
 import app.beansontoast.brume.core.learn.Learn
 import app.beansontoast.brume.core.region.Regions
+import app.beansontoast.brume.ui.kit.Aside
+import app.beansontoast.brume.ui.kit.EntryRow
+import app.beansontoast.brume.ui.kit.Fitted
+import app.beansontoast.brume.ui.kit.Flag
+import app.beansontoast.brume.ui.kit.Glyph
+import app.beansontoast.brume.ui.kit.LocalTokens
+import app.beansontoast.brume.ui.kit.Page
+import app.beansontoast.brume.ui.kit.Pages
+import app.beansontoast.brume.ui.kit.PrimaryAction
+import app.beansontoast.brume.ui.kit.SecondaryAction
+import app.beansontoast.brume.ui.kit.Sheet
+import app.beansontoast.brume.ui.kit.TITLE_CAP
+import app.beansontoast.brume.ui.kit.Type
+import app.beansontoast.brume.ui.kit.bigText
+import app.beansontoast.brume.ui.kit.capped
+import app.beansontoast.design.tabular
 
 /*
- * Learn (Iris, 2026-10-31; Erwann chose direction B the same day): short cards, each with its
- * evidence as a shape plus a word. The library opens the Learn tab, one topic per row (Erwann,
- * 2026-10-31: « Comprendre à la place d'À propos »); a Journal tag or Tones' « How it works » leads in. Words live in string resources, keyed by card id.
+ * Learn: short cards, each with its evidence as a shape and a word. The words live in string
+ * resources, keyed by card id.
  */
 
 /** A card's words by id. getIdentifier, so `:core` can hold the catalogue; LearnStringsTest pins every key. */
@@ -83,181 +80,140 @@ internal fun Evidence.word() = when (this) {
     Evidence.MYTH -> R.string.evidence_myth
 }
 
-/** Filled, half, hollow, struck through: the level reads in grey scale and in words, never by hue. */
+/** Filled, half, hollow, struck through: the level reads in grey and in words, never by hue. */
 @Composable
 fun EvidenceMark(evidence: Evidence, modifier: Modifier = Modifier) {
-    val ink = MaterialTheme.colorScheme.onSurfaceVariant
-    val word = stringResource(evidence.word()).lowercase()
-    Row(modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-        Canvas(Modifier.size(12.dp)) {
-            val r = size.minDimension / 2 - 1.dp.toPx(); val c = center; val w = 1.5.dp.toPx()
-            when (evidence) {
-                Evidence.STRONG -> drawCircle(ink, r, c)
-                Evidence.MIXED -> { drawCircle(ink, r, c, style = Stroke(w)); drawArc(ink, 90f, 180f, true, Offset(c.x - r, c.y - r), Size(2 * r, 2 * r)) }
-                Evidence.LITTLE -> drawCircle(ink, r, c, style = Stroke(w))
-                Evidence.MYTH -> { drawCircle(ink, r, c, style = Stroke(w)); drawLine(ink, Offset(c.x - r * 0.7f, c.y + r * 0.7f), Offset(c.x + r * 0.7f, c.y - r * 0.7f), w) }
-            }
-        }
-        Spacer(Modifier.width(6.dp))
-        Text(stringResource(R.string.learn_evidence, word), style = MaterialTheme.typography.labelMedium, color = ink)
+    val ink = LocalTokens.current.text
+    Row(modifier.semantics(mergeDescendants = true) {}, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        EvidenceShape(evidence)
+        Text(stringResource(R.string.learn_evidence, stringResource(evidence.word()).lowercase()), style = Type.tile, color = ink)
     }
 }
 
-/** A row that opens something: the words and a chevron carry it, 56 dp, announced as a button. */
 @Composable
-internal fun NavRow(title: String, summary: String? = null, trailing: String? = null, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onClick).padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f).padding(end = 8.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-            if (summary != null) Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun EvidenceShape(evidence: Evidence) {
+    val ink = LocalTokens.current.text
+    Canvas(Modifier.size(18.dp)) {
+        val w = 2.dp.toPx(); val r = size.minDimension / 2 - w / 2; val c = center
+        when (evidence) {
+            Evidence.STRONG -> drawCircle(ink, r + w / 2, c)
+            Evidence.MIXED -> { drawCircle(ink, r, c, style = Stroke(w)); drawArc(ink, 90f, 180f, true, Offset(c.x - r, c.y - r), Size(2 * r, 2 * r)) }
+            Evidence.LITTLE -> drawCircle(ink, r, c, style = Stroke(w))
+            Evidence.MYTH -> { drawCircle(ink, r, c, style = Stroke(w)); drawLine(ink, Offset(c.x - r * 0.7f, c.y + r * 0.7f), Offset(c.x + r * 0.7f, c.y - r * 0.7f), w) }
         }
-        if (trailing != null) Text(trailing, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("  ›", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
-/**
- * The library as tiles (Iris, 2026-11-01, garden second pass): the seven topics and « Mon
- * acouphène », two to a row, each a framed tile with its name and its size in words.
- * The whole set fits one frame, so nothing scrolls.
- */
+class LearnNav(
+    val tab: (JournalTab) -> Unit = {}, val advice: () -> Unit = {}, val doctor: () -> Unit = {}, val decibels: () -> Unit = {},
+    val topic: (Int) -> Unit = {}, val card: (String) -> Unit = {}, val country: () -> Unit = {},
+)
+
+/** The library: one card at a time, when to see a doctor, the decibels, then the topics. */
 @Composable
-fun LibraryTiles(onTopic: (Int) -> Unit, onFinder: () -> Unit, modifier: Modifier = Modifier) {
+fun LearnPage(nav: LearnNav) = Page(stringResource(R.string.tab_learn)) {
+    JournalTabs(JournalTab.LEARN, nav.tab)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        EntryRow(stringResource(R.string.advice_one), stringResource(R.string.advice_one_line), nav.advice)
+        EntryRow(stringResource(R.string.doctor_short), stringResource(R.string.doctor_line), nav.doctor)
+        EntryRow(stringResource(R.string.db_short), stringResource(R.string.db_line), nav.decibels)
+    }
+    Text(stringResource(R.string.learn_intro), style = Type.label, color = LocalTokens.current.muted)
     val context = LocalContext.current
-    val tiles: List<Triple<String, String, () -> Unit>> = (1..Learn.TOPICS).map { topic ->
-        Triple(topicName(context, topic), stringResource(R.string.learn_count, Learn.topic(topic).size)) { onTopic(topic) }
-    } + Triple(stringResource(R.string.finder_title), stringResource(R.string.learn_finder_tile), onFinder)
-    // At large text, four tiles a page with ‹ 1 / 2 ›, so every name keeps all its words (Iris, 2026-11-01).
-    val pages = tiles.chunked(if (largeText()) 4 else tiles.size)
-    val pager = rememberPagerState { pages.size }
-    val scope = rememberCoroutineScope()
-    Column(modifier) {
-        HorizontalPager(pager, pageSpacing = 12.dp, verticalAlignment = Alignment.Top,
-            flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = Motion.tween(Motion.CALM)),
-            modifier = Modifier.fillMaxWidth().weight(1f)) { p ->
-            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                pages[p].chunked(2).forEach { row ->
-                    Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        row.forEach { (name, size, open) -> Tile(name, size, open, Modifier.weight(1f).fillMaxSize()) }
-                        if (row.size == 1) Spacer(Modifier.weight(1f))
-                    }
+    val each = if (bigText()) 1 else 2
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        (1..Learn.TOPICS).chunked(each).forEach { line ->
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                line.forEach { n ->
+                    val size = Learn.topic(n).size
+                    EntryRow(topicName(context, n), pluralStringResource(R.plurals.learn_cards, size, size), { nav.topic(n) }, Modifier.weight(1f).heightIn(min = 80.dp).fillMaxHeight(), end = {})
                 }
+                repeat(each - line.size) { Spacer(Modifier.weight(1f)) }
             }
         }
-        if (pages.size > 1) PageStepper(pager.currentPage, pages.size, { scope.launch { pager.animateScrollToPage(it, animationSpec = Motion.tween(Motion.CALM)) } },
-            Modifier.align(Alignment.CenterHorizontally))
     }
 }
 
+/** One topic's cards, each with how well studied it is. */
 @Composable
-private fun Tile(name: String, size: String, onClick: () -> Unit, modifier: Modifier) {
-    val shape = RoundedCornerShape(12.dp)
-    Column(
-        modifier.clip(shape).border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shape)
-            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(name, style = MaterialTheme.typography.titleMedium,
-            maxLines = 4, overflow = TextOverflow.Ellipsis)
-        Text(size, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-    }
-}
-
-/**
- * One topic's cards as a deck: framed tiles that settle one at a time on the calm curve, the
- * card's words in full, and « Read › » for what to try and the sources. ‹ 2 / 6 › says where you are.
- */
-@Composable
-fun LearnTopicScreen(topic: Int, onBack: () -> Unit, onCard: (String) -> Unit) {
-    val context = LocalContext.current
-    val cards = Learn.topic(topic)
-    val pager = rememberPagerState { cards.size }
-    val scope = rememberCoroutineScope()
-    SettleTick(pager)
-    Column(Modifier.fillMaxSize().then(gutter).underChrome()) {
-        HorizontalPager(
-            state = pager,
-            contentPadding = PaddingValues(end = 28.dp),
-            pageSpacing = 12.dp,
-            flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = Motion.tween(Motion.CALM)),
-            modifier = Modifier.fillMaxWidth().weight(1f).padding(top = 4.dp),
-        ) { page -> TopicCard(cards[page], onCard) }
-        PageStepper(pager.currentPage, cards.size, { scope.launch { pager.animateScrollToPage(it, animationSpec = Motion.tween(Motion.CALM)) } },
-            Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp))
-    }
-}
-
-@Composable
-private fun TopicCard(card: LearnCard, onCard: (String) -> Unit) {
-    val context = LocalContext.current
-    val shape = RoundedCornerShape(16.dp)
-    Column(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerLow, shape)
-            .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shape).padding(20.dp),
-    ) {
-        Text(cardTitle(card), style = MaterialTheme.typography.titleLarge, maxLines = 3, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.semantics { heading() })
-        card.evidence?.let { EvidenceMark(it, Modifier.padding(top = 8.dp)) }
-        Text(learnText(context, card, "body").orEmpty(), style = MaterialTheme.typography.bodyLarge, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 12.dp).weight(1f))
-        androidx.compose.material3.TextButton(onClick = { onCard(card.id) }, contentPadding = PaddingValues(horizontal = 0.dp)) {
-            Text(stringResource(R.string.advice_read) + "  ›")
+fun TopicPage(topic: Int, nav: LearnNav, onBack: () -> Unit) = Page(topicName(LocalContext.current, topic), onBack) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Learn.topic(topic).forEach { c ->
+            EntryRow(cardTitle(c), c.evidence?.let { stringResource(R.string.learn_evidence, stringResource(it.word()).lowercase()) }, { nav.card(c.id) }, lead = c.evidence?.let { e -> { EvidenceShape(e) } })
         }
     }
 }
 
-/**
- * One card in one frame: topic, title, evidence, the text, then what to try and where to turn as
- * rows that open quiet sheets, the sources, and the next card. [onNext] walks the reading order.
- */
+/** One card whole. Previous and Next walk the reading order, from one topic to the next. */
 @Composable
-fun LearnCardScreen(card: LearnCard, backLabel: String, onBack: () -> Unit, onNext: ((String) -> Unit)? = null) {
+fun CardPage(card: LearnCard, nav: LearnNav, onBack: () -> Unit, sources: Boolean = false) {
     val context = LocalContext.current
-    var sheet by remember { mutableStateOf<String?>(null) }
-    val tip = learnText(context, card, "try")
-    val needs = Regions.forCard(card.id)
-    Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().then(gutter).underChrome()) {
-            Text(cardTitle(card), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 4.dp).semantics { heading() })
-            card.evidence?.let { EvidenceMark(it, Modifier.padding(top = 10.dp)) }
-            Text(learnText(context, card, "body").orEmpty(), style = MaterialTheme.typography.bodyLarge, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 14.dp).weight(1f, fill = false))
-            Spacer(Modifier.weight(0.001f))
-            Text(stringResource(R.string.learn_sources, card.sources), style = MaterialTheme.typography.bodySmall, maxLines = 2,
-                overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
-            if (tip != null) { HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant); NavRow(stringResource(R.string.learn_try)) { sheet = "try" } }
-            if (needs.isNotEmpty()) { HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant); NavRow(stringResource(R.string.learn_where)) { sheet = "where" } }
-            val next = if (onNext != null) Learn.cards.getOrNull(Learn.cards.indexOf(card) + 1) else null
-            if (next != null && onNext != null) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                NavRow(stringResource(R.string.learn_next, cardTitle(next))) { onNext(next.id) }
+    val topic = Learn.topic(card.topic)
+    val at = Learn.cards.indexOf(card)
+    var open by rememberSaveable(card.id) { mutableStateOf(sources) }
+    Page(topicName(context, card.topic), onBack, end = { Text(stringResource(R.string.intro_step, topic.indexOf(card) + 1, topic.size), style = Type.label.tabular(), color = LocalTokens.current.muted) }) {
+        Fitted(cardTitle(card), capped(Type.question, TITLE_CAP), Modifier.semantics { heading() })
+        card.evidence?.let { EvidenceMark(it) }
+        Text(learnText(context, card, "body").orEmpty())
+        learnText(context, card, "try")?.let { Aside(stringResource(R.string.learn_try), it) }
+        val needs = Regions.forCard(card.id)
+        if (needs.isNotEmpty()) {
+            Text(stringResource(R.string.learn_where), Modifier.semantics { heading() }, style = Type.heading)
+            RegionRows(needs)
+            RegionFor(nav.country)
+        }
+        Spacer(Modifier.weight(1f))
+        EntryRow(stringResource(R.string.about_sources_title), null, { open = true })
+        SecondaryAction(stringResource(R.string.learn_previous), { Learn.cards.getOrNull(at - 1)?.let { nav.card(it.id) } }, enabled = at > 0)
+    }
+    PrimaryAction(stringResource(R.string.learn_following), { Learn.cards.getOrNull(at + 1)?.let { nav.card(it.id) } }, enabled = at < Learn.cards.lastIndex)
+    if (open) Sheet(stringResource(R.string.about_sources_title), { open = false }) { Text(card.sources) }
+}
+
+@SuppressLint("DiscouragedApi")
+@Composable
+private fun adviceText(item: AdviceItem, part: String): String {
+    val context = LocalContext.current
+    val id = context.resources.getIdentifier("advice_${item.id}_$part", "string", context.packageName)
+    return if (id == 0) "" else stringResource(id)
+}
+
+/** Advice, one card at a time: said plainly, nothing to guess and no score. */
+@Composable
+fun AdvicePage(nav: LearnNav, onBack: () -> Unit, start: Int = 0) {
+    var at by rememberSaveable { mutableIntStateOf(start) }
+    val cards = Advice.cards
+    Page(stringResource(R.string.advice_one), onBack, end = { Text(stringResource(R.string.intro_step, at + 1, cards.size), style = Type.label.tabular(), color = LocalTokens.current.muted) }) {
+        Pages(at, from = { a, b -> if (b > a) 1 else -1 }) { n ->
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Fitted(adviceText(cards[n], "title"), capped(Type.question, TITLE_CAP), Modifier.semantics { heading() })
+                Text(adviceText(cards[n], "body"))
+                EntryRow(stringResource(R.string.advice_read), null, { nav.card(cards[n].card) })
             }
         }
-        QuietSheet(sheet == "try", { sheet = null }, stringResource(R.string.learn_try)) {
-            Text(tip.orEmpty(), style = MaterialTheme.typography.bodyLarge)
-        }
-        QuietSheet(sheet == "where", { sheet = null }, stringResource(R.string.learn_where)) {
-            RegionLines(needs)
-            RegionFor(onChange = null, modifier = Modifier.padding(top = 10.dp))
-        }
+        Spacer(Modifier.weight(1f))
+        SecondaryAction(stringResource(R.string.learn_previous), { at-- }, enabled = at > 0)
     }
+    PrimaryAction(stringResource(R.string.learn_following), { at++ }, enabled = at < cards.lastIndex)
 }
 
-/**
- * Tones' own card, opened by its quiet « How it works »: what the practice is, how a session goes,
- * and that the evidence is thin, as a shape and a word like every card.
- */
+/** When to see a doctor: what is for today, what is within two weeks, then who to call. */
 @Composable
-fun TonesHowScreen(onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().then(gutter).underChrome()) {
-        EvidenceMark(Evidence.LITTLE, Modifier.padding(top = 4.dp))
-        Text(stringResource(R.string.tones_note), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 14.dp))
-        Text(stringResource(R.string.ux_tones_session), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 10.dp))
-        Text(stringResource(R.string.tones_evidence_note), style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
-        Spacer(Modifier.height(24.dp))
+fun DoctorPage(nav: LearnNav, onBack: () -> Unit, numbers: Boolean = false) {
+    var open by rememberSaveable { mutableStateOf(numbers) }
+    Page(stringResource(R.string.doctor_short), onBack) {
+        Text(stringResource(R.string.doctor_intro))
+        RedFlags()
     }
+    PrimaryAction(stringResource(R.string.doctor_numbers), { open = true }, Glyph.PHONE)
+    if (open) Sheet(stringResource(R.string.doctor_page_numbers), { open = false }) { RegionRows(Regions.redFlags); RegionFor(nav.country) }
+}
+
+/** The signs in their two groups, each named: the first can't wait. */
+@Composable
+internal fun RedFlags() {
+    Text(stringResource(R.string.doctor_today), Modifier.semantics { heading() }, style = Type.heading)
+    listOf(R.string.doctor_1, R.string.doctor_2, R.string.doctor_3, R.string.doctor_6).forEach { Flag(stringResource(it), filled = true) }
+    Text(stringResource(R.string.doctor_two_weeks), Modifier.semantics { heading() }, style = Type.heading)
+    listOf(R.string.doctor_4, R.string.doctor_5).forEach { Flag(stringResource(it), filled = false) }
 }

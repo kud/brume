@@ -1,24 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Wellness wording only: comfort, calm, sleep, cover, blend, track. Never a claim (CLAUDE.md). -->
-    <string name="tab_listen">Listen</string>
     <string name="tab_journal">Journal</string>
-    <string name="listen_guide">Set it so your tinnitus blends in, still just there. Covering it completely isn\'t needed.</string>
-    <string name="listen_noise">Noise</string>
     <string name="noise_white">White</string>
     <string name="noise_pink">Pink</string>
     <string name="noise_brown">Brown</string>
     <string name="noise_grey">Grey</string>
     <string name="nature_rain">Rain</string>
     <string name="nature_wind">Wind</string>
-    <string name="listen_level">Level %1$d of 20</string>
-    <string name="listen_level_label">%1$s level</string>
     <string name="listen_timer">Sleep timer</string>
-    <string name="timer_off">Off</string>
     <string name="timer_minutes">%1$d min</string>
     <string name="action_play">Play</string>
     <string name="action_pause">Pause</string>
-    <string name="action_pick">Pick a sound</string>
     <string name="action_too_loud">Too loud</string>
     <string name="status_too_loud">Stopped. The next start is quieter.</string>
     <string name="status_route">Paused: the headphones or speaker changed.</string>
@@ -26,18 +19,9 @@
     <string name="status_timer">The sleep timer ended.</string>
 
     <string name="journal_today">Today</string>
-    <string name="journal_loudness">Loudness</string>
-    <string name="journal_bother">Bother</string>
-    <string name="journal_rating">%1$s: %2$d of 10</string>
     <string name="journal_note">Note (optional)</string>
     <string name="journal_save">Save</string>
-    <string name="journal_update">Update today</string>
     <string name="journal_saved">Saved</string>
-    <string name="journal_listened">Listened this week: %1$s</string>
-    <string name="duration_hours_minutes">%1$d h %2$d min</string>
-    <string name="duration_minutes">%1$d min</string>
-    <string name="journal_export">Export to a file</string>
-    <string name="journal_export_body">Everything, as one JSON file, wherever you choose. With a synced folder, it\'s the only way your data leaves the phone.</string>
     <string name="journal_exported">Exported</string>
     <string name="journal_export_failed">The export couldn\'t be written.</string>
 
@@ -45,16 +29,14 @@
     <string name="about_disclaimer">We live with tinnitus; we\'re not doctors. Brume draws on published research and clinical guidance we\'ve read, to offer some calm to anyone who wants to relax. It isn\'t a treatment or a medical device, and it doesn\'t replace a doctor, an ENT or an audiologist.</string>
     <string name="about_privacy">Everything stays on this phone. Brume has no internet access, no account and no cloud backup. Data leaves only in a file you save yourself, or in the folder you choose to sync with.</string>
     <string name="settings_title">Settings</string>
-    <string name="settings_night">Night hours, 22:00–06:00</string>
-    <string name="settings_night_summary">Dark and dim at night, whatever the system theme, and opens on Listen.</string>
     <string name="doctor_title">When to see a doctor</string>
     <string name="doctor_intro">See a doctor if any of this is true for you:</string>
-    <string name="doctor_1">Your hearing dropped suddenly, in the last month. (Today)</string>
-    <string name="doctor_2">You\'ve had sudden dizziness or spinning with it. (Today)</string>
-    <string name="doctor_3">It started after a blow to the head. (Today)</string>
-    <string name="doctor_4">It beats in time with your heart. (Within two weeks)</string>
-    <string name="doctor_5">It\'s in one ear only, and that\'s new or getting worse. (Within two weeks)</string>
-    <string name="doctor_6">Your face feels weak or numb, or there\'s another sudden change in your body. (Today)</string>
+    <string name="doctor_1">Your hearing dropped suddenly, in the last month.</string>
+    <string name="doctor_2">You\'ve had sudden dizziness or spinning with it.</string>
+    <string name="doctor_3">It started after a blow to the head.</string>
+    <string name="doctor_4">It beats in time with your heart.</string>
+    <string name="doctor_5">It\'s in one ear only, and that\'s new or getting worse.</string>
+    <string name="doctor_6">Your face feels weak or numb, or there\'s another sudden change in your body.</string>
     <string name="about_version">Version %1$s</string>
 
     <string name="notification_channel">Playback</string>
@@ -62,18 +44,6 @@
     <string name="notification_paused">Paused</string>
 
     <!-- Redesign, 2026-10-31 -->
-    <string name="brand_word">brume</string>
-    <string name="noise_white_hint">Bright and even</string>
-    <string name="noise_pink_hint">Softer, balanced</string>
-    <string name="noise_brown_hint">Deep and low</string>
-    <string name="noise_grey_hint">Even to the ear</string>
-    <string name="listen_state_empty">Choose a sound above.</string>
-    <string name="listen_state_ready">Ready: %1$s. It starts softly.</string>
-    <string name="listen_state_playing">Playing: %1$s</string>
-    <string name="timer_left">%1$d min left</string>
-    <string name="timer_change">Change the sleep timer</string>
-    <string name="journal_scale">%1$s %2$d</string>
-    <string name="journal_of_ten">of 10</string>
     <string name="about_privacy_title">On this phone only</string>
 
     <!-- Tone pattern (Maya, acrn) -->
@@ -81,26 +51,17 @@
     <string name="tones_note">Four soft tones around the pitch you set, in a shifting order: three beats on, two off. Keep it just audible, on its own.</string>
     <string name="tones_pitch">Pitch</string>
     <string name="tones_pitch_value">%1$,d Hz</string>
-    <string name="tones_pitch_help">Set it to the pitch you hear. The match tone helps you compare.</string>
     <string name="tones_pitch_down">Lower the pitch a little</string>
     <string name="tones_pitch_up">Raise the pitch a little</string>
     <string name="tones_match">Match tone</string>
-    <string name="tones_match_summary">A steady tone at the pitch instead of the pattern</string>
     <string name="tones_level_label">Tone level</string>
-    <string name="tones_balance">Balance</string>
     <string name="tones_balance_help">Even out the four tones so none stands out.</string>
-    <string name="tones_trim">Tone %1$d · %2$,d Hz · %3$d%%</string>
     <string name="tones_trim_label">Tone %1$d balance</string>
     <string name="tab_tones">Tones</string>
     <string name="ux_now_playing">Now playing</string>
-    <string name="ux_ready">Ready to play</string>
     <string name="ux_remove">Remove</string>
     <string name="ux_tones_heading">Tone pattern</string>
     <string name="ux_tones_session">ACRN · a practice in timed sessions, on its own, never over other sounds.</string>
-    <string name="ux_session_timer">Session</string>
-    <string name="ux_tone_kind">Tone pattern</string>
-    <string name="ux_level_short">%1$d/20</string>
-    <string name="play_state_playing">Playing</string>
 
     <!-- The introduction (Iris, 2026-10-31): shown once, skippable, replayed from About Brume. -->
     <string name="intro_skip">Skip</string>
@@ -122,7 +83,6 @@
     <string name="intro_pitch_later">Later</string>
     <string name="about_intro">See the introduction again</string>
     <string name="ux_open_playing">Open</string>
-    <string name="ux_open_playing_label">Open the playing view</string>
     <!-- Back up and sync (Settings). The file name brume-sync.json is never translated. -->
     <string name="sync_title">Back up and sync</string>
     <string name="sync_off_body">Choose a folder, in Google Drive or on this phone. Brume keeps one file there, brume-sync.json, and updates it after every change. Another phone that chooses the same folder keeps the same journal. The storage app does the uploading: Brume itself still has no internet access.</string>
@@ -143,8 +103,7 @@
     <string name="sync_failed">The sync didn\'t work. Nothing on this phone changed.</string>
     <string name="sync_folder_failed">That folder couldn\'t be opened. Nothing changed.</string>
     <string name="import_title">Import a file</string>
-    <string name="import_body">Adds the check-ins, listening and tone settings from a Brume export or sync file. Nothing on this phone is removed; for a day in both, the later check-in stays.</string>
-    <string name="import_action">Import a file</string>
+    <string name="import_body">Adds the check-ins, listening, tinnitus profiles, mixes and settings from a Brume export or sync file. Nothing on this phone is removed; for a day in both, the later check-in stays.</string>
     <string name="import_nothing">Nothing new in that file.</string>
     <string name="import_failed">That file couldn\'t be read. Nothing changed.</string>
     <string name="import_newer">That file comes from a newer Brume. Nothing changed.</string>
@@ -155,17 +114,13 @@
     <string name="balance_reset">Centre</string>
     <string name="balance_reset_label">Set the balance back to centre</string>
     <string name="balance_hint">Turns the other side down, never this one up. Kept for each output.</string>
-    <string name="output_on">On: %1$s</string>
     <string name="output_change">Change</string>
-    <string name="output_change_label">Choose where the sound plays</string>
     <string name="output_speaker">phone speaker</string>
     <string name="output_wired">wired headphones</string>
     <string name="output_bluetooth">Bluetooth headphones</string>
     <string name="output_hearing_aid">hearing aids</string>
     <string name="output_usb">USB headphones</string>
     <string name="output_other">another output</string>
-    <string name="balance_l">L</string>
-    <string name="balance_r">R</string>
     <string name="language_title">Language</string>
     <string name="language_system">System default</string>
     <string name="language_en">English</string>
@@ -173,14 +128,12 @@
 
     <!-- Breathe (Souffle) and the module switches -->
     <string name="tab_breath">Breath</string>
-    <string name="breath_intro">Breathe gently and slowly, eyes open or closed.</string>
     <string name="breath_length">Length</string>
     <string name="breath_minutes">%d min</string>
     <string name="breath_haptics">Vibrate at each change</string>
     <string name="breath_haptics_summary">A light tap, so you can close your eyes.</string>
     <string name="breath_sound">Sound underneath</string>
     <string name="breath_sound_summary">%s, fading in.</string>
-    <string name="breath_sound_none">Choose a sound in Listen first.</string>
     <string name="breath_left">%1$d:%2$02d left</string>
     <string name="breath_end">End</string>
     <string name="breath_done">Done</string>
@@ -188,7 +141,6 @@
     <string name="breath_back">Back</string>
     <!-- Calm (Calme): the tab, and Meditation's guided steps (ADR 0003) -->
     <string name="practice_meditation">Meditate</string>
-    <string name="med_choose">Session</string>
     <string name="med_body">Body</string>
     <string name="med_body_hint">Attention moves slowly through the body, from the feet to the face.</string>
     <string name="med_sounds">Sounds</string>
@@ -199,14 +151,11 @@
     <string name="med_timer_hint">No guide: a bell at the start and at the end.</string>
     <string name="med_haptics_guided">Vibrate with each bell</string>
     <string name="med_haptics_guided_summary">A light pulse as well as the bell.</string>
-    <string name="med_options">While you sit</string>
     <string name="med_stop_note">You can stop at any time. If a session doesn\'t feel right today, end it: there\'s no wrong way to do this.</string>
     <string name="sit_settle">Settle in.</string>
     <string name="sit_return">Slowly come back.</string>
     <string name="module_meditation_summary">Short guided sessions, and a timer.</string>
     <string name="modules_title">Activities</string>
-    <string name="modules_intro">Turn off what you don\'t use and it leaves the home screen. Nothing is deleted.</string>
-    <string name="module_listen_summary">Comfort sounds. Always on.</string>
     <string name="module_tones_summary">The tone pattern, set to your pitch.</string>
     <string name="module_breath_summary">Paced breathing, with a sound underneath if you like.</string>
     <string name="learn_topic_1">What tinnitus is</string>
@@ -293,18 +242,13 @@
     <string name="learn_evidence">Studies: %1$s</string>
     <string name="learn_intro">Short cards on what research says, each with how well it\'s supported.</string>
     <string name="learn_try">Try this</string>
-    <string name="learn_sources">Sources: %1$s</string>
-    <string name="learn_next">Next: %1$s</string>
     <string name="learn_back">Back</string>
     <string name="learn_count">%1$d cards</string>
     <string name="tones_evidence_note">Studies on tone patterns like this one are few and small: try it if you\'re curious, and stop if it doesn\'t suit you.</string>
-    <string name="journal_q_place">How much room did the sound take today?</string>
     <string name="journal_q_place_low">barely there</string>
     <string name="journal_q_place_high">all the room</string>
-    <string name="journal_q_loud">And how loud was it, mostly?</string>
     <string name="journal_q_loud_low">very soft</string>
     <string name="journal_q_loud_high">very loud</string>
-    <string name="journal_q_note">Anything to note?</string>
     <string name="journal_q_note_hint">Tags are for noticing, at your pace. Nothing is concluded from them.</string>
     <string name="tag_caffeine">Coffee</string>
     <string name="tag_alcohol">Alcohol</string>
@@ -312,7 +256,6 @@
     <string name="tag_poor_sleep">Poor sleep</string>
     <string name="journal_invite_title">You noted “%1$s”</string>
     <string name="tab_learn">Learn</string>
-    <string name="about_brume">About Brume</string>
     <string name="settings_output">Sound output</string>
     <string name="about_sources_title">Sources</string>
     <string name="about_sources">Brume draws on clinical guidance and patient groups: NICE NG155, the AAO-HNSF guideline, WHO–ITU H.870, France Acouphènes and Tinnitus UK. Each Learn card names its own sources.</string>
@@ -320,40 +263,15 @@
     <!-- The scene (Iris, 2026-10-31) -->
     <string name="scene_sleep">Sleep</string>
     <string name="scene_settle">Settle</string>
-    <string name="scene_breathe">Breathe</string>
     <string name="scene_tones">Tones</string>
-    <string name="scene_sleep_purpose">To fall asleep, with a timer</string>
-    <string name="scene_settle_purpose">To settle during the day, no timer</string>
-    <string name="scene_tones_purpose">A tone pattern at the pitch you set</string>
-    <string name="tones_at">At %1$,d Hz</string>
-    <string name="scene_suggest_timer">A suggestion · stops after %1$d min</string>
-    <string name="scene_suggest_open">A suggestion · no timer</string>
-    <string name="scene_suggest_play">Play this suggestion</string>
-    <string name="scene_choose_other">Choose other sounds</string>
-    <string name="scene_volume_hint">Slide up or down for the volume</string>
     <string name="volume_0">very soft</string>
     <string name="volume_1">soft</string>
     <string name="volume_2">medium</string>
     <string name="volume_3">loud</string>
     <string name="volume_4">very loud</string>
-    <string name="volume_label">Volume</string>
-    <string name="volume_up">Louder</string>
-    <string name="volume_down">Softer</string>
-    <string name="scene_mix_and">%1$s + %2$s</string>
-    <string name="scene_no_sound">No sound yet</string>
-    <string name="scene_add">Add or change a sound</string>
-    <string name="scene_in_mix">%1$s, in the mix. Change the sounds</string>
-    <string name="scene_sounds">Sounds</string>
-    <string name="scene_sounds_hint">Layer as many sounds as you like, each at its own level.</string>
-    <string name="scene_tones_setup">Pitch and levels</string>
     <string name="scene_start">Start</string>
-    <string name="scene_minutes">%1$d min</string>
 
     <!-- Comprendre: decibel dial (Iris, 2026-10-31) and advice cards (Iris, 2026-11-01) -->
-    <string name="db_title">How loud, for how long?</string>
-    <string name="db_intro">Turn the dial: the level, a sound you know, and how long an unprotected ear can take it.</string>
-    <string name="db_value">%1$d dB</string>
-    <string name="db_at">At %1$d dB</string>
     <string name="db_time_hm">about %1$d h %2$02d a day without protection</string>
     <string name="db_time_h">about %1$d h a day without protection</string>
     <string name="db_time_m">about %1$d min a day without protection</string>
@@ -372,8 +290,6 @@
     <string name="db_quieter">About %1$s× quieter than a conversation</string>
     <string name="db_same">About as loud as a conversation</string>
     <string name="db_silence">Near silence</string>
-    <string name="db_typical">about %1$d dB</string>
-    <string name="db_unweighted">unweighted</string>
     <string name="db_unweighted_note">Measured unweighted, averaged over a second: not quite the same scale as the time above.</string>
     <string name="db_rule">NIOSH guidance, A-weighted levels: 85 dBA for 8 h, and every +3 dB halves the time. +10 dB sounds about twice as loud (NIDCD). Levels change with distance.</string>
     <string name="db_dial">Decibel dial</string>
@@ -390,8 +306,6 @@
     <string name="db_headphones_max">Phone and headphones at full volume</string>
     <string name="db_aeroplane">Jet plane taking off</string>
     <string name="db_rocket">Rocket launch, 1.5 km away</string>
-    <string name="learn_library">Library</string>
-    <string name="picker_hint">Mix any sounds together, each at its own level: a noise to blend, a place to be.</string>
     <string name="breath_long">Long out-breath</string>
     <string name="breath_sigh">Cyclic sigh</string>
     <string name="breath_box">Box</string>
@@ -414,7 +328,7 @@
     <string name="region_for">Numbers for: %1$s</string>
     <string name="region_change">Change</string>
     <string name="region_also">Also in your language</string>
-    <string name="region_onboarding">Numbers for: %1$s. You can change the country in Learn, Settings.</string>
+    <string name="region_onboarding">Numbers for: %1$s. Change the country in Settings.</string>
     <string name="about_help_title">If you need help now</string>
     <string name="region_uk_emergency">In an emergency, call %1$s.</string>
     <string name="region_uk_text_emergency">If you can\'t make a voice call, you can text %1$s once you\'ve registered with emergencySMS: text “register” to %2$s now, before you need it.</string>
@@ -473,12 +387,7 @@
     <string name="nature_fire">Fireplace</string>
     <string name="nature_cafe">Café</string>
     <string name="nature_train">Night train</string>
-    <string name="mixer_recording">Recording</string>
     <string name="mixer_add">Add a sound</string>
-    <string name="mixer_noises">Noises</string>
-    <string name="mixer_recordings">Recordings</string>
-    <string name="mixer_in_mix">In the mix</string>
-    <string name="mixer_empty">Nothing in the mix yet. Add a sound below.</string>
     <string name="mixer_tone">Tone</string>
     <string name="mixer_tone_soft">Soft %1$d</string>
     <string name="mixer_tone_bright">Bright %1$d</string>
@@ -513,22 +422,15 @@
     <string name="cue_hum">Hum softly, mouth closed</string>
     <string name="cue_hold_empty">Stay with empty lungs</string>
     <string name="breath_stop">Breathe normally</string>
-    <string name="breath_hold_marks">%1$d of %2$d seconds held</string>
-    <string name="breath_page_rhythm">Rhythm</string>
-    <string name="breath_page_session">Session</string>
-    <string name="prelude_title">Before you start</string>
     <string name="prelude_hum">Seated, shoulders relaxed; ears closed with your fingers if you like.</string>
     <string name="prelude_hum_gentle">Keep the hum gentle: it should never feel loud in the ears.</string>
     <string name="prelude_478">Tongue resting just behind the upper front teeth.</string>
     <string name="prelude_safety_title">About holding the breath</string>
     <string name="prelude_safety">If you feel dizzy, tingling or unwell, stop and breathe normally.</string>
     <string name="prelude_safety_who">Not in water or while driving. Pregnant, a heart problem or panic attacks: talk to a health professional first.</string>
-    <string name="prelude_start">Start</string>
     <!-- The voice speaks the language the words are in: this file's. -->
     <string name="voice_language">en</string>
     <string name="voice_title">Voice</string>
-    <string name="voice_breath_summary">Says each step for the first breaths, then now and then. The words always show on screen.</string>
-    <string name="voice_med_summary">A few spoken words, mostly silence. Spoken by the phone, offline.</string>
     <string name="voice_missing">No voice on this phone in this language: the words show on screen instead.</string>
     <string name="med_say_arrive_posture">Settle into a comfortable position, but not too comfortable: upright, without being stiff.</string>
     <string name="med_say_arrive_eyes">Close your eyes, or let your gaze rest on the floor a little way ahead.</string>
@@ -564,17 +466,10 @@
     <string name="sound_band">Around your sound</string>
     <string name="sound_band_kind">Comfort</string>
     <string name="finder_entry">My tinnitus: find the sound you hear</string>
-    <string name="finder_title">My tinnitus</string>
-    <string name="finder_home_intro">An optional path, at your pace.</string>
-    <string name="finder_home_empty">Nothing saved yet. You can find the sound you hear, describe your tinnitus in your own words, and keep a profile to talk about it with a professional.</string>
     <string name="finder_unnamed">Unnamed</string>
-    <string name="finder_start">Find the sound I hear</string>
     <string name="finder_start_another">Add another tinnitus</string>
-    <string name="finder_step">Step %1$d of %2$d</string>
     <string name="finder_skip">Skip</string>
-    <string name="finder_continue">Continue</string>
     <string name="finder_save">Save</string>
-    <string name="finder_too_loud">Too loud</string>
     <string name="finder_welcome_title">Find the sound you hear</string>
     <string name="finder_welcome_1">Here you can find the sound you hear, describe your tinnitus in your own words, and keep a profile to talk about it with a professional.</string>
     <string name="finder_welcome_2">Some people hear more than one sound: you can keep several profiles.</string>
@@ -631,7 +526,6 @@
     <string name="finder_rate_body">If you like, say how it feels today. Untouched, nothing is saved.</string>
     <string name="finder_rate_loudness">How loud</string>
     <string name="finder_rate_bother">How much it bothers you</string>
-    <string name="finder_rating_unset">not said</string>
     <string name="finder_rating_0">not at all</string>
     <string name="finder_rating_1">a little</string>
     <string name="finder_rating_2">moderately</string>
@@ -654,49 +548,17 @@
     <string name="finder_range_none">No search yet</string>
     <string name="finder_match_row">%1$s · %2$d Hz · %3$s</string>
     <string name="finder_profile_vary">It moves a little from day to day. Another search on another day gives a truer range.</string>
-    <string name="finder_comfort_body">A sound shaped around the pitch you hear, for comfort.</string>
-    <string name="finder_comfort">Add a comfort sound around it</string>
-    <string name="finder_repeat">Search again</string>
     <string name="finder_delete">Remove</string>
     <string name="finder_delete_confirm">Remove for good?</string>
     <string name="sheet_close">Close</string>
-    <string name="page_previous">Previous page</string>
-    <string name="page_next">Next page</string>
-    <string name="page_of">%1$d / %2$d</string>
-    <string name="journal_day_empty">Nothing noted this day.</string>
-    <string name="journal_day_noted">noted</string>
-    <string name="journal_week_previous">Previous week</string>
-    <string name="journal_week_next">Next week</string>
-    <string name="journal_note_add">Add tags or a few words</string>
-    <string name="learn_page_advice">Advice</string>
-    <string name="doctor_page_signs">Signs</string>
     <string name="doctor_page_numbers">Numbers</string>
     <string name="learn_page_loudness">Loudness</string>
-    <string name="learn_doctor_short">See a doctor</string>
-    <string name="tones_page_session">Session</string>
-    <string name="about_page_brume">Brume</string>
-    <string name="about_page_privacy">Privacy</string>
     <string name="about_short">About</string>
     <string name="learn_where">Where to turn</string>
-    <string name="learn_finder_tile">Find your sound</string>
     <string name="modules_count">%1$d of %2$d</string>
     <string name="sync_row_off">Not set up</string>
     <!-- Home: every function, each opening its own screen (Erwann, 2026-11-01). -->
-    <string name="home_moment">Choose your moment</string>
-    <string name="home_close">Back to home</string>
-    <string name="home_playing">Playing</string>
-    <string name="fn_sleep_line">To fall asleep, with a timer</string>
-    <string name="fn_settle_line">Your sound mix, by day</string>
-    <string name="fn_breathe_line">A paced breath, five rhythms</string>
     <string name="fn_meditate">Meditate</string>
-    <string name="fn_meditate_line">A quiet session, guided or not</string>
-    <string name="fn_tones_line">A tone pattern at your pitch</string>
-    <string name="fn_ear_line">Find its pitch, keep a profile</string>
-    <string name="fn_journal_line">A note a day, and your week</string>
-    <string name="fn_learn_line">Short reads on tinnitus</string>
-    <string name="breathe_rhythm">Rhythm</string>
-    <string name="breathe_more">Pace, length and voice</string>
-    <string name="intro_card_words">Listen · Breathe · Track</string>
 
     <!-- The Motifs kit -->
     <string name="tab_sounds">Sounds</string>
@@ -864,4 +726,65 @@
         <item quantity="one">%1$d mix</item>
         <item quantity="other">%1$d mixes</item>
     </plurals>
+
+    <!-- My tinnitus, Learn -->
+    <string name="doctor_short">When to see a doctor</string>
+    <string name="doctor_line">The signs, and who to call</string>
+    <string name="doctor_today">Today</string>
+    <string name="doctor_two_weeks">Within two weeks</string>
+    <string name="doctor_numbers">See the numbers</string>
+    <string name="db_short">Decibels</string>
+    <string name="db_line">How loud, for how long</string>
+    <string name="db_spoken">%1$d decibels</string>
+    <string name="advice_one">One card at a time</string>
+    <string name="advice_one_line">A few words of advice, at your pace</string>
+    <string name="learn_previous">Previous</string>
+    <string name="learn_following">Next</string>
+    <string name="region_call">Call %1$s</string>
+    <string name="region_text">Text %1$s</string>
+    <string name="ear_again">Search again</string>
+    <string name="ear_again_line">Another day gives a truer range</string>
+    <string name="ear_all">Every search</string>
+    <string name="ear_comfort">Add a comfort sound</string>
+    <string name="ear_comfort_line">Shaped around the pitch you hear</string>
+    <string name="ear_delete_note">The profile and all its searches go. This can\'t be undone.</string>
+    <string name="ear_others">My other sounds</string>
+    <string name="ear_others_none">None yet</string>
+    <string name="ear_profile">My profile</string>
+    <string name="ear_profile_line">Every search, and your own words</string>
+    <plurals name="ear_profiles">
+        <item quantity="one">%1$d profile</item>
+        <item quantity="other">%1$d profiles</item>
+    </plurals>
+    <string name="ear_last">Last search on %1$s</string>
+    <string name="ear_delete">Remove this profile</string>
+    <plurals name="learn_cards">
+        <item quantity="one">%1$d card</item>
+        <item quantity="other">%1$d cards</item>
+    </plurals>
+
+    <!-- Settings, about -->
+    <string name="night_hours">Night hours</string>
+    <string name="night_hours_on">The night look from 22:00 to 06:00, whatever the phone\'s theme</string>
+    <string name="night_hours_off">Brume follows the phone\'s theme</string>
+    <string name="settings_language_country">Language and country</string>
+    <string name="about_line">What Brume is, sources, credits</string>
+    <string name="modules_note">Switch off what you don\'t use. Nothing is deleted.</string>
+    <string name="modules_tabs">The four tabs stay in place. A tab with nothing on offers to turn it back on.</string>
+    <string name="practice_breathe">Breathing</string>
+    <string name="sync_row_on">Synced at %1$s</string>
+    <string name="sync_row_paused">Paused</string>
+    <string name="sync_row_problem">Stopped</string>
+    <string name="sync_row_problem_since">Stopped, last synced at %1$s</string>
+    <string name="sync_files">Files</string>
+    <string name="day_and_hour">%2$s on %1$s</string>
+    <string name="about_privacy_line">What stays, what leaves</string>
+    <string name="about_sources_line">The studies and guidelines read</string>
+    <string name="about_credits">Credits</string>
+    <string name="about_credits_line">The recordings, the typeface and their licences</string>
+    <string name="about_font">Typeface</string>
+    <string name="about_font_line">Its licence, the SIL Open Font License 1.1</string>
+    <string name="tab_marked">%1$s, an update is ready</string>
+    <string name="shortcut_sleep">Start Sleep</string>
+    <string name="shortcut_settle">Start Settle</string>
 </resources>
