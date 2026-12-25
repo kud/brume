@@ -34,7 +34,7 @@ import kotlin.math.pow
 
 /**
  * The Horizon icon, the splash and the playing view, on invented data.
- * `BRUME_RENDERS=<dir> ./gradlew --offline :app:testDebugUnitTest --tests '*BrandRenders*'`.
+ * `BRUME_RENDERS=<dir> ./gradlew :app:testDebugUnitTest --tests '*BrandRenders*'`.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

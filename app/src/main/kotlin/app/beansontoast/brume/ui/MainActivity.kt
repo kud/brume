@@ -37,6 +37,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -87,6 +88,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val nightHours by graph.settings.nightHours.collectAsStateWithLifecycle()
     val night = nightHours && NightHours.contains(LocalTime.now().hour)
@@ -153,7 +155,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                     context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(json.toByteArray()) }
                 }
             }.isSuccess
-            journalMessage = context.getString(if (ok) R.string.journal_exported else R.string.journal_export_failed)
+            journalMessage = resources.getString(if (ok) R.string.journal_exported else R.string.journal_export_failed)
         }
     }
 
@@ -161,24 +163,24 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     var syncMessage by remember { mutableStateOf<String?>(null) }
     val chooseFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
         if (tree != null) scope.launch {
-            syncMessage = context.getString(if (graph.sync.chooseFolder(tree)) R.string.sync_done else R.string.sync_folder_failed)
+            syncMessage = resources.getString(if (graph.sync.chooseFolder(tree)) R.string.sync_done else R.string.sync_folder_failed)
         }
     }
     val importFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             syncMessage = when (val result = graph.sync.import(uri)) {
                 is ImportResult.Done ->
-                    if (result.days == 0 && result.sessions == 0) context.getString(R.string.import_nothing)
-                    else context.getString(R.string.import_done, result.days, result.sessions)
+                    if (result.days == 0 && result.sessions == 0) resources.getString(R.string.import_nothing)
+                    else resources.getString(R.string.import_done, result.days, result.sessions)
                 is ImportResult.Failed ->
-                    context.getString(if (result.problem == SyncProblem.NEWER) R.string.import_newer else R.string.import_failed)
+                    resources.getString(if (result.problem == SyncProblem.NEWER) R.string.import_newer else R.string.import_failed)
             }
         }
     }
     val syncActions = SyncActions(
         chooseFolder = { chooseFolder.launch(null) },
         auto = graph.sync::setAuto,
-        syncNow = { scope.launch { syncMessage = context.getString(if (graph.sync.syncNow()) R.string.sync_done else R.string.sync_failed) } },
+        syncNow = { scope.launch { syncMessage = resources.getString(if (graph.sync.syncNow()) R.string.sync_done else R.string.sync_failed) } },
         import = { importFile.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
     )
 
@@ -337,12 +339,12 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                     BackHandler { endBreath() }
                     val gain = Bell.gain(sessionLevel, 1f)
                     BreathSession(breath.plan(), r.at!!, night, breath.haptics, onEnd = ::endBreath,
-                        speak = { cue: Cue -> voice.say(context.getString(cue.spoken()), gain, flush = true) }.takeIf { breath.voice })
+                        speak = { cue: Cue -> voice.say(resources.getString(cue.spoken()), gain, flush = true) }.takeIf { breath.voice })
                 } else if (r.kind == Route.MEDITATION) {
                     BackHandler { endBreath() }
                     val gain = Bell.gain(sessionLevel, 1f)
                     MeditationSession(meditation, r.at!!, night, onEnd = ::endBreath, onBell = { bells.ring(Bell.gain(sessionLevel, it.strength)) },
-                        speak = { line: Line -> voice.say(context.getString(line.text()), gain, flush = false) }.takeIf { meditation.voice })
+                        speak = { line: Line -> voice.say(resources.getString(line.text()), gain, flush = false) }.takeIf { meditation.voice })
                 } else {
                     // Home, a function's own screen, or a page inside it: the next one slides in from the
                     // right over the last, which moves a quarter left; ✕, ‹ and Back slide it out to the
@@ -415,7 +417,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                             onSave = { loudness, bother, note ->
                                 scope.launch {
                                     graph.journal.save(CheckIn.of(LocalDate.now(), loudness, bother, note))
-                                    journalMessage = context.getString(R.string.journal_saved)
+                                    journalMessage = resources.getString(R.string.journal_saved)
                                 }
                             },
                             onExport = { export.launch("brume-export-${LocalDate.now()}.json") },

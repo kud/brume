@@ -88,6 +88,7 @@ val LocalReducedMotion = compositionLocalOf { false }
  * brightness of body text to onSurfaceVariant, never its contrast, and never with alpha.
  */
 @OptIn(ExperimentalMaterial3Api::class)
+@Suppress("DEPRECATION") // Material 1.5 offers no other way to soften every ripple at once.
 private val SoftRipple = RippleConfiguration(rippleAlpha = RippleAlpha(draggedAlpha = 0.08f, focusedAlpha = 0.08f, hoveredAlpha = 0.04f, pressedAlpha = 0.07f))
 
 @OptIn(ExperimentalMaterial3Api::class)

@@ -67,6 +67,7 @@ import kotlin.math.sin
 @Composable
 fun PlayingView(ui: PlayerUi, night: Boolean, onPause: () -> Unit, onBack: () -> Unit, time: Float? = null) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val still = remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
     var clock by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(still, ui.playing, time) {
@@ -90,7 +91,7 @@ fun PlayingView(ui: PlayerUi, night: Boolean, onPause: () -> Unit, onBack: () ->
     val detail = when {
         ui.mode == Mode.TONES -> stringResource(R.string.tones_pitch_value, ui.tones.pitch)
         // Every layer after the first, by name: « with Rain + Café ».
-        ui.sounds.size > 1 -> stringResource(R.string.play_with, ui.sounds.filter { it != titled }.joinToString(" + ") { context.getString(it.label()) })
+        ui.sounds.size > 1 -> stringResource(R.string.play_with, ui.sounds.filter { it != titled }.joinToString(" + ") { resources.getString(it.label()) })
         else -> null
     }
     Column(Modifier.fillMaxSize().background(scheme.background).safeDrawingPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
