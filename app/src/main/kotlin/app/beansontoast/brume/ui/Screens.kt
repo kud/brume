@@ -138,6 +138,15 @@ import kotlin.math.roundToInt
     is Sound.Band -> R.string.sound_band
 }
 
+/** The name on a tile's plate, where the full one would not fit; TalkBack still says the full one. */
+@StringRes fun Sound.shortLabel() = when ((this as? Sound.Recorded)?.ambience) {
+    Ambience.RAIN_TERRACE -> R.string.short_patio
+    Ambience.STORM -> R.string.short_storm
+    Ambience.FIRE -> R.string.short_fire
+    Ambience.TRAIN -> R.string.short_train
+    else -> label()
+}
+
 
 internal fun chosenSound(context: Context, ui: PlayerUi): String = chosen(context, ui)
 

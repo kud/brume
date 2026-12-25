@@ -698,4 +698,14 @@
     <string name="breathe_rhythm">Rhythm</string>
     <string name="breathe_more">Pace, length and voice</string>
     <string name="intro_card_words">Listen · Breathe · Track</string>
+
+    <!-- The Motifs kit -->
+    <string name="tab_sounds">Sounds</string>
+    <string name="tile_on">on</string>
+    <string name="tile_off">off</string>
+    <string name="too_loud_spoken">Too loud. Cuts the sound at once</string>
+    <string name="short_patio">Patio</string>
+    <string name="short_storm">Storm</string>
+    <string name="short_fire">Fire</string>
+    <string name="short_train">Train</string>
 </resources>

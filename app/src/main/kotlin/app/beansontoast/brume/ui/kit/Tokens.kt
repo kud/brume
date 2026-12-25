@@ -1,0 +1,168 @@
+package app.beansontoast.brume.ui.kit
+
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import app.beansontoast.brume.R
+import app.beansontoast.design.LocalReducedMotion
+import app.beansontoast.design.rememberReducedMotion
+
+/*
+ * The Motifs look: every sound is a pattern, on a plain ground. Colours, type and motion in one place;
+ * nothing else in the app picks a colour or a duration of its own.
+ */
+
+/** The interface colours. Meaning never rests on one: each is doubled by a word, a mark or a weight. */
+@Immutable
+class Tokens(
+    val night: Boolean,
+    val ground: Color, val card: Color, val line: Color, val text: Color, val muted: Color,
+    val solid: Color, val onSolid: Color, val blue: Color, val ochre: Color, val focus: Color,
+)
+
+val NightTokens = Tokens(
+    night = true,
+    ground = Color(0xFF0C0E13), card = Color(0xFF1A1E27), line = Color(0xFF7A8190), text = Color(0xFFEDEAE2), muted = Color(0xFFB4B7BE),
+    solid = Color(0xFFEDEAE2), onSolid = Color(0xFF12141A), blue = Color(0xFF8FB2D8), ochre = Color(0xFFDDB473), focus = Color(0xFFFFFFFF),
+)
+
+val DayTokens = Tokens(
+    night = false,
+    ground = Color(0xFFF2EEE4), card = Color(0xFFE2DCCD), line = Color(0xFF6E695D), text = Color(0xFF1B1D22), muted = Color(0xFF4E5158),
+    solid = Color(0xFF1B1D22), onSolid = Color(0xFFF2EEE4), blue = Color(0xFF2C5B8A), ochre = Color(0xFF8A5C14), focus = Color(0xFF000000),
+)
+
+val LocalTokens = staticCompositionLocalOf { NightTokens }
+
+/** The part of a fader above its level: decoration, so it has no contrast to keep. */
+const val UNFILLED = 0.42f
+/** The veil behind a sheet. */
+const val VEIL = 0.6f
+
+// --- Type ---------------------------------------------------------------------------------------
+
+@OptIn(ExperimentalTextApi::class)
+private fun bricolage(weight: Int) = Font(R.font.bricolage_grotesque, FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight)))
+
+/** One variable file; its width (100) and optical size (14) are fixed in it, only the weight varies. */
+val Bricolage = FontFamily(bricolage(500), bricolage(600), bricolage(650), bricolage(700), bricolage(750))
+
+object Type {
+    private fun style(size: Int, line: Int, weight: Int, tracking: Double = 0.0) = TextStyle(
+        fontFamily = Bricolage, fontSize = size.sp, lineHeight = line.sp, fontWeight = FontWeight(weight), letterSpacing = tracking.em,
+        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+    )
+
+    /** The breathing cue. */ val display = style(58, 58, 700, -0.03)
+    /** A tab's title. */ val title = style(38, 41, 700, -0.03)
+    /** A page inside a tab. */ val titleSub = style(30, 32, 700, -0.02)
+    /** The breathing count. */ val figure = style(34, 40, 600)
+    val heading = style(18, 23, 700)
+    val body = style(17, 23, 500)
+    val button = style(17, 23, 700)
+    val row = style(17, 23, 650)
+    /** Second lines. */ val label = style(16, 22, 500)
+    val tile = style(16, 20, 650)
+    val choice = style(16, 20, 600)
+    val choiceOn = style(16, 20, 750)
+    val small = style(15, 20, 500)
+    val tab = style(14, 14, 600)
+    val tabOn = style(14, 14, 750)
+}
+
+/** [style] no larger than it would be at font scale [cap]: for titles, large already, and the tab names, which share one line. */
+@Composable
+fun capped(style: TextStyle, cap: Float): TextStyle {
+    val density = LocalDensity.current
+    if (density.fontScale <= cap) return style
+    return with(density) { style.copy(fontSize = (style.fontSize.value * cap).dp.toSp(), lineHeight = (style.lineHeight.value * cap).dp.toSp()) }
+}
+
+const val TITLE_CAP = 1.25f
+const val TAB_CAP = 1.3f
+
+/** From here the bottom buttons stack, tiles go two per row, choices wrap and faders lie down. */
+@Composable fun bigText(): Boolean = LocalDensity.current.fontScale >= 1.3f
+/** From here choices go one per line. */
+@Composable fun hugeText(): Boolean = LocalDensity.current.fontScale >= 1.7f
+
+// --- Space --------------------------------------------------------------------------------------
+
+object Space {
+    val margin = 20.dp
+    /** The widest the content gets; from a 600 dp window it stays in this column, centred. */
+    val column = 560.dp
+}
+
+/** Tiles, faders and day cells keep their proportion to the window's width, up to 600 dp. */
+val LocalProportion = staticCompositionLocalOf { 1f }
+
+// --- Motion -------------------------------------------------------------------------------------
+
+/** What a finger starts: one curve, never more than 230 ms, always from where things are. */
+object Pace {
+    val Curve = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+    const val PRESS = 80
+    const val RELEASE = 120
+    const val SELECT = 120
+    const val PAGE_OUT = 70
+    const val PAGE_IN = 130
+    const val PAGE_SLIDE = 28
+    const val TAB = 200
+    const val GROW = 230
+    const val BAR = 180
+    const val BAR_RISE = 24
+    const val SHEET = 220
+    const val SHEET_SETTLE = 180
+    const val LAUNCH = 180
+    const val LAUNCH_DELAY = 40
+    /** With reduced motion every change is this fade and nothing else. */
+    const val REDUCED = 100
+}
+
+/**
+ * The Motifs theme. Material's own scheme is filled from the same tokens, so a text field or a
+ * dialog can't bring another colour in.
+ */
+@Composable
+fun MotifsTheme(night: Boolean, content: @Composable () -> Unit) {
+    val t = if (night) NightTokens else DayTokens
+    val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    val scheme = MaterialTheme.colorScheme.copy(
+        primary = t.solid, onPrimary = t.onSolid, primaryContainer = t.card, onPrimaryContainer = t.text,
+        secondary = t.blue, onSecondary = t.onSolid, secondaryContainer = t.card, onSecondaryContainer = t.text,
+        tertiary = t.ochre, onTertiary = t.onSolid, tertiaryContainer = t.card, onTertiaryContainer = t.text,
+        background = t.ground, onBackground = t.text, surface = t.ground, onSurface = t.text, surfaceVariant = t.card, onSurfaceVariant = t.muted,
+        surfaceContainerLowest = t.ground, surfaceContainerLow = t.ground, surfaceContainer = t.card, surfaceContainerHigh = t.card, surfaceContainerHighest = t.card,
+        inverseSurface = t.solid, inverseOnSurface = t.onSolid, inversePrimary = t.onSolid,
+        outline = t.line, outlineVariant = t.line, error = t.text, onError = t.onSolid,
+    )
+    MaterialTheme(colorScheme = scheme) {
+        CompositionLocalProvider(
+            LocalTokens provides t,
+            LocalContentColor provides t.text,
+            LocalTextStyle provides Type.body,
+            LocalReducedMotion provides rememberReducedMotion(),
+            LocalProportion provides if (width.value > 0) (minOf(width.value, 600f) / 412f) else 1f,
+            content = content,
+        )
+    }
+}

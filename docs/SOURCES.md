@@ -117,4 +117,5 @@ Brume is made by someone who lives with tinnitus, not by a doctor. It draws on t
 
 ## Typeface
 
+- **Bricolage Grotesque** (variable), © 2022 The Bricolage Grotesque Project Authors, under the SIL Open Font License 1.1: `app/src/main/res/font/bricolage_grotesque.ttf`, licence text in `docs/fonts-bricolage-grotesque-OFL.txt`. Taken from the npm package `@fontsource-variable/bricolage-grotesque` 5.3.2 (latin), fixed at width 100 and optical size 14 with only the weight left to vary, and given the narrow no-break space (U+202F) French needs. <https://github.com/ateliertriay/bricolage>
 - **Instrument Sans** (variable, wdth and wght), © 2022 The Instrument Sans Project Authors, under the SIL Open Font License 1.1: `app/src/main/res/font/instrument_sans.ttf`, licence text in `docs/fonts-instrument-sans-OFL.txt`. <https://github.com/Instrument/instrument-sans>
