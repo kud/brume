@@ -62,7 +62,7 @@ fun MotifTile(motif: Motif, name: String, state: TileState, onClick: () -> Unit,
     val source = remember { MutableInteractionSource() }
     val on = state != TileState.IDLE
     val shown by eased(if (on) 1f else 0f, Pace.SELECT)
-    val says = stringResource(if (on) R.string.state_on else R.string.state_off)
+    val says = stringResource(if (on) R.string.tile_on else R.string.tile_off)
     Box(modifier.height(height * LocalProportion.current).heightIn(min = 72.dp).pressed(source)
         .drawBehind { ring(t.solid, 2.dp, 3.dp, TILE, shown) }.focusRing(source, TILE)
         .clip(RoundedCornerShape(TILE)).motif(motif, t.night, small = false)

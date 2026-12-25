@@ -125,7 +125,8 @@ class MotifsRenders(private val case: String) {
         var at by mutableIntStateOf(0)
         compose.setContent {
             val context = LocalContext.current
-            val config = remember { Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(case.take(2))) } }
+            val current = LocalConfiguration.current
+            val config = remember { Configuration(current).apply { setLocale(Locale.forLanguageTag(case.take(2))) } }
             val localised = remember { context.createConfigurationContext(config) }
             CompositionLocalProvider(LocalConfiguration provides config, LocalResources provides localised.resources, LocalDensity provides Density(LocalDensity.current.density, scale)) {
                 MotifsTheme(night) { key(at) { wanted[at].second() } }

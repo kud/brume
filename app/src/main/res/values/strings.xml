@@ -701,8 +701,8 @@
 
     <!-- The Motifs kit -->
     <string name="tab_sounds">Sounds</string>
-    <string name="state_on">on</string>
-    <string name="state_off">off</string>
+    <string name="tile_on">on</string>
+    <string name="tile_off">off</string>
     <string name="too_loud_spoken">Too loud. Cuts the sound at once</string>
     <string name="short_patio">Patio</string>
     <string name="short_storm">Storm</string>

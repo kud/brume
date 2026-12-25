@@ -699,8 +699,8 @@
 
     <!-- The Motifs kit -->
     <string name="tab_sounds">Sons</string>
-    <string name="state_on">activé</string>
-    <string name="state_off">désactivé</string>
+    <string name="tile_on">activé</string>
+    <string name="tile_off">désactivé</string>
     <string name="too_loud_spoken">Trop fort. Coupe le son tout de suite</string>
     <string name="short_patio">Terrasse</string>
     <string name="short_storm">Orage</string>
