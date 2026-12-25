@@ -138,7 +138,7 @@ fun rememberReducedMotion(): Boolean {
 
 /**
  * A chip. Selection is carried by a check glyph, weight and a firmer edge, never by hue alone
- * (Erwann is colourblind; Gamme's colour rules). Light and precise (Iris, 2026-11-01, phase 2): a
+ * (Gamme's colour rules). Light and precise (Iris, 2026-11-01, phase 2): a
  * 36 dp hairline surface with small corners inside a 48 dp target, laid out at its chosen width
  * from the first frame, so choosing never moves its neighbours (docs/motion.md).
  */
