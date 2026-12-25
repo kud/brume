@@ -9,8 +9,8 @@ import kotlin.math.roundToInt
 enum class Phase { IN, TOP, HOLD, OUT }
 
 /**
- * What a step asks for, written on screen and spoken by the guide (Erwann, 2026-11-01: « inspirez,
- * expirez, retenez »). The app holds the words; `:core` says which cue starts which step.
+ * What a step asks for, written on screen and spoken by the guide (« breathe in,
+ * breathe out, hold »). The app holds the words; `:core` says which cue starts which step.
  */
 enum class Cue { IN_NOSE, TOP_NOSE, HOLD_FULL, OUT_SLOW, OUT_MOUTH_LONG, OUT_MOUTH_BLOW, HUM, HOLD_EMPTY }
 
@@ -47,8 +47,7 @@ private fun minutes(vararg m: Int, default: Int) = Length(LengthUnit.MINUTES, m.
 private fun rounds(vararg r: Int, default: Int) = Length(LengthUnit.ROUNDS, r.toList(), default)
 
 /**
- * The breathing set (Erwann, 2026-11-01, from practice-research.md: « trop approximatif », precise
- * and research-based), in the order offered. Every pattern starts on the in-breath and ends with
+ * The breathing set (precise counts, from published practice), in the order offered. Every pattern starts on the in-breath and ends with
  * the breath out or held empty, so a session that stops between breaths always stops empty.
  *  - [sleep]: no hold and nothing to do but breathe, so it suits lying down at night. The others
  *    are done sitting up.

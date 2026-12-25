@@ -7,9 +7,8 @@ package app.beansontoast.brume.core.learn
 data class AdviceItem(val id: String, val card: String)
 
 /**
- * Advice cards (Iris, 2026-11-01, from Erwann: « J'aime pas du tout le quiz… On est là pour
- * relaxer les gens, pas pour leur faire avoir tort ou avoir raison… Donner des conseils, c'est bien
- * en format carte »). The quiz's ten facts, said as gentle, practical advice: nothing to guess, no
+ * Advice cards in place of a quiz: Brume is there to help people relax, not to prove them right
+ * or wrong. Ten facts, said as gentle, practical advice: nothing to guess, no
  * right or wrong, no score, nothing to turn over. Ordered from the most reassuring to the practical.
  */
 object Advice {

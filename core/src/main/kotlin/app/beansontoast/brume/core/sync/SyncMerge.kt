@@ -9,7 +9,7 @@ import app.beansontoast.brume.core.export.SettingsV1
 import java.time.Instant
 
 /**
- * Folder sync (atelier ADR 0001, pastille's pattern): this phone and the shared file are both
+ * Folder sync (ADR 0001, pastille's pattern): this phone and the shared file are both
  * versions of the same journal, and merging them never loses a row.
  *
  * - Check-ins: one per day. A day only one side has is kept; a day both have keeps the later save

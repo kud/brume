@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Brume's emblem (Sacha's logo, 2026-11-01, redrawn as a vector by Iris): a round of sky, a pale
+<!-- Brume's emblem: a round of sky, a pale
      moon, two ridges and mist banked over their feet. The disc is 60 of 108, inside the 66 safe
-     zone. Also the splash icon and the title card's mark. Lightness carries the layers, not hue. -->
+     zone. Also the splash icon. Lightness carries the layers, not hue. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">

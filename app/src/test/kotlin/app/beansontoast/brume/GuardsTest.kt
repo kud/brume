@@ -45,7 +45,7 @@ class GuardsTest {
         githubSources.forEach { assertTrue("${it.path} must not change the volume", codeHits(it.readText()).none { "Volume" in it }) }
     }
 
-    // Wellness wording (evidence.md §16, experience.md §8). The disclaimer may say what Brume is not.
+    // Wellness wording. The disclaimer may say what Brume is not.
     private val claims = Regex(
         "\\b(treat|treats|treating|treatment|cure|cures|cured|curing|therapy|therapies|therapeutic|relieve|relieves|relief|heal|heals|healing|" +
             "clinically|proven|reduces tinnitus|your tinnitus will|" +
@@ -56,8 +56,7 @@ class GuardsTest {
     private val allowed = setOf("about_disclaimer")
 
     /**
-     * The one proper noun the claim words may sit inside: the NHS service's official name (Erwann,
-     * 2026-11-01: « Garde le nom officiel NHS Talking Therapies »). Exact case, whole name, removed
+     * The one proper noun the claim words may sit inside: the NHS service's official name. Exact case, whole name, removed
      * before the scan, so "therapy" or "therapies" anywhere else is still caught.
      */
     private val properNouns = Regex("\\bNHS Talking Therapies\\b")

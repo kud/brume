@@ -46,7 +46,7 @@
     <!-- Redesign, 2026-10-31 -->
     <string name="about_privacy_title">On this phone only</string>
 
-    <!-- Tone pattern (Maya, acrn) -->
+    <!-- Tone pattern (ACRN) -->
     <string name="mode_tones">Tone pattern (ACRN)</string>
     <string name="tones_note">Four soft tones around the pitch you set, in a shifting order: three beats on, two off. Keep it just audible, on its own.</string>
     <string name="tones_pitch">Pitch</string>
@@ -63,7 +63,7 @@
     <string name="ux_tones_heading">Tone pattern</string>
     <string name="ux_tones_session">ACRN · a practice in timed sessions, on its own, never over other sounds.</string>
 
-    <!-- The introduction (Iris, 2026-10-31): shown once, skippable, replayed from About Brume. -->
+    <!-- The introduction: shown once, skippable, replayed from About Brume. -->
     <string name="intro_skip">Skip</string>
     <string name="intro_next">Next</string>
     <string name="intro_back">Back</string>
@@ -260,7 +260,7 @@
     <string name="about_sources_title">Sources</string>
     <string name="about_sources">Brume draws on clinical guidance and patient groups: NICE NG155, the AAO-HNSF guideline, WHO–ITU H.870, France Acouphènes and Tinnitus UK. Each Learn card names its own sources.</string>
     <string name="tones_how">How it works</string>
-    <!-- The scene (Iris, 2026-10-31) -->
+    <!-- The scene -->
     <string name="scene_sleep">Sleep</string>
     <string name="scene_settle">Settle</string>
     <string name="scene_tones">Tones</string>
@@ -271,7 +271,7 @@
     <string name="volume_4">very loud</string>
     <string name="scene_start">Start</string>
 
-    <!-- Comprendre: decibel dial (Iris, 2026-10-31) and advice cards (Iris, 2026-11-01) -->
+    <!-- Comprendre: decibel dial and advice cards -->
     <string name="db_time_hm">about %1$d h %2$02d a day without protection</string>
     <string name="db_time_h">about %1$d h a day without protection</string>
     <string name="db_time_m">about %1$d min a day without protection</string>
@@ -318,7 +318,7 @@
     <string name="med_part_sounds">The sounds</string>
     <string name="med_part_wander">Come back</string>
     <string name="med_part_close">Open your eyes</string>
-    <!-- Country (Erwann, 2026-10-31): numbers follow where you live, words follow the language. %n$s are numbers from :core Regions. -->
+    <!-- Country: numbers follow where you live, words follow the language. %n$s are numbers from :core Regions. -->
     <string name="country_title">Country</string>
     <string name="country_intro">Emergency numbers and help lines follow the country you live in, not the language.</string>
     <string name="country_auto">Automatic (%1$s)</string>
@@ -557,7 +557,7 @@
     <string name="learn_where">Where to turn</string>
     <string name="modules_count">%1$d of %2$d</string>
     <string name="sync_row_off">Not set up</string>
-    <!-- Home: every function, each opening its own screen (Erwann, 2026-11-01). -->
+    <!-- Home: every function, each opening its own screen. -->
     <string name="fn_meditate">Meditate</string>
 
     <!-- The Motifs kit -->

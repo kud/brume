@@ -68,7 +68,7 @@ import kotlinx.coroutines.flow.map
 
 /**
  * What a meditation is: one of three guided sessions, with bells and, if chosen, a voice (Respiration, Corps, Sons), or the
- * unguided timer. Sons follows MBCT-T's "Sounds and Thoughts" (practice-research.md).
+ * unguided timer. Sons follows MBCT-T's "Sounds and Thoughts".
  */
 enum class Meditation(val guided: Guided?) {
     BREATH(Guided.BREATH), BODY(Guided.BODY), SOUNDS(Guided.SOUNDS), TIMER(null);
@@ -87,7 +87,7 @@ data class MeditationSetup(
     val minutes: Int = 5,
     val haptics: Boolean = false,
     val sound: Boolean = false,
-    /** A few spoken lines over a guided session (Erwann, 2026-11-01); the bells stay either way. */
+    /** A few spoken lines over a guided session; the bells stay either way. */
     val voice: Boolean = true,
 ) {
     /** The chosen minutes if this meditation offers them, else the nearest it does. */
