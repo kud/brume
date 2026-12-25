@@ -2,6 +2,7 @@ package app.beansontoast.brume.core.sync
 
 import app.beansontoast.brume.core.export.CheckInV1
 import app.beansontoast.brume.core.export.ExportFile
+import app.beansontoast.brume.core.export.MixV1
 import app.beansontoast.brume.core.export.ProfileV1
 import app.beansontoast.brume.core.export.SessionV1
 import app.beansontoast.brume.core.export.SettingsV1
@@ -17,6 +18,7 @@ import java.time.Instant
  * - Sessions: an append-only log, so the union, each session once.
  * - Profiles (« Mon acouphène »): by id, the later save wins for the description; matches are a
  *   log, so the union by id, unless the winner is a removal, which carries nothing.
+ * - Saved mixes: by id, the later save wins; a removal keeps its place so it is never undone.
  * - Settings: per group (night hours; tone pitch and trims together; the module switches together), the later change wins.
  *
  * Every tie is broken on the values themselves, never on which side is "local", so two phones that
@@ -33,7 +35,10 @@ object SyncMerge {
         sessions = (local.sessions + other.sessions).distinct().sortedWith(sessionOrder),
         settings = mergeSettings(local.settings, other.settings),
         profiles = mergeProfiles(local.profiles.orEmpty(), other.profiles.orEmpty()),
+        mixes = (local.mixes.orEmpty() + other.mixes.orEmpty()).groupBy { it.id }.values.map { it.maxWith(mixOrder) }.sortedBy { it.id }.takeIf { it.isNotEmpty() },
     )
+
+    private val mixOrder = compareBy<MixV1>({ it.updatedAt }, { it.deleted }, { it.toString() })
 
     private val profileOrder = compareBy<ProfileV1>({ it.updatedAt }, { it.deleted }, { it.toString() })
 
@@ -77,8 +82,10 @@ object SyncMerge {
         val modules: Pair<Map<String, Boolean>, Long>? = null,
         /** Profiles to store as they are in the merged file (new, changed or removed). */
         val profiles: List<ProfileV1> = emptyList(),
+        /** Saved mixes to store as they are in the merged file. */
+        val mixes: List<MixV1> = emptyList(),
     ) {
-        val isEmpty get() = checkIns.isEmpty() && sessions.isEmpty() && nightHours == null && tones == null && modules == null && profiles.isEmpty()
+        val isEmpty get() = checkIns.isEmpty() && sessions.isEmpty() && nightHours == null && tones == null && modules == null && profiles.isEmpty() && mixes.isEmpty()
     }
 
     fun changesFor(local: ExportFile, merged: ExportFile): Changes {
@@ -97,6 +104,7 @@ object SyncMerge {
             modules = s?.modules?.takeIf { s.modules != l?.modules || s.modulesAt != l?.modulesAt }
                 ?.let { it to (s.modulesAt ?: 0L) },
             profiles = merged.profiles.orEmpty().filter { it !in local.profiles.orEmpty().toSet() },
+            mixes = merged.mixes.orEmpty().filter { it !in local.mixes.orEmpty().toSet() },
         )
     }
 }

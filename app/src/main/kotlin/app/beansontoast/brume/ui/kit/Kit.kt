@@ -22,7 +22,13 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -41,6 +47,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
@@ -194,18 +201,18 @@ fun Choice(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modif
 
 /**
  * A row of [Choice]s. Never narrower than their words: what doesn't fit goes on another line, each
- * line filling the width, and from font scale 1.7 there is one per line.
+ * line filling the width, and from font scale 1.7 there is one per line. [perLine] makes it a grid.
  */
 @Composable
-fun ChoiceRow(modifier: Modifier = Modifier, gap: Dp = 8.dp, choices: @Composable () -> Unit) {
-    val single = hugeText()
+fun ChoiceRow(modifier: Modifier = Modifier, gap: Dp = 8.dp, perLine: Int = Int.MAX_VALUE, choices: @Composable () -> Unit) {
+    val most = if (hugeText()) 1 else if (bigText()) minOf(perLine, maxOf(2, perLine - 1)) else perLine
     Layout(choices, modifier.fillMaxWidth().selectableGroup()) { items, c ->
         val g = gap.roundToPx(); val width = c.maxWidth
         val wants = items.map { it.maxIntrinsicWidth(Constraints.Infinity).coerceAtMost(width) }
         val lines = mutableListOf<MutableList<Int>>()
         items.indices.forEach { i ->
             val line = lines.lastOrNull()
-            if (line == null || single || line.sumOf { wants[it] + g } + wants[i] > width) lines += mutableListOf(i) else line += i
+            if (line == null || line.size == most || line.sumOf { wants[it] + g } + wants[i] > width) lines += mutableListOf(i) else line += i
         }
         val placed = arrayOfNulls<androidx.compose.ui.layout.Placeable>(items.size)
         val at = arrayOfNulls<Pair<Int, Int>>(items.size)
@@ -231,12 +238,13 @@ fun ChoiceRow(modifier: Modifier = Modifier, gap: Dp = 8.dp, choices: @Composabl
 
 private val ROW = 18.dp
 
-/** A thing with its live state in one line: touch opens it. */
+/** A thing with its live state in one line: touch opens it. [selected], when the row is itself a choice. */
 @Composable
-fun EntryRow(name: String, state: String?, onClick: () -> Unit, modifier: Modifier = Modifier, lead: (@Composable () -> Unit)? = null, end: @Composable () -> Unit = { Icon(Glyph.OPEN) }) {
+fun EntryRow(name: String, state: String?, onClick: () -> Unit, modifier: Modifier = Modifier, lead: (@Composable () -> Unit)? = null, selected: Boolean = false, end: @Composable () -> Unit = { Icon(Glyph.OPEN) }) {
     val source = remember { MutableInteractionSource() }
-    RowShape(modifier.pressed(source).focusRing(source, ROW).clip(RoundedCornerShape(ROW)).background(LocalTokens.current.card)
-        .clickable(source, indication = null, role = Role.Button, onClick = onClick), name, state, lead, end)
+    RowShape(modifier.pressed(source).focusRing(source, ROW).clip(RoundedCornerShape(ROW)).background(LocalTokens.current.run { if (selected) solid else card })
+        .clickable(source, indication = null, role = Role.Button, onClick = onClick).then(if (selected) Modifier.semantics { this.selected = true } else Modifier),
+        name, state, if (selected) ({ Icon(Glyph.CHECK, color = LocalTokens.current.onSolid) }) else lead, selected, end)
 }
 
 /** The same, with a switch: the whole row turns it. */
@@ -244,17 +252,18 @@ fun EntryRow(name: String, state: String?, onClick: () -> Unit, modifier: Modifi
 fun SwitchRow(name: String, state: String?, on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val source = remember { MutableInteractionSource() }
     RowShape(modifier.pressed(source).focusRing(source, ROW).clip(RoundedCornerShape(ROW)).background(LocalTokens.current.card)
-        .toggleable(on, source, indication = null, role = Role.Switch, onValueChange = onChange), name, state, null) { Switch(on) }
+        .toggleable(on, source, indication = null, role = Role.Switch, onValueChange = onChange), name, state, null, false) { Switch(on) }
 }
 
 @Composable
-private fun RowShape(modifier: Modifier, name: String, state: String?, lead: (@Composable () -> Unit)?, end: @Composable () -> Unit) {
+private fun RowShape(modifier: Modifier, name: String, state: String?, lead: (@Composable () -> Unit)?, selected: Boolean, end: @Composable () -> Unit) {
+    val t = LocalTokens.current
     Row(modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 9.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         lead?.invoke()
         Column(Modifier.weight(1f)) {
-            Text(name, style = Type.row)
-            if (state != null) Text(state, style = Type.label.tabular(), color = LocalTokens.current.muted)
+            Text(name, style = Type.row, color = if (selected) t.onSolid else t.text)
+            if (state != null) Text(state, style = Type.label.tabular(), color = if (selected) t.onSolid else t.muted)
         }
         end()
     }
@@ -273,6 +282,21 @@ private fun Switch(on: Boolean) {
         val left = 17.dp.toPx(); val right = size.width - 18.dp.toPx()
         drawCircle(lerp(t.line, t.onSolid, at), radius, Offset(left + (right - left) * at, size.height / 2))
     })
+}
+
+/** One line to type in, under its [label]. */
+@Composable
+fun TextBox(value: String, onValue: (String) -> Unit, label: String, modifier: Modifier = Modifier, lines: Int = 1, onDone: (() -> Unit)? = null) {
+    val t = LocalTokens.current
+    val source = remember { MutableInteractionSource() }
+    Column(modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+        Text(label, style = Type.label, color = t.muted)
+        BasicTextField(value, onValue, Modifier.fillMaxWidth().heightIn(min = 60.dp).focusRing(source, ROW).clip(RoundedCornerShape(ROW))
+            .border(2.dp, t.text, RoundedCornerShape(ROW)).padding(horizontal = 16.dp, vertical = 16.dp).semantics { contentDescription = label },
+            textStyle = Type.field.copy(color = t.text), cursorBrush = SolidColor(t.text), interactionSource = source, singleLine = lines == 1, minLines = lines,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = if (lines == 1) ImeAction.Done else ImeAction.Default),
+            keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }))
+    }
 }
 
 // --- Tabs ---------------------------------------------------------------------------------------

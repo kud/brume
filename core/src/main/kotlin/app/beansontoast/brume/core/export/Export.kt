@@ -3,6 +3,8 @@ package app.beansontoast.brume.core.export
 import app.beansontoast.brume.core.journal.CheckIn
 import app.beansontoast.brume.core.journal.EndedBy
 import app.beansontoast.brume.core.journal.ListeningSession
+import app.beansontoast.brume.core.sound.Mix
+import app.beansontoast.brume.core.sound.SavedMix
 import app.beansontoast.brume.core.finder.Character
 import app.beansontoast.brume.core.finder.PitchLadder
 import app.beansontoast.brume.core.finder.PitchMatch
@@ -30,6 +32,8 @@ data class ExportFile(
     val settings: SettingsV1? = null,
     /** Added for « Mon acouphène » (2026-11-01): the person's own descriptions and searches. Optional. */
     val profiles: List<ProfileV1>? = null,
+    /** Added for saved mixes (2026-12-25), without their levels. Optional. */
+    val mixes: List<MixV1>? = null,
 ) {
     companion object {
         const val FORMAT = "brume-export"
@@ -82,6 +86,10 @@ data class ProfileV1(
     val matches: List<MatchV1> = emptyList(),
 )
 
+/** A saved mix: its sounds, tones and timer as `Mix.encode` writes them. Never its levels. A [deleted] one keeps only its id and times. */
+@Serializable
+data class MixV1(val id: String, val name: String = "", val mix: String = "", val createdAt: Long = 0L, val updatedAt: Long = 0L, val deleted: Boolean = false)
+
 /** One search: the day, the pitch in Hz, the sound used ("tone" or "hiss"), whether the octave check was done. */
 @Serializable
 data class MatchV1(val id: String, val day: String, val hz: Int, val sound: String, val octaveChecked: Boolean = false)
@@ -113,10 +121,12 @@ object ExportFormat {
         stamps: Map<String, Long> = emptyMap(),
         settings: SettingsV1? = null,
         profiles: List<TinnitusProfile> = emptyList(),
+        mixes: List<SavedMix> = emptyList(),
     ) = ExportFile(
         exportedAt = exportedAt,
         appVersion = appVersion,
         settings = settings,
+        mixes = mixes.takeIf { it.isNotEmpty() }?.sortedBy { it.id }?.map(::toV1),
         profiles = profiles.takeIf { it.isNotEmpty() }?.sortedBy { it.id }?.map(::toV1),
         checkIns = checkIns.sortedBy { it.day }.map { CheckInV1(it.day, it.loudness, it.bother, it.note, stamps[it.day]) },
         sessions = sessions.sortedBy { it.startedAt }.map {
@@ -153,8 +163,17 @@ object ExportFormat {
             require(p.id.isNotBlank()) { "profile without id" }
             p.matches.forEach { java.time.LocalDate.parse(it.day); require(it.hz > 0) { "bad pitch" } }
         }
+        file.mixes.orEmpty().forEach { require(it.id.isNotBlank()) { "mix without id" } }
         file.sessions.forEach { require(it.seconds >= 0) { "negative session" }; java.time.Instant.parse(it.startedAt) }
         return file
+    }
+
+    fun toV1(m: SavedMix) = MixV1(m.id, m.name, if (m.deleted) "" else m.mix.encode(), m.createdAt, m.updatedAt, m.deleted)
+
+    /** A mix from a file, with no levels of its own. Null when nothing in it can be played here. */
+    fun toMix(m: MixV1): SavedMix? {
+        val mix = Mix.decode(m.mix)?.takeIf { it.layers.isNotEmpty() } ?: if (m.deleted) Mix(emptyList()) else return null
+        return SavedMix(m.id, m.name, mix, createdAt = m.createdAt, updatedAt = m.updatedAt, deleted = m.deleted)
     }
 
     fun toV1(p: TinnitusProfile) = ProfileV1(

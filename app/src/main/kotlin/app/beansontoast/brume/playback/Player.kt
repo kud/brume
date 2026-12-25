@@ -15,6 +15,7 @@ import app.beansontoast.brume.core.sound.Tone
 import app.beansontoast.brume.core.sound.Balance
 import app.beansontoast.brume.core.sound.LevelRules
 import app.beansontoast.brume.core.sound.NoiseColour
+import app.beansontoast.brume.core.sound.SleepTimer
 import app.beansontoast.brume.core.sound.SoundEngine
 import app.beansontoast.brume.core.sound.SoundEngine.Command
 import app.beansontoast.brume.core.sound.SoundEngine.Mode
@@ -43,6 +44,8 @@ data class PlayerUi(
     val playing: Boolean = false,
     val timerMinutes: Int? = null,
     val timerRemainingMinutes: Int? = null,
+    /** Stops at this minute of the day instead (« until morning »); [timerMinutes] is then null. */
+    val timerUntil: Int? = null,
     val status: Status? = null,
     val mode: Mode = Mode.SOUNDS,
     val tones: ToneSettings = ToneSettings(),
@@ -64,7 +67,7 @@ data class PlayerUi(
     ) : this(
         listOfNotNull(noise?.let { MixLayer(Sound.Noise(it)) }, ambience?.let { MixLayer(Sound.Recorded(it)) }),
         listOfNotNull(noise?.let { Sound.Noise(it) to noiseLevel }, ambience?.let { Sound.Recorded(it) to ambienceLevel }).toMap(),
-        playing, timerMinutes, timerRemainingMinutes, status, mode, tones, toneLevel, balance, output,
+        playing, timerMinutes, timerRemainingMinutes, null, status, mode, tones, toneLevel, balance, output,
     )
 
     val sounds: List<Sound> get() = mix.map { it.sound }
@@ -263,10 +266,15 @@ class Player(private val context: Context, private val journal: Journal, private
     /** Unchoosing the last layer while playing ends the session, so the app never "plays" silence. */
     private fun pauseIfSilent() { if (_ui.value.playing && !_ui.value.hasSound) pause(EndedBy.USER) }
 
-    fun setTimer(minutes: Int?) {
-        change { it.copy(timerMinutes = minutes, timerRemainingMinutes = if (it.playing) minutes else null) }
-        if (_ui.value.playing) engine.post(Command.Timer(minutes))
+    /** Stops after [minutes], or at [until] (a minute of the day), or never. */
+    fun setTimer(minutes: Int?, until: Int? = null) {
+        change { it.copy(timerMinutes = minutes.takeIf { until == null }, timerUntil = until) }
+        _ui.update { it.copy(timerRemainingMinutes = if (it.playing) length(it) else null) }
+        if (_ui.value.playing) engine.post(Command.Timer(length(_ui.value)))
     }
+
+    /** How long the timer runs if it starts now; null without one. */
+    private fun length(ui: PlayerUi): Int? = ui.timerUntil?.let { SleepTimer.minutesTo(it, java.time.LocalTime.now()) } ?: ui.timerMinutes
 
     fun toggle() = if (_ui.value.playing) pause(EndedBy.USER) else play()
 
@@ -274,10 +282,10 @@ class Player(private val context: Context, private val journal: Journal, private
         val ui = _ui.value
         if (!ui.hasSound) return
         pendingEnd = null
-        engine.post(Command.Timer(ui.timerMinutes))
+        engine.post(Command.Timer(length(ui)))
         engine.post(Command.Start)
         if (!ui.playing) { sessionStartedAt = System.currentTimeMillis(); sessionStartFrames = engine.playedFrames }
-        _ui.update { it.copy(playing = true, held = it.mode == Mode.SOUNDS, status = null, timerRemainingMinutes = it.timerMinutes) }
+        _ui.update { it.copy(playing = true, held = it.mode == Mode.SOUNDS, status = null, timerRemainingMinutes = length(it)) }
         ContextCompat.startForegroundService(context, Intent(context, PlaybackService::class.java))
         startTicker()
     }
@@ -357,7 +365,7 @@ class Player(private val context: Context, private val journal: Journal, private
         val edit = prefs.edit()
         ui.levels.forEach { (s, l) -> edit.putFloat(LEVEL + s.key, l) }
         edit.putString(MIX, Mix(ui.mix).encode())
-        edit.putInt(TIMER, ui.timerMinutes ?: 0)
+        edit.putInt(TIMER, ui.timerMinutes ?: 0).putInt(TIMER_UNTIL, ui.timerUntil ?: -1)
             .putString(MODE, ui.mode.name).putFloat(TONE_LEVEL, ui.toneLevel).putInt(PITCH, ui.tones.pitch)
             .putString(TRIMS, ui.tones.trims.joinToString(","))
             .putFloat(BALANCE, ui.balance)
@@ -380,6 +388,7 @@ class Player(private val context: Context, private val journal: Journal, private
             mix = mix,
             levels = mix.associate { it.sound to LevelRules.clampLevel(prefs.getFloat(LEVEL + it.sound.key, legacy(it.sound))) },
             timerMinutes = prefs.getInt(TIMER, 0).takeIf { it > 0 },
+            timerUntil = prefs.getInt(TIMER_UNTIL, -1).takeIf { it >= 0 },
             mode = Mode.entries.firstOrNull { it.name == prefs.getString(MODE, null) } ?: defaults.mode,
             toneLevel = prefs.getFloat(TONE_LEVEL, defaults.toneLevel),
             balance = Balance.snap(prefs.getFloat(BALANCE, defaults.balance)),
@@ -397,7 +406,7 @@ class Player(private val context: Context, private val journal: Journal, private
         const val NOISE = "noise"; const val AMBIENCE = "ambience"
         const val MIX = "mix"; const val LEVEL = "level|"
         const val NOISE_LEVEL = "noise_level"; const val AMBIENCE_LEVEL = "ambience_level"
-        const val TIMER = "timer"
+        const val TIMER = "timer"; const val TIMER_UNTIL = "timer_until"
         const val MODE = "mode"; const val TONE_LEVEL = "tone_level"; const val PITCH = "tone_pitch"; const val TRIMS = "tone_trims"; const val TONES_AT = "tones_at"
         const val BALANCE = "balance"
         const val TONE_PATTERN = "TONE_PATTERN"

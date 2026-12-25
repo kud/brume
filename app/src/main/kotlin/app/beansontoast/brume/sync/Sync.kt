@@ -174,6 +174,7 @@ class Sync(
         if (changes.isEmpty) return 0 to 0
         val counts = database.withTransaction {
             journal.takeProfiles(changes.profiles)
+            journal.takeMixes(changes.mixes)
             journal.take(changes.checkIns, changes.sessions)
         }
         withContext(Dispatchers.Main) {
@@ -201,7 +202,7 @@ class Sync(
 
     internal companion object {
         /** Every table a sync file carries: a write to any of them asks for a merge. */
-        val SYNCED_TABLES = arrayOf("check_ins", "sessions", "profiles")
+        val SYNCED_TABLES = arrayOf("check_ins", "sessions", "profiles", "mixes")
         const val DEBOUNCE_MS = 1_500L
         const val FOLDER = "folder"; const val FOLDER_NAME = "folder_name"; const val AUTO = "auto"
         const val LAST = "last_synced_at"; const val PROBLEM = "problem"

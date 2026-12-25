@@ -100,16 +100,19 @@ class LoopSource(private val loop: Loop, rate: Int, seed: Long) : Source {
 data class MixLayer(val sound: Sound, val tone: Float = Tone.DEFAULT)
 
 /**
- * The sounds a scene remembers, and its timer. Levels are not here: they stay per output device,
- * on this phone (ADR 0002), and never sync.
+ * The sounds of a mix, and when it stops: after [timer] minutes, or at [until], a minute of the day
+ * (« until morning »), never both. Levels are not here: they stay per output device, on this phone
+ * (ADR 0002), and never sync.
  */
-data class Mix(val layers: List<MixLayer>, val timer: Int? = null) {
+data class Mix(val layers: List<MixLayer>, val timer: Int? = null, val until: Int? = null) {
     val sounds get() = layers.map { it.sound }
 
-    fun encode(): String = "2|${timer ?: NONE}|" + layers.joinToString(",") { "${it.sound.key}@${Tone.snap(it.tone)}" }
+    fun encode(): String = "2|${until?.let { "$AT$it" } ?: timer ?: NONE}|" + layers.joinToString(",") { "${it.sound.key}@${Tone.snap(it.tone)}" }
 
     companion object {
         private const val NONE = "-"
+        /** Before a minute of the day. An older Brume reads it as no timer. */
+        private const val AT = "@"
 
         /** Reads v2 ("2|45|noise:BROWN@0.0,nature:RAIN@0.0") and the two-slot form before it ("BROWN|SURF|45"). */
         fun decode(text: String?): Mix? {
@@ -119,7 +122,8 @@ data class Mix(val layers: List<MixLayer>, val timer: Int? = null) {
                     val (key, tone) = part.split('@', limit = 2).let { it[0] to it.getOrNull(1) }
                     Sound.parse(key)?.let { MixLayer(it, Tone.snap(tone?.toFloatOrNull() ?: Tone.DEFAULT)) }
                 }.distinctBy { it.sound }
-                return Mix(layers, p[1].toIntOrNull())
+                val until = p[1].takeIf { it.startsWith(AT) }?.drop(1)?.toIntOrNull()?.takeIf { it in 0 until SleepTimer.DAY }
+                return Mix(layers, if (until == null) p[1].toIntOrNull()?.takeIf { it > 0 } else null, until)
             }
             if (p.size == 3) {
                 val noise = NoiseColour.entries.firstOrNull { it.name == p[0] }?.let { Sound.Noise(it) }

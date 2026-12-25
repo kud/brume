@@ -53,6 +53,22 @@ data class ProfileEntity(
     val deleted: Boolean,
 )
 
+/**
+ * A saved mix (`SavedMix`): sounds, tones and timer as `Mix.encode` writes them, and the levels it was
+ * kept with, for one output. A removed one keeps only its id and times ([deleted]), so sync never brings it back.
+ */
+@Entity(tableName = "mixes")
+data class MixEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val mix: String,
+    val levels: String,
+    val output: String?,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val deleted: Boolean,
+)
+
 @Dao
 interface JournalDao {
     @Query("SELECT * FROM check_ins ORDER BY day DESC")
@@ -84,20 +100,39 @@ interface JournalDao {
 
     @Upsert
     suspend fun upsertProfile(profile: ProfileEntity)
+
+    @Query("SELECT * FROM mixes WHERE deleted = 0 ORDER BY createdAt, id")
+    fun mixes(): Flow<List<MixEntity>>
+
+    @Query("SELECT * FROM mixes ORDER BY id")
+    suspend fun allMixes(): List<MixEntity>
+
+    @Upsert
+    suspend fun upsertMix(mix: MixEntity)
 }
 
 /**
  * Schemas are exported to app/schemas and committed; every version step gets a migration test
  * (stored data survives upgrades). Excluded from cloud backup by the manifest's backup rules.
  */
-@Database(entities = [CheckInEntity::class, SessionEntity::class, ProfileEntity::class], version = 2, exportSchema = true)
+@Database(entities = [CheckInEntity::class, SessionEntity::class, ProfileEntity::class, MixEntity::class], version = 3, exportSchema = true)
 abstract class BrumeDatabase : RoomDatabase() {
     abstract fun journal(): JournalDao
 
     companion object {
         const val NAME = "brume.db"
         fun open(context: Context): BrumeDatabase =
-            Room.databaseBuilder(context, BrumeDatabase::class.java, NAME).addMigrations(MIGRATION_1_2).build()
+            Room.databaseBuilder(context, BrumeDatabase::class.java, NAME).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
+
+        /** 2026-12-25: saved mixes. Additive: every row already there stays as it was. */
+        val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `mixes` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `mix` TEXT NOT NULL, `levels` TEXT NOT NULL, " +
+                        "`output` TEXT, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `deleted` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+                )
+            }
+        }
 
         /** 2026-11-01: « Mon acouphène » profiles. Additive: every journal row stays as it was. */
         val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {

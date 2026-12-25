@@ -33,14 +33,14 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * On a small phone (360x780), in French, at text sizes 1.0, 1.3 and 2.0: everything that can be
+ * On a small phone (360x780) and, in [ReachOnATallPhone], a larger one, in French, at text sizes 1.0, 1.3 and 2.0: everything that can be
  * touched can be brought whole onto the screen, no word is cut, and « Too loud » is there without
  * scrolling whenever something sounds. `probe` cases show that each check can fail.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w360dp-h780dp-xhdpi")
-class ReachTest(private val scale: Float) {
+open class ReachTest(private val scale: Float) {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val shots = Shots(fr = true, night = true, scale = scale).all.filterNot { it.name.startsWith("kit") }
@@ -116,5 +116,17 @@ class ReachTest(private val scale: Float) {
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
         fun cases() = listOf(1f, 1.3f, 2f).map { arrayOf<Any>(it) }
+    }
+}
+
+/** The same on 412x916, where more fits side by side. */
+@RunWith(ParameterizedRobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w412dp-h916dp-xhdpi")
+class ReachOnATallPhone(scale: Float) : ReachTest(scale) {
+    companion object {
+        @JvmStatic
+        @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
+        fun cases() = ReachTest.cases()
     }
 }

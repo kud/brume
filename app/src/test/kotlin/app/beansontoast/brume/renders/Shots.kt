@@ -25,7 +25,24 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.beansontoast.brume.core.sound.Ambience
+import app.beansontoast.brume.core.sound.Mix
 import app.beansontoast.brume.core.sound.MixLayer
+import app.beansontoast.brume.core.sound.SavedMix
+import app.beansontoast.brume.core.sound.SoundEngine
+import app.beansontoast.brume.core.sound.ToneSettings
+import app.beansontoast.brume.playback.Output
+import app.beansontoast.brume.playback.OutputKind
+import app.beansontoast.brume.ui.ListenActions
+import app.beansontoast.brume.ui.MixActions
+import app.beansontoast.brume.ui.MixesPage
+import app.beansontoast.brume.ui.OutputPage
+import app.beansontoast.brume.ui.Playing
+import app.beansontoast.brume.ui.PlayingNav
+import app.beansontoast.brume.ui.TimerPage
+import app.beansontoast.brume.ui.ToneTrimsPage
+import app.beansontoast.brume.ui.TonesHowPage
+import app.beansontoast.brume.ui.TonesNav
+import app.beansontoast.brume.ui.TonesPage
 import app.beansontoast.brume.core.sound.NoiseColour
 import app.beansontoast.brume.core.sound.Sound
 import app.beansontoast.brume.playback.House
@@ -55,6 +72,7 @@ import app.beansontoast.brume.ui.kit.Type
 import app.beansontoast.brume.ui.kit.capped
 import app.beansontoast.brume.ui.shortLabel
 import androidx.compose.ui.res.stringResource
+import java.time.LocalTime
 import java.util.Locale
 
 /** One state of one screen. [sounding]: something plays, so « Too loud » must be in reach. */
@@ -70,15 +88,42 @@ class Shots(private val fr: Boolean, private val night: Boolean, private val sca
         Shot("sounds", true) { Framed(Tab.SOUNDS, playing = true) { AllSounds(mix, {}, {}) } },
         Shot("sounds-every", true) { Framed(Tab.SOUNDS, playing = true) { AllSounds(every, {}, {}) } },
         Shot("sounds-three", true) { Framed(Tab.SOUNDS, playing = true) { Home(three) } },
+        Shot("play", true) { Framed(Tab.SOUNDS, playing = true) { Playing(mix, ListenActions(), PlayingNav()) } },
+        Shot("play-one", true) { Framed(Tab.SOUNDS, playing = true) { Playing(mix.copy(mix = listOf(MixLayer(rain)), timerMinutes = 75, timerRemainingMinutes = 61), ListenActions(), PlayingNav(), keptAs = w("Rain", "Pluie")) } },
+        Shot("play-four", true) { Framed(Tab.SOUNDS, playing = true) { Playing(four, ListenActions(), PlayingNav()) } },
+        Shot("play-paused", false) { Framed(Tab.SOUNDS) { Playing(mix.copy(playing = false, held = true, status = Status.ROUTE, timerRemainingMinutes = null), ListenActions(), PlayingNav()) } },
+        Shot("play-sound", true) { Framed(Tab.SOUNDS, playing = true) { Playing(mix, ListenActions(), PlayingNav(), open = brown) } },
+        Shot("timer", true) { Framed(Tab.SOUNDS, playing = true) { TimerPage(mix.copy(timerMinutes = 75, timerRemainingMinutes = 75), {}, { _, _ -> }, now = late) } },
+        Shot("timer-morning", false) { Framed(Tab.SOUNDS) { TimerPage(silent.copy(timerMinutes = null, timerUntil = 420), {}, { _, _ -> }, now = late) } },
+        Shot("timer-hour", false) { Framed(Tab.SOUNDS) { TimerPage(silent.copy(timerMinutes = null, timerUntil = 420), {}, { _, _ -> }, now = late, choosing = true) } },
+        Shot("output", true) { Framed(Tab.SOUNDS, playing = true) { OutputPage(mix.copy(balance = -0.2f), ListenActions(), {}) } },
+        Shot("mixes", false) { Framed(Tab.SOUNDS) { MixesPage(houses, kept, null, MixActions(), {}) } },
+        Shot("mixes-playing", true) { Framed(Tab.SOUNDS, playing = true) { MixesPage(houses, kept.drop(1), "m2", MixActions(on = true), {}, removed = kept[0]) } },
+        Shot("mixes-none", false) { Framed(Tab.SOUNDS) { MixesPage(houses, emptyList(), null, MixActions(), {}) } },
+        Shot("mix", true) { Framed(Tab.SOUNDS, playing = true) { MixesPage(houses, kept, null, MixActions(on = true), {}, open = "m1") } },
+        Shot("mix-house", false) { Framed(Tab.SOUNDS) { MixesPage(houses, kept, null, MixActions(), {}, open = "SLEEP") } },
+        Shot("tones", true) { Framed(Tab.SOUNDS, playing = true) { TonesPage(tones, ListenActions(), TonesNav(), {}) } },
+        Shot("tones-silent", false) { Framed(Tab.SOUNDS) { TonesPage(tones.copy(playing = false), ListenActions(), TonesNav(), {}) } },
+        Shot("tones-trims", true) { Framed(Tab.SOUNDS, playing = true) { ToneTrimsPage(tones, ListenActions(), {}) } },
+        Shot("tones-how", false) { Framed(Tab.SOUNDS) { TonesHowPage {} } },
         Shot("kit-tiles", false) { Tiles() },
         Shot("kit-controls", false) { Controls() },
     )
 
     private val rain = Sound.Recorded(Ambience.RAIN); private val brown = Sound.Noise(NoiseColour.BROWN); private val band = Sound.Band(6200, 5)
+    private fun w(en: String, french: String) = if (fr) french else en
+    private val headphones = Output(OutputKind.BLUETOOTH, null)
+    private val late = LocalTime.of(23, 12)
     private val silent = PlayerUi(mix = emptyList(), timerMinutes = 45)
-    private val mix = PlayerUi(mix = listOf(MixLayer(brown), MixLayer(rain)), levels = mapOf(brown to 0.4f, rain to 0.25f), playing = true, timerMinutes = 45, timerRemainingMinutes = 38)
+    private val mix = PlayerUi(mix = listOf(MixLayer(brown), MixLayer(rain)), levels = mapOf(brown to 0.4f, rain to 0.25f), playing = true, timerMinutes = 45, timerRemainingMinutes = 38, output = headphones)
     private val three = mix.copy(mix = listOf(MixLayer(Sound.Recorded(Ambience.FIRE)), MixLayer(Sound.Recorded(Ambience.STORM)), MixLayer(band)), timerMinutes = null, timerRemainingMinutes = null)
     private val every = mix.copy(mix = (Sound.all + band).map { MixLayer(it) })
+    private val four = mix.copy(mix = listOf(brown, rain, Sound.Recorded(Ambience.FIRE), Sound.Recorded(Ambience.STREAM)).map { MixLayer(it) }, timerMinutes = null, timerUntil = 420, timerRemainingMinutes = 468)
+    private val tones = PlayerUi(mode = SoundEngine.Mode.TONES, tones = ToneSettings(pitch = 4000), toneLevel = 0.15f, playing = true, timerMinutes = 45, timerRemainingMinutes = 38)
+    private val houses = House.entries.map { it to it.first }
+    private fun saved(id: String, name: String, timer: Int?, vararg a: Ambience) = SavedMix(id, name, Mix(a.map { MixLayer(Sound.Recorded(it)) }, timer))
+    private val kept = listOf(saved("m1", w("Cabin", "Chalet"), null, Ambience.FIRE, Ambience.STORM, Ambience.CAFE), saved("m2", w("Journey", "Voyage"), 75, Ambience.TRAIN, Ambience.WIND),
+        saved("m3", w("Quiet morning", "Matin calme"), 20, Ambience.STREAM, Ambience.BIRDS))
     private val house = if (night) House.SLEEP else House.SETTLE
 
     /** A page as the app frames it, with the bar and the tabs. */
@@ -104,7 +149,6 @@ class Shots(private val fr: Boolean, private val night: Boolean, private val sca
     }
 
     @Composable private fun Controls() = Sheet {
-        fun w(en: String, french: String) = if (fr) french else en
         Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(w("Sounds", "Sons"), style = capped(Type.title, TITLE_CAP))
             Text(w("Too loud? Pause; it stops.", "Trop fort\u202f? Pause\u202f; il s’arrête\u00a0: 4\u00a0000 Hz."), style = Type.body)

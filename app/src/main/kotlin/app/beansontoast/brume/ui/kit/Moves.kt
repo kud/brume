@@ -8,7 +8,9 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -85,6 +87,9 @@ fun Modifier.focusRing(source: InteractionSource, radius: Dp): Modifier {
     return drawBehind { if (focused) ring(color, 3.dp, 4.dp, radius) }
 }
 
+/** From 0, when a page starts from a part of the last one, to 1, when it has taken its place. Always 1 for a page that simply came in. */
+val LocalArrival = staticCompositionLocalOf<State<Float>> { mutableFloatStateOf(1f) }
+
 /** How far a back gesture has gone, 0 to 1. Let go, [Pages] takes over from here. */
 class BackDrag { var at by mutableFloatStateOf(0f) }
 
@@ -95,17 +100,26 @@ class BackDrag { var at by mutableFloatStateOf(0f) }
  * [back] is a back gesture under way: the page follows the finger, and leaves from where the finger left it.
  */
 @Composable
-fun <K : Any> Pages(target: K, from: (K, K) -> Int, modifier: Modifier = Modifier, back: BackDrag? = null, page: @Composable (K) -> Unit) {
+fun <K : Any> Pages(target: K, from: (K, K) -> Int, modifier: Modifier = Modifier, back: BackDrag? = null, grows: (K, K) -> Boolean = { _, _ -> false }, page: @Composable (K) -> Unit) {
     var shown by remember { mutableStateOf(target) }
     val alpha = remember { Animatable(1f) }
     val slide = remember { Animatable(0f) }
+    val arrival = remember { Animatable(1f) }
     val reduced = LocalReducedMotion.current
     val holder = rememberSaveableStateHolder()
     LaunchedEffect(target) {
+        if (shown != target && !reduced && grows(shown, target)) {
+            // Nothing leaves: what was touched is already the new page, and it grows from there.
+            slide.snapTo(0f); alpha.snapTo(1f); arrival.snapTo(0f)
+            shown = target
+            arrival.ease(1f, Pace.GROW, false)
+            return@LaunchedEffect
+        }
         if (shown != target) {
             alpha.ease(0f, Pace.PAGE_OUT, reduced)
             slide.snapTo(if (reduced) 0f else from(shown, target).toFloat())
             shown = target
+            arrival.snapTo(1f)
             back?.at = 0f
         }
         coroutineScope {
@@ -117,5 +131,5 @@ fun <K : Any> Pages(target: K, from: (K, K) -> Int, modifier: Modifier = Modifie
         val b = back?.at ?: 0f
         this.alpha = alpha.value * (1f - 0.5f * b)
         translationX = (slide.value + b) * Pace.PAGE_SLIDE.dp.toPx()
-    }) { holder.SaveableStateProvider(shown.toString()) { page(shown) } }
+    }) { CompositionLocalProvider(LocalArrival provides arrival.asState()) { holder.SaveableStateProvider(shown.toString()) { page(shown) } } }
 }
