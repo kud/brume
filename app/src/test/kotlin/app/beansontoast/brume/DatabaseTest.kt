@@ -90,5 +90,20 @@ class DatabaseTest {
         db.close()
     }
 
+    @Test fun `the week's listening starts on the Monday of the day asked`() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), BrumeDatabase::class.java)
+            .allowMainThreadQueries().build()
+        val journal = Journal(db.journal())
+        fun at(day: String) = java.time.LocalDate.parse(day).atTime(22, 0).toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
+        journal.log(ListeningSession(at("2026-01-18"), 600, "PINK", 0.3f, null, null, EndedBy.USER)) // Sunday
+        journal.log(ListeningSession(at("2026-01-19"), 60, "PINK", 0.3f, null, null, EndedBy.USER)) // Monday
+        suspend fun week(day: String) = journal.weekSeconds(java.time.LocalDate.parse(day), java.time.ZoneOffset.UTC).first()
+        assertEquals(660, week("2026-01-18"))
+        assertEquals(60, week("2026-01-19"))
+        assertEquals(60, week("2026-01-25"))
+        assertEquals(0, week("2026-01-26"))
+        db.close()
+    }
+
     private companion object { const val NAME = "migration-test.db" }
 }
