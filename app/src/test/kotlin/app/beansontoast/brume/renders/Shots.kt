@@ -151,6 +151,7 @@ class Shots(private val fr: Boolean, private val night: Boolean, private val sca
         Shot("home-playing", true) { Framed(Tab.SOUNDS, playing = true, tiles = true) { Home(mix) } },
         Shot("home-paused", false) { Framed(Tab.SOUNDS, tiles = true) { Home(mix.copy(playing = false, held = true, status = Status.TOO_LOUD, timerRemainingMinutes = null)) } },
         Shot("home-timer-over", false) { Framed(Tab.SOUNDS, tiles = true) { Home(silent.copy(status = Status.TIMER)) } },
+        Shot("home-update", false) { Shell(Tab.SOUNDS, {}, false, {}, {}, keepsBar = true, marked = Tab.SETTINGS) { Home(silent) } },
         Shot("sounds-silent", false) { Framed(Tab.SOUNDS, tiles = true) { AllSounds(silent, {}, {}) } },
         Shot("sounds", true) { Framed(Tab.SOUNDS, playing = true, tiles = true) { AllSounds(mix, {}, {}) } },
         Shot("sounds-every", true) { Framed(Tab.SOUNDS, playing = true) { AllSounds(every, {}, {}) } },
