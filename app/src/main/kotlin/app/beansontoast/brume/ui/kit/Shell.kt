@@ -56,6 +56,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -189,7 +190,7 @@ fun Shell(
 }
 
 /** Takes its room and nothing more: not drawn, not touched, not read out. */
-fun Modifier.unseen() = layout { m, c -> val p = m.measure(c); layout(p.width, p.height) {} }
+fun Modifier.unseen() = clearAndSetSemantics { }.layout { m, c -> val p = m.measure(c); layout(p.width, p.height) {} }
 
 /** The height a [ScreenBody]'s content can take before it scrolls. */
 val LocalRoom = compositionLocalOf { 0.dp }
