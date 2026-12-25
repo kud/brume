@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
 import androidx.core.content.ContextCompat
+import app.beansontoast.brume.core.export.ExportFormat
 import app.beansontoast.brume.core.journal.EndedBy
 import app.beansontoast.brume.core.journal.ListeningSession
 import app.beansontoast.brume.core.sound.Ambience
@@ -104,6 +105,11 @@ class Player(private val context: Context, private val journal: Journal, private
         ui.mix.forEach { post(it, ui.level(it.sound)) }
         engine.post(Command.Tones(ui.tones)); engine.post(Command.ToneLevel(ui.toneLevel)); engine.post(Command.Play(ui.mode))
         engine.post(Command.Balance(ui.balance))
+        // A note still here means Brume was closed while it played: that night goes in the journal now.
+        prefs.getString(OPEN_SESSION, null)?.let { note ->
+            prefs.edit().remove(OPEN_SESSION).apply()
+            ExportFormat.decodeSession(note)?.let { scope.launch { journal.log(it) } }
+        }
     }
 
     fun setBalance(balance: Float) {
@@ -287,14 +293,8 @@ class Player(private val context: Context, private val journal: Journal, private
         engine.post(Command.ToneLevel(_ui.value.toneLevel))
     }
 
-    /** Called on the main thread by the service once the engine has gone silent. */
-    fun onEngineStopped() {
-        if (engine.state != SoundEngine.State.STOPPED || !_ui.value.playing) return
-        val ended = when (engine.stopReason) {
-            SoundEngine.StopReason.TIMER -> EndedBy.TIMER
-            SoundEngine.StopReason.TOO_LOUD -> EndedBy.TOO_LOUD
-            else -> pendingEnd ?: EndedBy.USER
-        }
+    /** What has been listened to since the start, as the log keeps it. */
+    private fun sessionSoFar(ended: EndedBy): ListeningSession {
         val ui = _ui.value
         val seconds = (engine.playedFrames - sessionStartFrames) / engine.rate
         // The log has no tone column yet: a tone session goes in the sound slot as TONE_PATTERN, with
@@ -304,7 +304,7 @@ class Player(private val context: Context, private val journal: Journal, private
         val noises = ui.sounds.filterIsInstance<Sound.Noise>()
         val bands = ui.sounds.filterIsInstance<Sound.Band>()
         val recorded = ui.sounds.filterIsInstance<Sound.Recorded>()
-        val session = ListeningSession(
+        return ListeningSession(
             startedAt = sessionStartedAt, seconds = seconds,
             // The log keeps its two columns: every noise in the first, every recording in the second,
             // joined by "+", each with the loudest level of its group.
@@ -314,13 +314,25 @@ class Player(private val context: Context, private val journal: Journal, private
             ambienceLevel = if (tones) null else recorded.maxOfOrNull { ui.level(it) },
             endedBy = ended,
         )
+    }
+
+    /** Called on the main thread by the service once the engine has gone silent. */
+    fun onEngineStopped() {
+        if (engine.state != SoundEngine.State.STOPPED || !_ui.value.playing) return
+        val ended = when (engine.stopReason) {
+            SoundEngine.StopReason.TIMER -> EndedBy.TIMER
+            SoundEngine.StopReason.TOO_LOUD -> EndedBy.TOO_LOUD
+            else -> pendingEnd ?: EndedBy.USER
+        }
+        val session = sessionSoFar(ended)
+        prefs.edit().remove(OPEN_SESSION).apply()
         scope.launch { journal.log(session) }
         val status = when (ended) {
             EndedBy.TOO_LOUD -> Status.TOO_LOUD
             EndedBy.ROUTE_CHANGE -> Status.ROUTE
             EndedBy.FOCUS_LOSS -> Status.FOCUS
             EndedBy.TIMER -> Status.TIMER
-            EndedBy.USER -> null
+            EndedBy.USER, EndedBy.INTERRUPTED -> null
         }
         _ui.update { it.copy(playing = false, timerRemainingMinutes = null, status = status) }
         ticker?.cancel()
@@ -330,8 +342,11 @@ class Player(private val context: Context, private val journal: Journal, private
     private fun startTicker() {
         ticker?.cancel()
         ticker = scope.launch {
+            var seconds = 0
             while (isActive) {
                 delay(1_000)
+                // Kept up to date each minute, so a night the system cuts short is still logged.
+                if (seconds++ % 60 == 0) prefs.edit().putString(OPEN_SESSION, ExportFormat.encodeSession(sessionSoFar(EndedBy.INTERRUPTED))).apply()
                 val frames = engine.timerRemainingFrames
                 _ui.update { it.copy(timerRemainingMinutes = frames?.let { f -> ceil(f / engine.rate / 60.0).toInt() }) }
             }
@@ -388,5 +403,6 @@ class Player(private val context: Context, private val journal: Journal, private
         const val MODE = "mode"; const val TONE_LEVEL = "tone_level"; const val PITCH = "tone_pitch"; const val TRIMS = "tone_trims"; const val TONES_AT = "tones_at"
         const val BALANCE = "balance"
         const val TONE_PATTERN = "TONE_PATTERN"
+        const val OPEN_SESSION = "open_session"
     }
 }

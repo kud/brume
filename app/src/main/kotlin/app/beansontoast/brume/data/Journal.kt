@@ -8,7 +8,6 @@ import app.beansontoast.brume.core.export.SettingsV1
 import app.beansontoast.brume.core.export.ProfileV1
 import app.beansontoast.brume.core.finder.TinnitusProfile
 import app.beansontoast.brume.core.journal.CheckIn
-import app.beansontoast.brume.core.journal.EndedBy
 import app.beansontoast.brume.core.journal.ListeningSession
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -53,12 +52,14 @@ class Journal(private val dao: JournalDao) {
 
     /** The whole journal as the export file, each day with its save time; [settings] only for sync. */
     suspend fun snapshot(appVersion: String, settings: SettingsV1? = null): ExportFile {
-        val sessions = dao.allSessions().map {
-            ListeningSession(it.startedAt, it.seconds, it.noise, it.noiseLevel, it.ambience, it.ambienceLevel, EndedBy.valueOf(it.endedBy))
+        // The way a session ended goes out as it is stored: one written by a newer Brume, which this
+        // one has no name for, must neither stop the export nor be told as something else.
+        val sessions = dao.allSessions().sortedBy { it.startedAt }.map {
+            SessionV1(Instant.ofEpochMilli(it.startedAt).toString(), it.seconds, it.noise, it.noiseLevel, it.ambience, it.ambienceLevel, it.endedBy.lowercase())
         }
         val rows = dao.allCheckIns()
-        return ExportFormat.build(Instant.now().toString(), appVersion, rows.map { it.toCore() }, sessions,
-            rows.associate { it.day to it.updatedAt }, settings, dao.allProfiles().map { it.toCore() })
+        return ExportFormat.build(Instant.now().toString(), appVersion, rows.map { it.toCore() }, emptyList(),
+            rows.associate { it.day to it.updatedAt }, settings, dao.allProfiles().map { it.toCore() }).copy(sessions = sessions)
     }
 
     /** Stores rows merged from a file, keeping each check-in's own save time. Returns (days, sessions). */

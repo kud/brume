@@ -31,8 +31,11 @@ data class CheckIn(
     }
 }
 
-/** How a listening session ended. Stored as its name; never renamed, only added to. */
-enum class EndedBy { USER, TIMER, TOO_LOUD, ROUTE_CHANGE, FOCUS_LOSS }
+/**
+ * How a listening session ended. Stored as its name; never renamed, only added to. [INTERRUPTED]:
+ * Brume was closed by the system while it played, so the length is known to the minute.
+ */
+enum class EndedBy { USER, TIMER, TOO_LOUD, ROUTE_CHANGE, FOCUS_LOSS, INTERRUPTED }
 
 /** One stretch of listening, logged without asking: what played, how long, at what level. */
 data class ListeningSession(
