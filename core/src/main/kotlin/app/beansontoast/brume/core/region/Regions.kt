@@ -3,8 +3,8 @@ package app.beansontoast.brume.core.region
 import java.time.LocalDate
 
 /**
- * Where someone lives, kept apart from the language they read (Erwann, 2026-10-31: « je suis
- * français et j'habite à Londres »). It picks the numbers and care routes Brume shows; the language
+ * Where someone lives, kept apart from the language they read: a person may live in one
+ * country and read in another's language. It picks the numbers and care routes Brume shows; the language
  * only picks the words around them. [iso] is ISO 3166-1 alpha-2, as the SIM and the locale give it.
  * [OTHER] is every country without a table entry: it gets the generic fallback.
  */
