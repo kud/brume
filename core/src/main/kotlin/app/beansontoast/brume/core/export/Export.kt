@@ -119,16 +119,23 @@ object ExportFormat {
         settings = settings,
         profiles = profiles.takeIf { it.isNotEmpty() }?.sortedBy { it.id }?.map(::toV1),
         checkIns = checkIns.sortedBy { it.day }.map { CheckInV1(it.day, it.loudness, it.bother, it.note, stamps[it.day]) },
-        sessions = sessions.sortedBy { it.startedAt }.map {
-            SessionV1(
-                startedAt = java.time.Instant.ofEpochMilli(it.startedAt).toString(),
-                seconds = it.seconds,
-                noise = it.noise, noiseLevel = it.noiseLevel,
-                ambience = it.ambience, ambienceLevel = it.ambienceLevel,
-                endedBy = it.endedBy.name.lowercase(),
-            )
-        },
+        sessions = sessions.sortedBy { it.startedAt }.map(::toV1),
     )
+
+    fun toV1(s: ListeningSession) = SessionV1(
+        startedAt = java.time.Instant.ofEpochMilli(s.startedAt).toString(),
+        seconds = s.seconds,
+        noise = s.noise, noiseLevel = s.noiseLevel,
+        ambience = s.ambience, ambienceLevel = s.ambienceLevel,
+        endedBy = s.endedBy.name.lowercase(),
+    )
+
+    /** One session as text, in the export's own shape: the note the player keeps while a sound plays. */
+    fun encodeSession(session: ListeningSession): String = compact.encodeToString(SessionV1.serializer(), toV1(session))
+
+    /** Null when it can't be read: a damaged note is dropped, never guessed at. */
+    fun decodeSession(text: String): ListeningSession? =
+        runCatching { toSessions(listOf(compact.decodeFromString(SessionV1.serializer(), text))).single() }.getOrNull()
 
     fun encode(file: ExportFile): String = json.encodeToString(ExportFile.serializer(), file)
 
