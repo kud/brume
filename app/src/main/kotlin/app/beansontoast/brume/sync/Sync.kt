@@ -77,6 +77,8 @@ class Sync(
     private val folder: Uri? get() = prefs.getString(FOLDER, null)?.let(Uri::parse)
     private val active get() = folder != null && prefs.getBoolean(AUTO, false)
 
+    @Volatile private var merging = false
+
     @OptIn(FlowPreview::class)
     fun start() {
         database.invalidationTracker.addObserver(object : InvalidationTracker.Observer(SYNCED_TABLES) {
@@ -91,7 +93,7 @@ class Sync(
     }
 
     /** Asks for a merge soon. Does nothing unless a folder is chosen and sync is on. */
-    fun request() { if (active) requests.tryEmit(Unit) }
+    fun request() { if (active && !merging) requests.tryEmit(Unit) }
 
     /** The app left the screen: merge now rather than wait for the debounce. */
     fun flush() { if (active) scope.launch { runSync() } }
@@ -102,13 +104,15 @@ class Sync(
      */
     suspend fun chooseFolder(tree: Uri): Boolean {
         val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-        val ok = runCatching {
+        val name = runCatching {
             app.contentResolver.takePersistableUriPermission(tree, flags)
-            withContext(Dispatchers.IO) { SyncFolder.resolve(app, tree) }
-        }.isSuccess
-        if (!ok) return false
+            withContext(Dispatchers.IO) {
+                SyncFolder.resolve(app, tree)
+                SyncFolder.folderName(app, tree)
+            }
+        }.getOrElse { return false }
         folder?.takeIf { it != tree }?.let { old -> runCatching { app.contentResolver.releasePersistableUriPermission(old, flags) } }
-        prefs.edit().putString(FOLDER, tree.toString()).putString(FOLDER_NAME, SyncFolder.folderName(app, tree))
+        prefs.edit().putString(FOLDER, tree.toString()).putString(FOLDER_NAME, name)
             .putBoolean(AUTO, true).remove(PROBLEM).apply()
         _state.value = readState()
         return runSync()
@@ -127,7 +131,9 @@ class Sync(
     suspend fun import(uri: Uri): ImportResult = mutex.withLock {
         val result = try {
             val incoming = ExportFormat.read(withContext(Dispatchers.IO) { SyncFolder.read(app, uri) })
-            val counts = mergeIn(local(), incoming)
+            val local = local()
+            val merged = SyncMerge.merge(local, incoming, Instant.now().toString(), BuildConfig.VERSION_NAME)
+            val counts = applyMerged(local, merged)
             ImportResult.Done(counts.first, counts.second)
         } catch (error: Exception) {
             ImportResult.Failed(classify(error))
@@ -145,7 +151,7 @@ class Sync(
                 val remote = text.takeIf { it.isNotBlank() }?.let(ExportFormat::read)
                 val local = local()
                 val merged = if (remote == null) local else SyncMerge.merge(local, remote, Instant.now().toString(), BuildConfig.VERSION_NAME)
-                mergeIn(local, merged)
+                if (remote != null) applyMerged(local, merged)
                 if (remote == null || !SyncMerge.sameContent(remote, merged)) SyncFolder.write(app, file, ExportFormat.encode(merged))
             }
             prefs.edit().putLong(LAST, System.currentTimeMillis()).remove(PROBLEM).apply()
@@ -168,20 +174,24 @@ class Sync(
     }
 
     /** Takes what [merged] has that this phone hasn't. Returns (days, sessions) taken. */
-    private suspend fun mergeIn(local: ExportFile, other: ExportFile): Pair<Int, Int> {
-        val merged = SyncMerge.merge(local, other, Instant.now().toString(), BuildConfig.VERSION_NAME)
+    private suspend fun applyMerged(local: ExportFile, merged: ExportFile): Pair<Int, Int> {
         val changes = SyncMerge.changesFor(local, merged)
         if (changes.isEmpty) return 0 to 0
-        val counts = database.withTransaction {
-            journal.takeProfiles(changes.profiles)
-            journal.take(changes.checkIns, changes.sessions)
+        merging = true
+        return try {
+            val counts = database.withTransaction {
+                journal.takeProfiles(changes.profiles)
+                journal.take(changes.checkIns, changes.sessions)
+            }
+            withContext(Dispatchers.Main) {
+                changes.nightHours?.let { (on, at) -> settings.applyNightHours(on, at) }
+                changes.tones?.let { (pitch, trims, at) -> player.applySyncedTones(pitch, trims, at) }
+                changes.modules?.let { (map, at) -> settings.applyModules(Modules.fromWire(map), at) }
+            }
+            counts
+        } finally {
+            merging = false
         }
-        withContext(Dispatchers.Main) {
-            changes.nightHours?.let { (on, at) -> settings.applyNightHours(on, at) }
-            changes.tones?.let { (pitch, trims, at) -> player.applySyncedTones(pitch, trims, at) }
-            changes.modules?.let { (map, at) -> settings.applyModules(Modules.fromWire(map), at) }
-        }
-        return counts
     }
 
     private fun classify(error: Exception) = when (error) {

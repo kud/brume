@@ -119,7 +119,11 @@ class Player(private val context: Context, private val journal: Journal, private
     fun onOutput(output: Output) {
         val was = _ui.value.output
         if (was?.key == output.key) return
-        if (was == null) { _ui.update { it.copy(output = output) }; save(output); return }
+        if (was == null) {
+            if (outputs.contains("${output.key}|balance")) useOutput(output)
+            else { _ui.update { it.copy(output = output) }; save(output) }
+            return
+        }
         if (_ui.value.playing) { pendingOutput = output; return }
         useOutput(output)
     }
@@ -203,9 +207,12 @@ class Player(private val context: Context, private val journal: Journal, private
             is Sound.Noise -> engine.post(Command.Add(sound, level, layer.tone))
             is Sound.Band -> engine.post(Command.Add(sound, level))
             is Sound.Recorded -> scope.launch(Dispatchers.Default) {
-                val loop = loops[sound.ambience] ?: runCatching { Loops.decode(context, sound.ambience) }.getOrNull()?.also { loops[sound.ambience] = it }
-                // Still wanted once decoded, at the level it has now: a slider moved meanwhile wins.
-                if (loop != null && _ui.value.sounds.contains(sound)) engine.post(Command.Add(sound, _ui.value.level(sound), loop = loop))
+                val loop = loops[sound.ambience] ?: runCatching { Loops.decode(context, sound.ambience) }.getOrNull()
+                // Still wanted once decoded, at the level it has now: a slider moved meanwhile wins; never cache if removed.
+                if (loop != null && _ui.value.sounds.contains(sound)) {
+                    loops[sound.ambience] = loop
+                    engine.post(Command.Add(sound, _ui.value.level(sound), loop = loop))
+                }
             }
         }
     }
@@ -219,10 +226,14 @@ class Player(private val context: Context, private val journal: Journal, private
     }
 
     fun remove(sound: Sound) {
+        removeLayer(sound)
+        pauseIfSilent()
+    }
+
+    private fun removeLayer(sound: Sound) {
         change { it.copy(mix = it.mix.filterNot { l -> l.sound == sound }, levels = it.levels - sound) }
         engine.post(Command.Remove(sound))
         (sound as? Sound.Recorded)?.let { loops.remove(it.ambience) }
-        pauseIfSilent()
     }
 
     fun setLevel(sound: Sound, level: Float) {
@@ -238,14 +249,15 @@ class Player(private val context: Context, private val journal: Journal, private
         engine.post(Command.ToneOf(sound, t))
     }
 
-    /** A scene's mix comes back: what is not in it fades out, what is new fades in, the rest plays on. */
+    /** A scene's mix comes back: what is new fades in, what is not in it fades out, the rest plays on. */
     fun setMix(layers: List<MixLayer>) {
-        val now = _ui.value.sounds
-        now.filterNot { s -> layers.any { it.sound == s } }.forEach(::remove)
         layers.forEach { layer ->
             if (layer.sound !in _ui.value.sounds) add(layer.sound)
             if (layer.tone != _ui.value.tone(layer.sound)) setTone(layer.sound, layer.tone)
         }
+        val wanted = layers.map { it.sound }.toSet()
+        _ui.value.sounds.filterNot { it in wanted }.forEach(::removeLayer)
+        pauseIfSilent()
     }
 
     /** Unchoosing the last layer while playing ends the session, so the app never "plays" silence. */
@@ -368,7 +380,7 @@ class Player(private val context: Context, private val journal: Journal, private
             levels = mix.associate { it.sound to LevelRules.clampLevel(prefs.getFloat(LEVEL + it.sound.key, legacy(it.sound))) },
             timerMinutes = prefs.getInt(TIMER, 0).takeIf { it > 0 },
             mode = Mode.entries.firstOrNull { it.name == prefs.getString(MODE, null) } ?: defaults.mode,
-            toneLevel = prefs.getFloat(TONE_LEVEL, defaults.toneLevel),
+            toneLevel = LevelRules.clampLevel(prefs.getFloat(TONE_LEVEL, defaults.toneLevel)),
             balance = Balance.snap(prefs.getFloat(BALANCE, defaults.balance)),
             // The match tone is never restored: a start always plays the pattern the screen shows.
             tones = ToneSettings(

@@ -61,7 +61,10 @@ object Loops {
                         rate = codec.outputFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE)
                         channels = codec.outputFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
                     } else if (o >= 0) {
-                        val shorts = codec.getOutputBuffer(o)!!.order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
+                        val raw = codec.getOutputBuffer(o)!!
+                        raw.position(info.offset)
+                        raw.limit(info.offset + info.size)
+                        val shorts = raw.slice().order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
                         val frames = (info.size / 2) / channels
                         if (size + frames > out.size) out = out.copyOf(maxOf(out.size * 2, size + frames))
                         for (f in 0 until frames) {

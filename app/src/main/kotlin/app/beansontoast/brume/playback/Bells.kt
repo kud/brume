@@ -5,6 +5,7 @@ import android.media.AudioFormat
 import android.media.AudioTrack
 import app.beansontoast.brume.core.sound.Bell
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Rings the meditation bell, synthesised in `:core` (no audio file), on a short track of its own,
@@ -13,11 +14,21 @@ import java.util.concurrent.CopyOnWriteArrayList
  */
 class Bells(private val rate: Int = 48_000) {
     private val ringing = CopyOnWriteArrayList<AudioTrack>()
+    private val threads = CopyOnWriteArrayList<Thread>()
+    private val generation = AtomicInteger(0)
+    @Volatile private var unitWave: FloatArray? = null
+
+    private fun rendered(gain: Float): FloatArray {
+        val base = unitWave ?: Bell.render(rate, 1f).also { unitWave = it }
+        return FloatArray(base.size) { i -> base[i] * gain }
+    }
 
     fun ring(gain: Float) {
         if (gain <= 0f) return
-        Thread {
-            val samples = Bell.render(rate, gain)
+        val gen = generation.get()
+        val worker = Thread {
+            val samples = rendered(gain)
+            if (generation.get() != gen) return@Thread
             val track = runCatching {
                 AudioTrack.Builder()
                     .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
@@ -27,19 +38,35 @@ class Bells(private val rate: Int = 48_000) {
                     .setBufferSizeInBytes(samples.size * 4)
                     .setTransferMode(AudioTrack.MODE_STATIC)
                     .build()
-            }.getOrNull() ?: return@Thread
-            ringing += track
-            runCatching {
-                track.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING)
-                track.play()
-                Thread.sleep((Bell.SECONDS * 1000).toLong() + 200)
+            }.getOrNull()?.takeIf { it.state == AudioTrack.STATE_INITIALIZED } ?: return@Thread
+            if (generation.get() != gen) {
+                runCatching { track.release() }
+                return@Thread
             }
-            ringing -= track
-            runCatching { track.stop() }
-            track.release()
-        }.apply { isDaemon = true; name = "brume-bell" }.start()
+            ringing += track
+            try {
+                runCatching {
+                    track.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING)
+                    if (generation.get() == gen) {
+                        track.play()
+                        Thread.sleep((Bell.SECONDS * 1000).toLong() + 200)
+                    }
+                }
+            } finally {
+                ringing -= track
+                threads -= Thread.currentThread()
+                runCatching { track.stop() }
+                runCatching { track.release() }
+            }
+        }.apply { isDaemon = true; name = "brume-bell" }
+        threads += worker
+        worker.start()
     }
 
-    /** Silences any bell still ringing: the session ended. */
-    fun stop() { ringing.forEach { runCatching { it.pause(); it.flush() } } }
+    /** Silences any bell still ringing or preparing to ring: the session ended. */
+    fun stop() {
+        generation.incrementAndGet()
+        ringing.forEach { runCatching { it.pause(); it.flush() } }
+        threads.forEach { it.interrupt() }
+    }
 }

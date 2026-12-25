@@ -121,8 +121,11 @@ class SoundEngine(val rate: Int, private val seed: Long = 1L) {
             }
             Command.Start -> {
                 if (state != State.PLAYING) {
+                    val keep = if (state == State.FADING_OUT) master.coerceIn(0f, 1f) else 0f
                     state = State.PLAYING; stopReason = null; pendingReason = null
-                    fadeInAt = 0; master = 0f
+                    master = keep
+                    fadeInAt = if (keep <= SILENT) 0L
+                    else ((kotlin.math.acos((1.0 - 2.0 * keep).coerceIn(-1.0, 1.0)) / PI) * fadeInFrames).toLong().coerceIn(0L, fadeInFrames)
                 }
             }
             Command.Pause -> fadeOut(LevelRules.PAUSE_FADE_SECONDS, StopReason.PAUSED)

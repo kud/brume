@@ -57,8 +57,12 @@ fun currentOutput(audio: AudioManager): Output {
 fun watchOutputs(context: Context, onChange: (Output) -> Unit) {
     val audio = context.getSystemService(AudioManager::class.java) ?: return
     val main = Handler(Looper.getMainLooper())
-    // The router settles a moment after the device list changes; read it then.
-    val refresh = { main.postDelayed({ onChange(currentOutput(audio)) }, 300) }
+    // The router settles a moment after the device list changes; read it then, debounced.
+    val pending = Runnable { onChange(currentOutput(audio)) }
+    val refresh = {
+        main.removeCallbacks(pending)
+        main.postDelayed(pending, 300)
+    }
     audio.registerAudioDeviceCallback(object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) { refresh() }
         override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>) { refresh() }

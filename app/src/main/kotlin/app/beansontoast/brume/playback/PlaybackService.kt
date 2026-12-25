@@ -46,6 +46,8 @@ class PlaybackService : Service() {
     private lateinit var session: MediaSession
     private var focus: AudioFocusRequest? = null
     @Volatile private var running = false
+    @Volatile private var destroyed = false
+    private val pumpGen = java.util.concurrent.atomic.AtomicInteger(0)
 
     private val attributes: AudioAttributes = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_MEDIA)
@@ -105,10 +107,11 @@ class PlaybackService : Service() {
             // and Brume would say "playing" over silence.
             if (!requestFocus()) player.pause(EndedBy.FOCUS_LOSS)
             startPump()
-        } else if (intent?.action == ACTION_PLAY) {
-            // Play on the paused notification after the last sound left the mix: nothing starts, but
-            // Android ends an app whose foreground start never shows its notification.
+        } else if (intent?.action != ACTION_PAUSE) {
+            // Play on the paused notification after the last sound left the mix, or rapid cancel
+            // before onStartCommand ran: satisfy startForegroundService() contract cleanly.
             startForeground(NOTIFICATION_ID, notification(playing = false), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+            publish(playing = false)
             stopForeground(STOP_FOREGROUND_DETACH)
         }
         return START_NOT_STICKY
@@ -127,46 +130,52 @@ class PlaybackService : Service() {
     }
 
     private fun startPump() {
-        if (running) return
+        if (running || destroyed) return
         running = true
-        thread(name = "brume-audio") { pump() }
+        val gen = pumpGen.incrementAndGet()
+        thread(name = "brume-audio") { pump(gen) }
     }
 
-    private fun pump() {
+    private fun pump(gen: Int) {
         Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO)
         val engine = player.engine
         val frames = engine.rate / 50 // 20 ms blocks
         val buffer = FloatArray(frames * 2)
-        val format = AudioFormat.Builder()
-            .setEncoding(AudioFormat.ENCODING_PCM_FLOAT)
-            .setSampleRate(engine.rate)
-            .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
-            .build()
-        val min = AudioTrack.getMinBufferSize(engine.rate, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_FLOAT)
-        // About 200 ms of buffer: rides out a GC pause, still stops promptly.
-        val track = AudioTrack.Builder()
-            .setAudioAttributes(attributes)
-            .setAudioFormat(format)
-            .setTransferMode(AudioTrack.MODE_STREAM)
-            .setBufferSizeInBytes(maxOf(min, engine.rate * 2 * 4 / 5))
-            .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_POWER_SAVING)
-            .build()
+        var track: AudioTrack? = null
         try {
+            val format = AudioFormat.Builder()
+                .setEncoding(AudioFormat.ENCODING_PCM_FLOAT)
+                .setSampleRate(engine.rate)
+                .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
+                .build()
+            val min = AudioTrack.getMinBufferSize(engine.rate, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_FLOAT)
+            val bytes = maxOf(if (min > 0) min else 0, engine.rate * 2 * 4 / 5)
+            // About 200 ms of buffer: rides out a GC pause, still stops promptly.
+            track = AudioTrack.Builder()
+                .setAudioAttributes(attributes)
+                .setAudioFormat(format)
+                .setTransferMode(AudioTrack.MODE_STREAM)
+                .setBufferSizeInBytes(bytes)
+                .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_POWER_SAVING)
+                .build().takeIf { it.state == AudioTrack.STATE_INITIALIZED } ?: return
             track.play()
             while (running) {
                 engine.render(buffer, frames)
                 track.write(buffer, 0, buffer.size, AudioTrack.WRITE_BLOCKING)
                 if (engine.state == SoundEngine.State.STOPPED) break
             }
+        } catch (_: Throwable) {
+            // Audio device unavailable or failed to initialize; unwind cleanly below.
         } finally {
-            track.stop()
-            track.release()
+            runCatching { track?.stop() }
+            runCatching { track?.release() }
             running = false
-            main.post { onPumpEnded() }
+            main.post { onPumpEnded(gen) }
         }
     }
 
-    private fun onPumpEnded() {
+    private fun onPumpEnded(gen: Int) {
+        if (destroyed || gen != pumpGen.get()) return
         // A Play pressed while the last block drained: keep going rather than drop it.
         if (player.engine.state != SoundEngine.State.STOPPED) { startPump(); return }
         player.onEngineStopped()
@@ -177,6 +186,7 @@ class PlaybackService : Service() {
     }
 
     private fun publish(playing: Boolean) {
+        if (destroyed) return
         session.setPlaybackState(
             PlaybackState.Builder()
                 .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_STOP)
@@ -216,11 +226,13 @@ class PlaybackService : Service() {
     }
 
     override fun onDestroy() {
+        destroyed = true
         running = false
-        unregisterReceiver(noisy)
-        audio.unregisterAudioDeviceCallback(devices)
-        focus?.let { audio.abandonAudioFocusRequest(it) }
-        session.release()
+        pumpGen.incrementAndGet()
+        runCatching { unregisterReceiver(noisy) }
+        runCatching { audio.unregisterAudioDeviceCallback(devices) }
+        focus?.let { runCatching { audio.abandonAudioFocusRequest(it) } }
+        runCatching { session.release() }
         super.onDestroy()
     }
 

@@ -108,4 +108,17 @@ class SoundEngineTest {
         assertTrue(SoundEngine.limit(100f) < 0.951f)
         assertTrue(SoundEngine.limit(0.51f) - 0.51f < 1e-3f)
     }
+
+    @Test fun `start during fade out resumes from current gain without clicking to zero`() {
+        val e = engine(); e.post(Command.Start)
+        e.run(4.0)
+        e.post(Command.Pause)
+        e.run(0.05) // mid-way through the 250 ms exponential pause fade-out
+        val midGain = e.effectiveGain()
+        assertTrue("expected partial fade-out gain, got $midGain", midGain in 0.10f..0.90f)
+        e.post(Command.Start)
+        e.render(buffer, block)
+        val afterGain = e.effectiveGain()
+        assertTrue("gain dropped from $midGain to $afterGain on Start during fade-out", afterGain >= midGain - 0.02f)
+    }
 }

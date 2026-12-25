@@ -54,7 +54,8 @@ class Journal(private val dao: JournalDao) {
     /** The whole journal as the export file, each day with its save time; [settings] only for sync. */
     suspend fun snapshot(appVersion: String, settings: SettingsV1? = null): ExportFile {
         val sessions = dao.allSessions().map {
-            ListeningSession(it.startedAt, it.seconds, it.noise, it.noiseLevel, it.ambience, it.ambienceLevel, EndedBy.valueOf(it.endedBy))
+            val ended = EndedBy.entries.firstOrNull { e -> e.name == it.endedBy } ?: EndedBy.USER
+            ListeningSession(it.startedAt, it.seconds, it.noise, it.noiseLevel, it.ambience, it.ambienceLevel, ended)
         }
         val rows = dao.allCheckIns()
         return ExportFormat.build(Instant.now().toString(), appVersion, rows.map { it.toCore() }, sessions,
