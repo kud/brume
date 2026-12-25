@@ -1,5 +1,7 @@
 package app.beansontoast.brume.ui
 
+import app.beansontoast.brume.ui.kit.unseen
+import app.beansontoast.brume.ui.kit.Fitted
 import androidx.compose.ui.BiasAlignment
 import android.annotation.SuppressLint
 import androidx.compose.animation.core.snap
@@ -137,7 +139,10 @@ fun DecibelsPage(nav: LearnNav, onBack: () -> Unit, initial: Int = 60) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             StepButton(Glyph.MINUS, stringResource(R.string.db_decrease), { db = (db - Decibels.STEP).coerceAtLeast(Decibels.MIN) }, enabled = db > Decibels.MIN)
             // Two lines kept, so the page doesn't move from one sound to the next.
-            Text(sound?.let { everydayLabel(it.id) } ?: stringResource(R.string.db_silence), Modifier.weight(1f), style = Type.mix, textAlign = TextAlign.Center, minLines = 2)
+            Box(Modifier.weight(1f), Alignment.Center) {
+                Text("\n", Modifier.unseen(), style = Type.mix)
+                Fitted(sound?.let { everydayLabel(it.id) } ?: stringResource(R.string.db_silence), Type.mix, align = TextAlign.Center)
+            }
             StepButton(Glyph.PLUS, stringResource(R.string.db_increase), { db = (db + Decibels.STEP).coerceAtMost(Decibels.MAX) }, enabled = db < Decibels.MAX)
         }
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(LocalTokens.current.card).padding(horizontal = 16.dp, vertical = 12.dp)) {

@@ -261,7 +261,7 @@ fun EntryRow(name: String, state: String?, onClick: () -> Unit, modifier: Modifi
     val source = remember { MutableInteractionSource() }
     RowShape(modifier.pressed(source).focusRing(source, ROW).clip(RoundedCornerShape(ROW)).background(LocalTokens.current.run { if (selected) solid else card })
         .clickable(source, indication = null, role = Role.Button, onClick = onClick).then(if (selected) Modifier.semantics { this.selected = true } else Modifier),
-        name, state, if (selected) ({ Icon(Glyph.CHECK, color = LocalTokens.current.onSolid) }) else lead, selected, end)
+        name, state, if (selected) ({ Icon(Glyph.CHECK, color = LocalTokens.current.onSolid) }) else lead, selected, end = end)
 }
 
 /** The same, with a switch: the whole row turns it. */
@@ -269,17 +269,18 @@ fun EntryRow(name: String, state: String?, onClick: () -> Unit, modifier: Modifi
 fun SwitchRow(name: String, state: String?, on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val source = remember { MutableInteractionSource() }
     RowShape(modifier.pressed(source).focusRing(source, ROW).clip(RoundedCornerShape(ROW)).background(LocalTokens.current.card)
-        .toggleable(on, source, indication = null, role = Role.Switch, onValueChange = onChange), name, state, null, false) { Switch(on) }
+        .toggleable(on, source, indication = null, role = Role.Switch, onValueChange = onChange), name, state, null, false, fits = true) { Switch(on) }
 }
 
 @Composable
-private fun RowShape(modifier: Modifier, name: String, state: String?, lead: (@Composable () -> Unit)?, selected: Boolean, end: @Composable () -> Unit) {
+private fun RowShape(modifier: Modifier, name: String, state: String?, lead: (@Composable () -> Unit)?, selected: Boolean, fits: Boolean = false, end: @Composable () -> Unit) {
     val t = LocalTokens.current
     Row(modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 9.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         lead?.invoke()
         Column(Modifier.weight(1f)) {
-            Text(name, style = Type.row, color = if (selected) t.onSolid else t.text)
+            // The switch takes room from the name: a long word then shrinks rather than break.
+            if (fits) Fitted(name, Type.row) else Text(name, style = Type.row, color = if (selected) t.onSolid else t.text)
             if (state != null) Text(state, style = Type.label.tabular(), color = if (selected) t.onSolid else t.muted)
         }
         end()

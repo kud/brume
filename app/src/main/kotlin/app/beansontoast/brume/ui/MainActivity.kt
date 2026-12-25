@@ -193,6 +193,8 @@ private fun BrumeRoot(graph: AppGraph, arriving: Boolean, asked: Asked?, onAsked
     // The mix of the hour: Sleep from 22:00 to 06:00, Settle the rest of the day, read as Brume comes to the screen.
     val house = if (nightNow) House.SLEEP else House.SETTLE
     LaunchedEffect(asked) {
+        // Before the first opening is over nothing sounds: how to listen safely hasn't been read.
+        if (asked != Asked.JOURNAL && !graph.settings.introSeen) return@LaunchedEffect onAsked()
         when (asked) {
             Asked.JOURNAL -> open(Tab.JOURNAL, "")
             Asked.SLEEP -> { listening.start(House.SLEEP); open(Tab.SOUNDS, "play") }
