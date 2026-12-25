@@ -11,13 +11,16 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "en-w412dp-h916dp-xhdpi")
 class ShellTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
@@ -62,5 +65,25 @@ class ShellTest {
         compose.waitForIdle()
         compose.onNodeWithText("In it").assertDoesNotExist()
         compose.onNodeWithText("Under").assertIsDisplayed()
+    }
+
+    @Test fun `dimmed by day, the whole screen is in the night colours, buttons and tabs too`() {
+        var page: Tokens? = null
+        var dim by androidx.compose.runtime.mutableStateOf(0f)
+        compose.setContent { MotifsTheme(false) { Shell(Tab.BREATH, {}, true, {}, {}) { Dim(dim); page = LocalTokens.current; Page("") { Link("Here", {}) } } } }
+        compose.waitForIdle()
+        assertTrue("day to begin with", !page!!.night)
+        assertTrue(brightest() > 200)
+        compose.runOnUiThread { dim = 0.8f }
+        compose.waitForIdle()
+        assertTrue(page!!.night)
+        // The grounds, away from any button: the left edge, from top to bottom.
+        assertTrue("a strip stays as bright as ${brightest()}", brightest() < 12)
+    }
+
+    private fun brightest(): Int = compose.runOnUiThread {
+        val v = compose.activity.window.decorView
+        val b = android.graphics.Bitmap.createBitmap(v.width, v.height, android.graphics.Bitmap.Config.ARGB_8888); v.draw(android.graphics.Canvas(b))
+        (0 until b.height step 4).maxOf { y -> val c = b.getPixel(4, y); maxOf(android.graphics.Color.red(c), android.graphics.Color.green(c), android.graphics.Color.blue(c)) }
     }
 }
