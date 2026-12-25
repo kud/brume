@@ -346,6 +346,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                     Shell(
                         tab, onTab = { if (it != tab) tab = it else { if (it == Tab.BREATH && inSession) endSession(); stacks[it.ordinal] = "" } },
                         sounding = player.playing || (tab == Tab.BREATH && speaks && !hushed), onPause = { graph.player.pause(EndedBy.USER) }, onTooLoud = ::tooLoud,
+                        keepsBar = tab == Tab.SOUNDS && here.pages in KEEPS_BAR,
                     ) {
                     Pages(here, from = Place::side, modifier = Modifier.fillMaxSize(), back = drag, grows = { a, b -> a == Place(Tab.SOUNDS, "") && b == Place(Tab.SOUNDS, "play") }) { place ->
                         val at = place.pages.substringAfterLast('/')
@@ -368,7 +369,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                                         keep = { scope.launch { listening.keepAs(names) } }, rename = { renaming = true }), keptAs = kept?.name)
                                     if (renaming && kept != null) MixSheet(kept, mixActions) { renaming = false }
                                 }
-                                "timer" -> TimerPage(player, ::pop, ::setTimer, morning = graph.settings.morning)
+                                "timer" -> TimerPage(player, ::pop, ::setTimer, morning = graph.settings.morning, onFade = graph.player::setFade)
                                 "output" -> OutputPage(player, actions, ::pop)
                                 "mixes" -> {
                                     MixesPage(House.entries.map { it to listening.mixOf(it) }, saved, current.takeIf { player.playing }, mixActions, ::pop, removed)
@@ -471,3 +472,6 @@ private fun Hosted(title: String, onBack: (() -> Unit)?, content: @Composable ()
         Page(title, inner.value?.onBack ?: onBack, scrolls = false) { Box(Modifier.fillMaxSize()) { content() } }
     }
 }
+
+/** The pages of tiles: the first one and « All 15 sounds ». */
+private val KEEPS_BAR = setOf("", "sounds")

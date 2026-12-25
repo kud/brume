@@ -1,5 +1,7 @@
 package app.beansontoast.brume.ui.kit
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -130,12 +132,13 @@ fun Notice(text: String, act: String, onAct: () -> Unit) {
 /**
  * The frame every screen stands in: the page, the bottom bar, the four tabs. While anything sounds
  * the bar holds « Too loud », whatever the page; with nothing of the page's own, « Pause » is beside it.
- * Neither ever scrolls away.
+ * Neither ever scrolls away. With [keepsBar] the bar's room is there before anything sounds, so a page
+ * of things to touch never moves under the finger.
  */
 @Composable
 fun Shell(
     tab: Tab?, onTab: (Tab) -> Unit,
-    sounding: Boolean, onPause: () -> Unit, onTooLoud: () -> Unit,
+    sounding: Boolean, onPause: () -> Unit, onTooLoud: () -> Unit, keepsBar: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val slot = remember { BarSlot() }
@@ -179,24 +182,34 @@ fun Shell(
             }
         }
         val first = slot.button ?: if (sounding) { m -> PrimaryButton(stringResource(R.string.action_pause), onPause, m, Glyph.PAUSE) } else null
-        Box(Modifier.onGloballyPositioned { it.boundsInRoot().let { b -> bar = b.top..b.bottom } }) { BottomBar(first, if (sounding) { m -> TooLoud(onTooLoud, m) } else null) }
+        Box(Modifier.onGloballyPositioned { it.boundsInRoot().let { b -> bar = b.top..b.bottom } }) { BottomBar(first, if (sounding) { m -> TooLoud(onTooLoud, m) } else null, keepsBar) }
         if (tab != null) TabBar(tab, onTab)
     }
     SheetLayer(sheet, stringResource(R.string.sheet_close), if (sounding) onTooLoud else null)
 }
 
+/** Takes its room and nothing more: not drawn, not touched, not read out. */
+fun Modifier.unseen() = layout { m, c -> val p = m.measure(c); layout(p.width, p.height) {} }
+
+/** The height a [ScreenBody]'s content can take before it scrolls. */
+val LocalRoom = compositionLocalOf { 0.dp }
+
 /** Comes up 24 dp as it appears and goes the same way. Its room is taken at once, so nothing else moves twice. */
 @Composable
-private fun BottomBar(first: (@Composable (Modifier) -> Unit)?, second: (@Composable (Modifier) -> Unit)?) {
+private fun BottomBar(first: (@Composable (Modifier) -> Unit)?, second: (@Composable (Modifier) -> Unit)?, keeps: Boolean) {
     val wanted = first != null || second != null
     // What it held stays drawn while it leaves.
     var last by remember { mutableStateOf(first to second) }
     if (wanted) SideEffect { last = first to second }
     val shown by eased(if (wanted) 1f else 0f, Pace.BAR)
-    if (!wanted && shown == 0f) return
+    val room = Modifier.widthIn(max = Space.column + Space.margin * 2).padding(start = Space.margin, end = Space.margin, top = 6.dp, bottom = 14.dp)
+    if (!wanted && shown == 0f) {
+        if (keeps) Buttons(room.unseen(), { PrimaryButton(stringResource(R.string.action_pause), {}, it, Glyph.PAUSE) }, { TooLoud({}, it) })
+        return
+    }
     val (a, b) = if (wanted) first to second else last
     val reduced = LocalReducedMotion.current
-    Buttons(Modifier.widthIn(max = Space.column + Space.margin * 2).padding(start = Space.margin, end = Space.margin, top = 6.dp, bottom = 14.dp).graphicsLayer {
+    Buttons(room.graphicsLayer {
         alpha = shown
         if (!reduced) translationY = (1f - shown) * Pace.BAR_RISE.dp.toPx()
     }, a, b)
@@ -246,7 +259,7 @@ fun ScreenBody(modifier: Modifier = Modifier, onOverflow: (() -> Unit)? = null, 
         Box(Modifier.fillMaxSize().scrolls(onOverflow), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = Space.column + Space.margin * 2).fillMaxWidth().heightIn(min = room)
                 .padding(start = Space.margin, end = Space.margin, top = 8.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp), content = body)
+                verticalArrangement = Arrangement.spacedBy(14.dp)) { CompositionLocalProvider(LocalRoom provides room - 20.dp) { body() } }
         }
     }
 }

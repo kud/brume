@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -233,7 +234,8 @@ internal fun clock(minuteOfDay: Int): String = "%02d:%02d".format(minuteOfDay / 
  * says the time it comes to. [morning] is the hour « until morning » last used.
  */
 @Composable
-fun TimerPage(ui: PlayerUi, onBack: () -> Unit, onTimer: (Int?, Int?) -> Unit, morning: Int = SleepTimer.MORNING, now: LocalTime = LocalTime.now(), choosing: Boolean = false) {
+fun TimerPage(ui: PlayerUi, onBack: () -> Unit, onTimer: (Int?, Int?) -> Unit, morning: Int = SleepTimer.MORNING, now: LocalTime = LocalTime.now(), choosing: Boolean = false, onFade: (Int) -> Unit = {}, fading: Boolean = false) {
+    var fade by rememberSaveable { mutableStateOf(fading) }
     var hour by rememberSaveable { mutableStateOf(choosing) }
     val at = ui.timerUntil ?: morning
     Page(stringResource(R.string.listen_timer), onBack) {
@@ -257,6 +259,11 @@ fun TimerPage(ui: PlayerUi, onBack: () -> Unit, onTimer: (Int?, Int?) -> Unit, m
         Text(if (left == null) stringResource(R.string.timer_never) else stringResource(R.string.timer_ends, clock(Math.floorMod(now.hour * 60 + now.minute + left, SleepTimer.DAY))),
             Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, textAlign = TextAlign.Center)
         Text(stringResource(R.string.timer_note), style = Type.label, color = LocalTokens.current.muted)
+        EntryRow(stringResource(R.string.timer_fade), pluralStringResource(R.plurals.timer_fade_last, ui.fade, ui.fade), { fade = true })
+    }
+    if (fade) Sheet(stringResource(R.string.timer_fade), { fade = false }) {
+        ChoiceRow(perLine = 3) { SleepTimer.FADES.forEach { m -> Choice(duration(m), ui.fade == m, { onFade(m) }) } }
+        Text(stringResource(R.string.timer_fade_note), style = Type.label, color = LocalTokens.current.muted)
     }
     if (hour) Sheet(morningName(), { hour = false }) {
         Stepper(clock(at), stringResource(R.string.timer_earlier), stringResource(R.string.timer_later), { up -> onTimer(null, Math.floorMod(at + if (up) 5 else -5, SleepTimer.DAY)) })

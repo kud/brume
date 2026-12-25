@@ -1,5 +1,6 @@
 package app.beansontoast.brume.ui.kit
 
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -62,7 +63,7 @@ enum class TileState { IDLE, PLAYING, PAUSED }
 
 private val TILE = 26.dp
 
-/** A sound: its motif, its name on a plate. A touch puts it in the mix or takes it out. */
+/** A sound: its motif, its name on a plate. A touch puts it in the mix or takes it out. With no [height] it takes its row's. */
 @Composable
 fun MotifTile(motif: Motif, name: String, state: TileState, onClick: () -> Unit, modifier: Modifier = Modifier, height: Dp = 120.dp, spoken: String = name) {
     val t = LocalTokens.current
@@ -70,7 +71,7 @@ fun MotifTile(motif: Motif, name: String, state: TileState, onClick: () -> Unit,
     val on = state != TileState.IDLE
     val shown by eased(if (on) 1f else 0f, Pace.SELECT)
     val says = stringResource(if (on) R.string.tile_on else R.string.tile_off)
-    Box(modifier.height(height * LocalProportion.current).heightIn(min = 72.dp).pressed(source)
+    Box((if (height.isSpecified) modifier.height(height * LocalProportion.current) else modifier.fillMaxHeight()).heightIn(min = 72.dp).pressed(source)
         .drawBehind { ring(t.solid, 2.dp, 3.dp, TILE, shown) }.focusRing(source, TILE)
         .clip(RoundedCornerShape(TILE)).motif(motif, t.night, small = false)
         .toggleable(on, source, indication = null, role = Role.Button) { onClick() }
