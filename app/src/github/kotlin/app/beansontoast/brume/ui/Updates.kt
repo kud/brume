@@ -120,20 +120,23 @@ internal fun UpdateSheet(open: Boolean, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val updater = remember { Updater.forContext(context) }
     val state by updater.state.collectAsStateWithLifecycle()
-    // Once per opening, rotation included: nothing known yet means ask GitHub now.
+    // Once per opening, rotation included. If Android ended Brume meanwhile the updater knows nothing
+    // (Idle) though this was saved, so it asks again rather than wait for an answer that isn't coming.
     var asked by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(open) {
         if (!open) { asked = false; return@LaunchedEffect }
-        if (asked) return@LaunchedEffect
+        if (asked && updater.state.value != UpdateState.Idle) return@LaunchedEffect
         asked = true
-        val now = updater.state.value
-        if (now == UpdateState.Idle || now == UpdateState.UpToDate || (now is UpdateState.Failed && now.update == null)) updater.check()
+        updater.refresh()
+    }
+    // Back from Android's own confirmation, answered or not.
+    LifecycleResumeEffect(updater) {
+        updater.onReturned()
+        onPauseOrDispose { }
     }
     // Back from Android's "Install unknown apps" page: carry on if it was allowed.
     LifecycleResumeEffect(state, open) {
-        if (open) (state as? UpdateState.NeedsPermission)?.let {
-            if (context.packageManager.canRequestPackageInstalls()) updater.install(it.update)
-        }
+        if (open) updater.resumeAfterPermission()
         onPauseOrDispose { }
     }
     // The same quiet sheet as every other (Iris, phase 4): it carries the title, fades on CALM and
@@ -156,12 +159,11 @@ internal fun UpdateSheet(open: Boolean, onDismiss: () -> Unit) {
                     updater.setAside(update.version)
                     onDismiss()
                 },
-                onAllow = { update ->
+                onAllow = {
                     try {
                         context.startActivity(updater.permissionIntent())
                     } catch (_: ActivityNotFoundException) {
-                        // No such page on this phone: the install itself will ask.
-                        updater.install(update)
+                        // No such page on this phone: nothing to open, and the button stays.
                     }
                 },
                 onClose = onDismiss,
