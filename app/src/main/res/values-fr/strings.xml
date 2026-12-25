@@ -754,7 +754,7 @@
     <string name="timer_note">− et + avancent de cinq minutes.</string>
     <string name="timer_fade">Une fin en douceur</string>
     <plurals name="timer_fade_last">
-        <item quantity="one">Baisse sur la dernière minute</item>
+        <item quantity="one">Baisse sur %1$d minute, à la fin</item>
         <item quantity="many">Baisse sur les %1$d dernières minutes</item>
         <item quantity="other">Baisse sur les %1$d dernières minutes</item>
     </plurals>
