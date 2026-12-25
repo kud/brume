@@ -8,8 +8,8 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /**
- * Finding the pitch someone hears, in two moves (atelier `knowledge/projects/tinnitus-app/`, the
- * "Mon acouphène" journey): a coarse step by half-octaves across [MIN_HZ]..[MAX_HZ], then a fine dial
+ * Finding the pitch someone hears, in two moves (the "My
+ * tinnitus" journey): a coarse step by half-octaves across [MIN_HZ]..[MAX_HZ], then a fine dial
  * in [FINE_STEPS_PER_OCTAVE] steps around the coarse choice. Every value is rounded to 10 Hz so what
  * is written on screen is what plays.
  */

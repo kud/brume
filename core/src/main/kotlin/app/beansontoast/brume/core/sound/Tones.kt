@@ -10,8 +10,7 @@ import kotlin.math.sqrt
 /**
  * The tone pattern (ACRN-style): four soft tones placed around one pitch the user sets, played in a
  * shuffled order, three cycles on and two off. Every number here comes from the open-source
- * implementations surveyed in atelier's `knowledge/projects/tinnitus-app/evidence.md`
- * ("Open-source implementations"), not from the paper's own tables.
+ * implementations listed in docs/SOURCES.md, not from the paper's own tables.
  */
 object TonePattern {
     /** One cycle is the four tones once each, in a fresh order: 1.5 cycles a second (Tass 2012). */

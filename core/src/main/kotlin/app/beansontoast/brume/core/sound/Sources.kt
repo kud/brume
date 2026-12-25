@@ -12,7 +12,7 @@ fun interface Source {
 enum class NoiseColour { WHITE, PINK, BROWN, GREY }
 
 /**
- * Recorded ambiences (Erwann, 2026-11-01: « j'ai pas envie de prétendre un wind ou la pluie »): CC0
+ * Recorded ambiences (real wind and rain, not imitations of them): CC0
  * field recordings, made into seamless loops by tools/sounds/build_loops.py and credited in
  * SOUNDS.md. [file] is the raw resource's name. RAIN and WIND keep their names from the synthesised
  * ones they replace, so a stored choice carries over; SURF became [SEA] ([stored]).

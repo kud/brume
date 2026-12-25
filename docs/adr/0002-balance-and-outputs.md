@@ -1,7 +1,7 @@
 # ADR 0002: Left/right balance, kept per output device
 
-- Status: accepted (Maya, 2026-10-31)
-- Context: Erwann, 2026-10-31: « On devrait pouvoir choisir la balance aussi, gauche droite », then « Trouve toutes les bonnes idées à ce sujet, et le fait de pouvoir se connecter en Bluetooth à un autre headphone ». One-sided tinnitus is common, and r4ai's ACRN app has a pan control.
+- Status: accepted (2026-10-31)
+- Context: a person should be able to set the left/right balance, and to move to other Bluetooth headphones. One-sided tinnitus is common, and r4ai's ACRN app has a pan control.
 
 ## Decision
 

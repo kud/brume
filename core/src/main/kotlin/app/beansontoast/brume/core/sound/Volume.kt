@@ -3,7 +3,7 @@ package app.beansontoast.brume.core.sound
 import kotlin.math.roundToInt
 
 /**
- * The scene's one volume (Iris, 2026-10-31): a vertical slide moves every layer of the mix by the
+ * The scene's one volume: a vertical slide moves every layer of the mix by the
  * same step, so the blend keeps its shape, and stops where the first layer reaches an end rather
  * than squashing the others. It never touches the system volume, and it only runs on a slide.
  */

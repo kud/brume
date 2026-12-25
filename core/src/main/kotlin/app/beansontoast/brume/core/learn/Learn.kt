@@ -1,8 +1,7 @@
 package app.beansontoast.brume.core.learn
 
 /**
- * How well a card's point is supported. Shown as a shape plus a word, never a hue
- * (atelier experience.md, "A guide, not a settings panel"). Stored nowhere: renaming is free.
+ * How well a card's point is supported. Shown as a shape plus a word, never a hue. Stored nowhere: renaming is free.
  */
 enum class Evidence { STRONG, MIXED, LITTLE, MYTH }
 
@@ -30,9 +29,8 @@ data class Card(
 )
 
 /**
- * The library, in reading order: also the path the home tab walks, one card a day. Facts follow
- * atelier's learn-content.md (2026-10-31), corrected by the "Verified 2026-10-31" sections of
- * decibels.md and regional-resources.md. Left out until their facts are checked: custom plugs
+ * The library, in reading order: also the path the home tab walks, one card a day. Each card
+ * names its sources; facts were checked on 2026-10-31. Left out until their facts are checked: custom plugs
  * in France (5.8, prices and cover unverified). Numbers and care routes live in `:core` `region/`, by country.
  */
 object Learn {

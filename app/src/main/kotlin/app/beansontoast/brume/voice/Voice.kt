@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.util.Locale
 
 /**
- * The guide's voice (Erwann, 2026-11-01): pre-written lines read by the phone's own text-to-speech,
+ * The guide's voice: pre-written lines read by the phone's own text-to-speech,
  * the offline system engine. It needs no permission and nothing from the network. It speaks the
  * language the words are in (`voice_language`: French with the French strings, else English),
  * slowly, at a neutral pitch, and only as loud as the session ([say]'s volume, the bell's rule).

@@ -1,6 +1,6 @@
 // SYNC: the shared in-app updater rules, copied from kud/pastille app/src/github/.../update/Updates.kt
 // at 49975a8, apart from this header and the package line. It is meant to move to Gamme's
-// `kit/updates` unchanged (atelier, knowledge/projects/android-kit); until then, change it in
+// `kit/updates` unchanged; until then, change it in
 // pastille first and copy it here, or record why Brume's differs (docs/updates.md, "Drift").
 package app.beansontoast.brume.update
 
@@ -208,7 +208,7 @@ object CheckSchedule {
 
     /**
      * A dev build, replaced several times a day and often minutes after the last one, is checked at
-     * most every 15 minutes (Maya, 2026-10-30; it was hourly, which hid a build published right after
+     * most every 15 minutes (2026-10-30; it was hourly, which hid a build published right after
      * the app last asked); a final release daily.
      */
     fun intervalFor(installed: AppVersion): Long = if (installed.isDev) DEV_INTERVAL_MS else DAY_MS

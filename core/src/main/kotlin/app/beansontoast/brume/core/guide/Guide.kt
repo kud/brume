@@ -8,7 +8,7 @@ import app.beansontoast.brume.core.calm.Timeline
 import app.beansontoast.brume.core.calm.guided
 
 /**
- * Spoken guidance (Erwann, 2026-11-01): pre-written lines, no generated text. `:core` says what to
+ * Spoken guidance: pre-written lines, no generated text. `:core` says what to
  * say and when, in seconds from the start of a session; the app holds the words (FR and EN) and
  * speaks them with the phone's own offline voice, or writes them on screen when there is none.
  */

@@ -54,7 +54,7 @@ sealed interface ImportResult {
 }
 
 /**
- * Settings › Back up and sync (atelier ADR 0001, pastille's folder sync). The person picks a folder
+ * Settings › Back up and sync (ADR 0001, pastille's folder sync). The person picks a folder
  * once; Brume keeps brume-sync.json there and merges with it after every change, when the app comes
  * to the front and when it leaves. The storage app does the uploading; Brume has no network.
  *

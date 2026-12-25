@@ -1,7 +1,7 @@
 package app.beansontoast.brume.core.calm
 
 /**
- * Meditation timing (practice-research.md, Erwann 2026-10-31). A bell marks each edge and the
+ * Meditation timing. A bell marks each edge and the
  * screen dims, so a session is followed with the eyes closed; since 2026-11-01 a guided session is
  * also spoken (`guide/MeditationGuide`), over these same parts. `:core` holds when each part starts
  * and ends and when a bell rings; the app holds the words.

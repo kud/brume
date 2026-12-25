@@ -8,9 +8,8 @@ import kotlin.math.roundToLong
 enum class Measure { A_WEIGHTED, UNWEIGHTED }
 
 /**
- * An everyday sound on the scale. [db] is its typical level, from atelier's decibels.md (2026-10-31),
- * its "Verified 2026-10-31" section first. The label, with its distance or context, lives in the
- * app's strings as `db_<id>`, and its picture in the drawable slot `db_<id>_night` / `db_<id>_day`.
+ * An everyday sound on the scale. [db] is its typical level, checked on 2026-10-31. The label, with its distance or context, lives in the
+ * app's strings as `db_<id>`.
  */
 data class Everyday(val id: String, val db: Int, val measure: Measure = Measure.A_WEIGHTED)
 
@@ -36,8 +35,8 @@ enum class Strain { REST, EASY, TIRING, FAST, OVERWHELMED, TOO_LOUD }
 data class Rounded(val hours: Int = 0, val minutes: Int = 0, val seconds: Int = 0, val underASecond: Boolean = false)
 
 /**
- * The decibel explorer's facts (Iris, 2026-10-31, from Erwann's ask for « une molette… et tu vois
- * combien de temps tu peux tenir »). NIOSH REL: 85 dBA for 8 hours, halved every 3 dB (NIOSH 98-126,
+ * The decibel explorer's facts: turn a dial, and see how long an
+ * ear lasts there. NIOSH REL: 85 dBA for 8 hours, halved every 3 dB (NIOSH 98-126,
  * verified); 140 dBA is its ceiling. +10 dB sounds about twice as loud (NIDCD, verified).
  */
 object Decibels {

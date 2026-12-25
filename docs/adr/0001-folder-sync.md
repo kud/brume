@@ -1,7 +1,7 @@
 # ADR 0001: Back up and sync through a folder the person chooses
 
-- Status: accepted (Maya, 2026-10-31)
-- Context: Erwann, 2026-10-31: « On devrait pouvoir sur chaque app utiliser Google Drive ou autre ». Pastille solved this on 2026-10-29; the cross-app rule is in atelier's `knowledge/projects/android-kit/`.
+- Status: accepted (2026-10-31)
+- Context: each app should be able to use Google Drive or any other storage. Pastille solved this on 2026-10-29.
 
 ## Decision
 
