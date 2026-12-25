@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -84,14 +85,17 @@ fun Modifier.focusRing(source: InteractionSource, radius: Dp): Modifier {
     return drawBehind { if (focused) ring(color, 3.dp, 4.dp, radius) }
 }
 
+/** How far a back gesture has gone, 0 to 1. Let go, [Pages] takes over from here. */
+class BackDrag { var at by mutableFloatStateOf(0f) }
+
 /**
  * One page at a time. The page on screen fades out from wherever it is, then the new one fades in,
  * sliding [Pace.PAGE_SLIDE] dp from the side it lies on ([from]: 1 right, -1 left). Two texts never
  * overlap, and the newest [target] always wins. Each page keeps its state while it is away.
- * [back], 0 to 1, is a back gesture under way: the page follows the finger.
+ * [back] is a back gesture under way: the page follows the finger, and leaves from where the finger left it.
  */
 @Composable
-fun <K : Any> Pages(target: K, from: (K, K) -> Int, modifier: Modifier = Modifier, back: () -> Float = { 0f }, page: @Composable (K) -> Unit) {
+fun <K : Any> Pages(target: K, from: (K, K) -> Int, modifier: Modifier = Modifier, back: BackDrag? = null, page: @Composable (K) -> Unit) {
     var shown by remember { mutableStateOf(target) }
     val alpha = remember { Animatable(1f) }
     val slide = remember { Animatable(0f) }
@@ -102,6 +106,7 @@ fun <K : Any> Pages(target: K, from: (K, K) -> Int, modifier: Modifier = Modifie
             alpha.ease(0f, Pace.PAGE_OUT, reduced)
             slide.snapTo(if (reduced) 0f else from(shown, target).toFloat())
             shown = target
+            back?.at = 0f
         }
         coroutineScope {
             launch { alpha.ease(1f, Pace.PAGE_IN, reduced) }
@@ -109,7 +114,7 @@ fun <K : Any> Pages(target: K, from: (K, K) -> Int, modifier: Modifier = Modifie
         }
     }
     Box(modifier.graphicsLayer {
-        val b = back()
+        val b = back?.at ?: 0f
         this.alpha = alpha.value * (1f - 0.5f * b)
         translationX = (slide.value + b) * Pace.PAGE_SLIDE.dp.toPx()
     }) { holder.SaveableStateProvider(shown.toString()) { page(shown) } }

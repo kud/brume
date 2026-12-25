@@ -173,7 +173,7 @@
     <string name="language_fr">Français</string>
 
     <!-- Breathe (Souffle) and the module switches -->
-    <string name="tab_breath">Breathe</string>
+    <string name="tab_breath">Breath</string>
     <string name="breath_intro">Breathe gently and slowly, eyes open or closed.</string>
     <string name="breath_length">Length</string>
     <string name="breath_minutes">%d min</string>
@@ -708,4 +708,21 @@
     <string name="short_storm">Storm</string>
     <string name="short_fire">Fire</string>
     <string name="short_train">Train</string>
+
+    <!-- Sounds, the first page -->
+    <string name="home_touch">Or touch a sound, then another.</string>
+    <string name="home_all">All 15 sounds</string>
+    <string name="home_mixes">Mixes</string>
+    <string name="home_paused">Paused</string>
+    <string name="home_resume">Resume</string>
+    <string name="home_start">Start</string>
+    <string name="home_mix_line">%1$s, %2$s</string>
+    <string name="home_mix_left">%1$s, %2$s left</string>
+    <string name="home_no_timer">no timer</string>
+    <string name="timer_hours">%1$d h</string>
+    <string name="timer_hours_minutes">%1$d h %2$02d</string>
+    <plurals name="sounds_chosen">
+        <item quantity="one">%1$d chosen</item>
+        <item quantity="other">%1$d chosen</item>
+    </plurals>
 </resources>

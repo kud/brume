@@ -706,4 +706,22 @@
     <string name="short_storm">Orage</string>
     <string name="short_fire">Feu</string>
     <string name="short_train">Train</string>
+
+    <!-- Sounds, the first page -->
+    <string name="home_touch">Ou touchez un son, puis un autre.</string>
+    <string name="home_all">Les 15 sons</string>
+    <string name="home_mixes">Mélanges</string>
+    <string name="home_paused">En pause</string>
+    <string name="home_resume">Reprendre</string>
+    <string name="home_start">Lancer</string>
+    <string name="home_mix_line">%1$s, %2$s</string>
+    <string name="home_mix_left">%1$s, encore %2$s</string>
+    <string name="home_no_timer">sans minuterie</string>
+    <string name="timer_hours">%1$d h</string>
+    <string name="timer_hours_minutes">%1$d h %2$02d</string>
+    <plurals name="sounds_chosen">
+        <item quantity="one">%1$d choisi</item>
+        <item quantity="many">%1$d choisis</item>
+        <item quantity="other">%1$d choisis</item>
+    </plurals>
 </resources>

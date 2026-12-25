@@ -1,0 +1,185 @@
+package app.beansontoast.brume.ui.kit
+
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
+import app.beansontoast.brume.R
+import app.beansontoast.design.LocalReducedMotion
+
+/** The one thing a page asks for at the bottom of the screen: « Start », « Save ». */
+private data class BarClaim(val text: String, val glyph: Glyph?, val enabled: Boolean, val owner: Any)
+
+/** Where a page puts its [PrimaryAction]: the bar belongs to the [Shell], so it stays still while pages change. */
+class BarSlot internal constructor() {
+    private var claim by mutableStateOf<BarClaim?>(null)
+    private var act: () -> Unit = {}
+    internal val button: (@Composable (Modifier) -> Unit)?
+        get() = claim?.let { c -> { m -> PrimaryButton(c.text, { act() }, m, c.glyph, c.enabled) } }
+
+    internal fun put(text: String, glyph: Glyph?, enabled: Boolean, owner: Any, onClick: () -> Unit) { act = onClick; claim = BarClaim(text, glyph, enabled, owner) }
+    internal fun drop(owner: Any) { if (claim?.owner === owner) claim = null }
+}
+
+val LocalBar = staticCompositionLocalOf<BarSlot?> { null }
+
+/** The primary button of this page, in the bottom bar for as long as the page is there. */
+@Composable
+fun PrimaryAction(text: String, onClick: () -> Unit, glyph: Glyph? = null, enabled: Boolean = true) {
+    val slot = LocalBar.current ?: return
+    val owner = remember { Any() }
+    val act by rememberUpdatedState(onClick)
+    SideEffect { slot.put(text, glyph, enabled, owner) { act() } }
+    DisposableEffect(slot) { onDispose { slot.drop(owner) } }
+}
+
+/**
+ * The frame every screen stands in: the page, the bottom bar, the four tabs. While anything sounds
+ * the bar holds « Too loud », whatever the page; with nothing of the page's own, « Pause » is beside it.
+ * Neither ever scrolls away. With [keepsBar] the bar's room is there before anything sounds, so a page
+ * of things to touch never moves under the finger.
+ */
+@Composable
+fun Shell(
+    tab: Tab?, onTab: (Tab) -> Unit,
+    sounding: Boolean, onPause: () -> Unit, onTooLoud: () -> Unit, keepsBar: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    val slot = remember { BarSlot() }
+    Column(Modifier.fillMaxSize().background(LocalTokens.current.ground).statusBarsPadding().navigationBarsPadding().imePadding(),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.weight(1f).fillMaxWidth()) { CompositionLocalProvider(LocalBar provides slot) { content() } }
+        val first = slot.button ?: if (sounding) { m -> PrimaryButton(stringResource(R.string.action_pause), onPause, m, Glyph.PAUSE) } else null
+        BottomBar(first, if (sounding) { m -> TooLoud(onTooLoud, m) } else null, keepsBar)
+        if (tab != null) TabBar(tab, onTab)
+    }
+}
+
+/** Takes its room and nothing more: not drawn, not touched, not read out. */
+fun Modifier.unseen() = clearAndSetSemantics { }.layout { m, c -> val p = m.measure(c); layout(p.width, p.height) {} }
+
+/** The height a [ScreenBody]'s content can take before it scrolls. */
+val LocalRoom = compositionLocalOf { 0.dp }
+
+/** Comes up 24 dp as it appears and goes the same way. Its room is taken at once, so nothing else moves twice. */
+@Composable
+private fun BottomBar(first: (@Composable (Modifier) -> Unit)?, second: (@Composable (Modifier) -> Unit)?, keeps: Boolean) {
+    val wanted = first != null || second != null
+    // What it held stays drawn while it leaves.
+    var last by remember { mutableStateOf(first to second) }
+    if (wanted) SideEffect { last = first to second }
+    val shown by eased(if (wanted) 1f else 0f, Pace.BAR)
+    val room = Modifier.widthIn(max = Space.column + Space.margin * 2).padding(start = Space.margin, end = Space.margin, top = 6.dp, bottom = 14.dp)
+    if (!wanted && shown == 0f) {
+        if (keeps) Buttons(room.unseen(), { PrimaryButton(stringResource(R.string.action_pause), {}, it, Glyph.PAUSE) }, { TooLoud({}, it) })
+        return
+    }
+    val (a, b) = if (wanted) first to second else last
+    val reduced = LocalReducedMotion.current
+    Buttons(room.graphicsLayer {
+        alpha = shown
+        if (!reduced) translationY = (1f - shown) * Pace.BAR_RISE.dp.toPx()
+    }, a, b)
+}
+
+/**
+ * A screen: its title (with ‹ on a page inside a tab, and what goes [end] of it), then its body.
+ */
+@Composable
+fun Page(title: String, onBack: (() -> Unit)? = null, end: (@Composable () -> Unit)? = null, scrolls: Boolean = true, body: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        val stack = bigText() && end != null
+        Column(Modifier.widthIn(max = Space.column + Space.margin * 2).fillMaxWidth().padding(start = Space.margin, end = Space.margin, top = 8.dp, bottom = 6.dp)) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (onBack != null) BackButton(onBack)
+                Text(title, Modifier.weight(1f).semantics { heading() }, style = capped(if (onBack != null) Type.titleSub else Type.title, TITLE_CAP))
+                if (end != null && !stack) end()
+            }
+            if (stack) end()
+        }
+        if (scrolls) ScreenBody(Modifier.weight(1f), body) else Column(Modifier.weight(1f), content = body)
+    }
+}
+
+@Composable
+private fun BackButton(onBack: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val back = stringResource(R.string.learn_back)
+    // 48 dp to touch, but its arrow lines up with the margin and the title stays close.
+    Box(Modifier.layout { m, _ ->
+        val p = m.measure(Constraints.fixed(48.dp.roundToPx(), 48.dp.roundToPx()))
+        layout(p.width - 14.dp.roundToPx(), p.height) { p.placeRelative(-14.dp.roundToPx(), 0) }
+    }.pressed(source).focusRing(source, 16.dp)
+        .clickable(source, indication = null, role = Role.Button, onClick = onBack).semantics { contentDescription = back },
+        contentAlignment = Alignment.Center) { Icon(Glyph.BACK) }
+}
+
+/**
+ * The body of a screen, and the only thing in Brume that scrolls: when it is taller than its room,
+ * everything in it can still be reached. Shorter, it fills the room, so a weighted spacer pushes
+ * what follows to the bottom.
+ */
+@Composable
+fun ScreenBody(modifier: Modifier = Modifier, body: @Composable ColumnScope.() -> Unit) {
+    val scroll = rememberScrollState()
+    val line = LocalTokens.current.line
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val room = maxHeight
+        Box(Modifier.fillMaxSize().drawWithContent {
+            drawContent()
+            // A thin mark says there is more, and where.
+            if (scroll.maxValue in 1..<Int.MAX_VALUE) {
+                val total = size.height + scroll.maxValue; val bar = size.height * size.height / total
+                drawRoundRect(line, Offset(size.width - 10.dp.toPx(), scroll.value / total * size.height), Size(5.dp.toPx(), bar), CornerRadius(3.dp.toPx()))
+            }
+        }.verticalScroll(scroll), contentAlignment = Alignment.TopCenter) {
+            Column(Modifier.widthIn(max = Space.column + Space.margin * 2).fillMaxWidth().heightIn(min = room)
+                .padding(start = Space.margin, end = Space.margin, top = 8.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)) { CompositionLocalProvider(LocalRoom provides room - 20.dp) { body() } }
+        }
+    }
+}

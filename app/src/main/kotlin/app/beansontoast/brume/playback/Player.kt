@@ -51,6 +51,8 @@ data class PlayerUi(
     val balance: Float = Balance.CENTRE,
     /** Where the sound plays now; null until the first read. */
     val output: Output? = null,
+    /** Playing, or paused and ready to go on: the mix is on screen. False once a timer has run out, or long after a pause. */
+    val held: Boolean = playing,
 ) {
     /** The two-layer form the renders and older screens were written against. */
     constructor(
@@ -238,14 +240,24 @@ class Player(private val context: Context, private val journal: Journal, private
         engine.post(Command.ToneOf(sound, t))
     }
 
-    /** A scene's mix comes back: what is not in it fades out, what is new fades in, the rest plays on. */
+    /**
+     * Another mix: what is new fades in, what is not in it fades out, the rest plays on. The new come
+     * first, so a mix that shares nothing with the last never passes through silence and stops.
+     */
     fun setMix(layers: List<MixLayer>) {
-        val now = _ui.value.sounds
-        now.filterNot { s -> layers.any { it.sound == s } }.forEach(::remove)
         layers.forEach { layer ->
             if (layer.sound !in _ui.value.sounds) add(layer.sound)
             if (layer.tone != _ui.value.tone(layer.sound)) setTone(layer.sound, layer.tone)
         }
+        _ui.value.sounds.filterNot { s -> layers.any { it.sound == s } }.forEach(::remove)
+        change { it.copy(mix = layers.mapNotNull { l -> it.mix.firstOrNull { m -> m.sound == l.sound } }) }
+    }
+
+    private var stoppedAt = 0L
+
+    /** Back on screen: a mix paused a while ago is over, and Brume opens on what the hour suggests. */
+    fun onReturn(now: Long = android.os.SystemClock.elapsedRealtime()) {
+        if (!_ui.value.playing && _ui.value.held && now - stoppedAt > HOLD_MS) _ui.update { it.copy(held = false, status = null) }
     }
 
     /** Unchoosing the last layer while playing ends the session, so the app never "plays" silence. */
@@ -265,7 +277,7 @@ class Player(private val context: Context, private val journal: Journal, private
         engine.post(Command.Timer(ui.timerMinutes))
         engine.post(Command.Start)
         if (!ui.playing) { sessionStartedAt = System.currentTimeMillis(); sessionStartFrames = engine.playedFrames }
-        _ui.update { it.copy(playing = true, status = null, timerRemainingMinutes = it.timerMinutes) }
+        _ui.update { it.copy(playing = true, held = it.mode == Mode.SOUNDS, status = null, timerRemainingMinutes = it.timerMinutes) }
         ContextCompat.startForegroundService(context, Intent(context, PlaybackService::class.java))
         startTicker()
     }
@@ -322,7 +334,8 @@ class Player(private val context: Context, private val journal: Journal, private
             EndedBy.TIMER -> Status.TIMER
             EndedBy.USER -> null
         }
-        _ui.update { it.copy(playing = false, timerRemainingMinutes = null, status = status) }
+        stoppedAt = android.os.SystemClock.elapsedRealtime()
+        _ui.update { it.copy(playing = false, held = it.held && it.sounds.isNotEmpty() && ended != EndedBy.TIMER, timerRemainingMinutes = null, status = status) }
         ticker?.cancel()
         pendingOutput?.let { pendingOutput = null; useOutput(it) }
     }
@@ -388,5 +401,6 @@ class Player(private val context: Context, private val journal: Journal, private
         const val MODE = "mode"; const val TONE_LEVEL = "tone_level"; const val PITCH = "tone_pitch"; const val TRIMS = "tone_trims"; const val TONES_AT = "tones_at"
         const val BALANCE = "balance"
         const val TONE_PATTERN = "TONE_PATTERN"
+        const val HOLD_MS = 30 * 60_000L
     }
 }
