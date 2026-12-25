@@ -111,8 +111,8 @@ jobs:
 
       # A final release needs all four secrets: never an unsigned APK, and never one signed
       # with the public debug key, which anyone could use to ship an "update". A -dev tag
-      # without them still ships the debug build as a pre-release, for testing on a
-      # phone until the release key exists.
+      # without them still ships the debug build as a pre-release, for testing on Erwann's
+      # phones until the release key exists (Erwann, 2026-10-25).
       - name: Choose signing
         run: |
           missing=()
