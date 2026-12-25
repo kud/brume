@@ -1,5 +1,6 @@
 package app.beansontoast.brume.renders
 
+import android.content.ContextWrapper
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -218,6 +219,8 @@ fun AsSeen(language: String, night: Boolean, scale: Float, content: @Composable 
     val current = LocalConfiguration.current
     val config = remember { Configuration(current).apply { setLocale(Locale.forLanguageTag(language)) } }
     val localised = remember { context.createConfigurationContext(config) }
-    CompositionLocalProvider(LocalConfiguration provides config, LocalResources provides localised.resources,
+    // Texts found by name go through the context: it speaks the same language.
+    val speaking = remember { object : ContextWrapper(context) { override fun getResources() = localised.resources } }
+    CompositionLocalProvider(LocalContext provides speaking, LocalConfiguration provides config, LocalResources provides localised.resources,
         LocalDensity provides Density(LocalDensity.current.density, scale)) { MotifsTheme(night, content) }
 }
