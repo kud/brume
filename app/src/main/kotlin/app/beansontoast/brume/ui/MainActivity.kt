@@ -46,7 +46,6 @@ import app.beansontoast.brume.AppGraph
 import app.beansontoast.brume.BrumeApp
 import app.beansontoast.brume.BuildConfig
 import app.beansontoast.brume.R
-import app.beansontoast.brume.core.NightHours
 import app.beansontoast.brume.core.region.Country
 import app.beansontoast.brume.core.learn.Learn
 import androidx.compose.ui.res.stringResource
@@ -65,7 +64,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
-import java.time.LocalTime
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -92,7 +90,11 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val nightHours by graph.settings.nightHours.collectAsStateWithLifecycle()
-    val night = nightHours && NightHours.contains(LocalTime.now().hour)
+    // The day on the wall, not the day Brume was opened: derived, so only a new day redraws the root.
+    val now = rememberNow()
+    val today by remember { derivedStateOf { now.value.toLocalDate() } }
+    val nightNow by rememberNightHours()
+    val night = nightHours && nightNow
     // Brume opens on home, the choice of every function (Erwann, 2026-11-01); each opens its own
     // screen and the ✕ or Back comes home. Null is home.
     var place by rememberSaveable { mutableStateOf<String?>(null) }
@@ -145,9 +147,6 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
         if (player.playing && player.mode == SoundEngine.Mode.TONES && fn != Fn.TONES) graph.player.pause(EndedBy.USER)
     }
     val checkIns by graph.journal.checkIns.collectAsStateWithLifecycle(emptyList())
-    // The day on the wall, not the day Brume was opened: derived, so only a new day redraws the root.
-    val now = rememberNow()
-    val today by remember { derivedStateOf { now.value.toLocalDate() } }
     val weekSeconds by remember(today) { graph.journal.weekSeconds(today) }.collectAsStateWithLifecycle(0L)
     var journalMessage by remember { mutableStateOf<String?>(null) }
 
