@@ -248,7 +248,7 @@ Names in brackets are those of the stills.
 
 **Souffle** (`breathe`, `breathset`, `breath`, `breathend`). The small drawing is the rhythm to scale: up is in, a box is a hold, down is out. A row opens its settings, already on the last ones used, with « Commencer ». Every option of today stays; exercises with a hold add their safety note, and 4-7-8 stays at four cycles. In a session, four nested arches grow with the breath in, shrink with the breath out and rest in a hold, with the word and the count. « Respirer normalement » shows under the time left in the exercises with a hold.
 
-**Méditer** (`medset`, `med`). 3, 5 or 10 min guided; 5, 10, 15 or 20 for the timer. Four bars show the parts in proportion. The words are on screen even with the voice on. The dimming covers everything except the bottom bar, and any touch lifts it.
+**Méditer** (`medset`, `med`). 3, 5 or 10 min guided; 5, 10, 15 or 20 for the timer. Four bars show the parts in proportion. The words are on screen even with the voice on. Once dimmed, the whole screen is dark, by day too: the page, the ground behind the buttons and the tabs take the night colours. « Terminer » and « Trop fort » stay at full strength on that ground, at 4.5:1 or more. Any touch lifts the dimming.
 
 **Journal** (`journal`, `month`). Two scales with nothing chosen at first, four tags, a note. « Enregistrer » is disabled until something is chosen, then says « Enregistré ». In « 30 jours » the figure is written in each day and the fill repeats it; an empty day is « – », never a zero.
 
