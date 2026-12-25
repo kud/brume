@@ -106,12 +106,15 @@ object Type {
     val tabOn = style(14, 14, 750)
 }
 
+/** The line height as a share of the size, so the lines stay as close whatever the size becomes. */
+private fun TextStyle.leading() = if (lineHeight.isEm) lineHeight else (lineHeight.value / fontSize.value).em
+
 /** [style] no larger than it would be at font scale [cap]: for titles, large already, and the tab names, which share one line. */
 @Composable
 fun capped(style: TextStyle, cap: Float): TextStyle {
     val density = LocalDensity.current
     if (density.fontScale <= cap) return style
-    return with(density) { style.copy(fontSize = (style.fontSize.value * cap).dp.toSp(), lineHeight = (style.lineHeight.value * cap).dp.toSp()) }
+    return with(density) { style.copy(fontSize = (style.fontSize.value * cap).dp.toSp(), lineHeight = style.leading()) }
 }
 
 /**
@@ -127,7 +130,7 @@ fun Fitted(text: String, style: TextStyle, modifier: Modifier = Modifier, among:
         if (widest <= room) 1f else 0.98f * room / widest
     }
     // Through pixels: large sizes grow less than small ones with the font scale, so a size in sp can't simply be multiplied.
-    val fitted = with(LocalDensity.current) { style.copy(fontSize = (style.fontSize.toPx() * fit).toSp(), lineHeight = (style.lineHeight.toPx() * fit).toSp()) }
+    val fitted = with(LocalDensity.current) { style.copy(fontSize = (style.fontSize.toPx() * fit).toSp(), lineHeight = style.leading()) }
     Text(text, Modifier.fillMaxWidth(), style = if (fit == 1f) style else fitted, textAlign = align)
 }
 
