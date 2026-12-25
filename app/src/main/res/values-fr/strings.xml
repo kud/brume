@@ -696,4 +696,14 @@
     <string name="breathe_rhythm">Rythme</string>
     <string name="breathe_more">Allure, durée et voix</string>
     <string name="intro_card_words">Écouter · Respirer · Noter</string>
+
+    <!-- The Motifs kit -->
+    <string name="tab_sounds">Sons</string>
+    <string name="state_on">activé</string>
+    <string name="state_off">désactivé</string>
+    <string name="too_loud_spoken">Trop fort. Coupe le son tout de suite</string>
+    <string name="short_patio">Terrasse</string>
+    <string name="short_storm">Orage</string>
+    <string name="short_fire">Feu</string>
+    <string name="short_train">Train</string>
 </resources>

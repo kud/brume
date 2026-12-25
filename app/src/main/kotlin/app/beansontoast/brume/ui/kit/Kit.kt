@@ -1,0 +1,292 @@
+package app.beansontoast.brume.ui.kit
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import app.beansontoast.brume.R
+import app.beansontoast.design.tabular
+
+/** What a tile wears: nothing, a ring and a tick while its sound plays, a ring and a pause mark while it waits. */
+enum class TileState { IDLE, PLAYING, PAUSED }
+
+private val TILE = 26.dp
+
+/** A sound: its motif, its name on a plate. A touch puts it in the mix or takes it out. */
+@Composable
+fun MotifTile(motif: Motif, name: String, state: TileState, onClick: () -> Unit, modifier: Modifier = Modifier, height: Dp = 120.dp, spoken: String = name) {
+    val t = LocalTokens.current
+    val source = remember { MutableInteractionSource() }
+    val on = state != TileState.IDLE
+    val shown by eased(if (on) 1f else 0f, Pace.SELECT)
+    val says = stringResource(if (on) R.string.state_on else R.string.state_off)
+    Box(modifier.height(height * LocalProportion.current).heightIn(min = 72.dp).pressed(source)
+        .drawBehind { ring(t.solid, 2.dp, 3.dp, TILE, shown) }.focusRing(source, TILE)
+        .clip(RoundedCornerShape(TILE)).motif(motif, t.night, small = false)
+        .toggleable(on, source, indication = null, role = Role.Button) { onClick() }
+        .semantics { stateDescription = says; contentDescription = spoken }) {
+        Plate(name, Modifier.align(Alignment.BottomStart).padding(8.dp), shown, mark = when (state) {
+            TileState.IDLE -> null; TileState.PLAYING -> Glyph.CHECK; TileState.PAUSED -> Glyph.PAUSE
+        })
+    }
+}
+
+/** A name over a motif, on its own ground so it always reads. [selected] 0 to 1 turns it to the solid. */
+@Composable
+fun Plate(name: String, modifier: Modifier = Modifier, selected: Float = 0f, mark: Glyph? = null) {
+    val t = LocalTokens.current
+    val ink = lerp(t.text, t.onSolid, selected)
+    Row(modifier.heightIn(min = 32.dp).clip(RoundedCornerShape(16.dp)).background(lerp(t.ground, t.solid, selected)).padding(horizontal = 12.dp, vertical = 5.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (mark != null) Icon(mark, color = ink, size = if (mark == Glyph.PAUSE) 14.dp else 18.dp)
+        Text(name, style = Type.tile, color = ink)
+    }
+}
+
+// --- Buttons ------------------------------------------------------------------------------------
+
+private val BUTTON = 24.dp
+
+/** The one thing to do here: at most one per screen. */
+@Composable
+fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, glyph: Glyph? = null, enabled: Boolean = true) =
+    Pill(text, onClick, modifier, glyph, enabled, primary = true)
+
+@Composable
+fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, glyph: Glyph? = null, enabled: Boolean = true, spoken: String? = null) =
+    Pill(text, onClick, modifier, glyph, enabled, primary = false, spoken = spoken)
+
+/** Cuts the sound at once. One look everywhere: the text colour on the ground, never tinted, faded or over a motif. */
+@Composable
+fun TooLoud(onClick: () -> Unit, modifier: Modifier = Modifier) =
+    SecondaryButton(stringResource(R.string.action_too_loud), onClick, modifier, Glyph.LOUD, spoken = stringResource(R.string.too_loud_spoken))
+
+@Composable
+private fun Pill(text: String, onClick: () -> Unit, modifier: Modifier, glyph: Glyph?, enabled: Boolean, primary: Boolean, spoken: String? = null) {
+    val t = LocalTokens.current
+    val source = remember { MutableInteractionSource() }
+    val ink = when { !enabled -> t.muted; primary -> t.onSolid; else -> t.text }
+    Row(modifier.heightIn(min = 64.dp).pressed(source).focusRing(source, BUTTON).clip(RoundedCornerShape(BUTTON))
+        .background(if (enabled && primary) t.solid else t.ground)
+        .then(if (enabled) Modifier.border(2.dp, if (primary) t.solid else t.text, RoundedCornerShape(BUTTON)) else Modifier.dashed(t.line, 2.dp, BUTTON))
+        .clickable(source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+        .then(if (spoken != null) Modifier.semantics { contentDescription = spoken } else Modifier)
+        .padding(horizontal = 14.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+        if (glyph != null) Icon(glyph, color = ink)
+        Text(text, Modifier.weight(1f, fill = false), style = Type.button, color = ink, textAlign = TextAlign.Center)
+    }
+}
+
+/** A border that says « not now » without colour: dashes. */
+fun Modifier.dashed(color: Color, width: Dp, radius: Dp): Modifier = drawBehind {
+    val w = width.toPx()
+    drawRoundRect(color, Offset(w / 2, w / 2), Size(size.width - w, size.height - w), CornerRadius(radius.toPx() - w / 2),
+        Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))))
+}
+
+/** Two buttons share the width; from font scale 1.3 they stack, the second (« Too loud ») lower. */
+@Composable
+fun Buttons(modifier: Modifier = Modifier, first: (@Composable (Modifier) -> Unit)?, second: (@Composable (Modifier) -> Unit)?) {
+    if (bigText()) Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        first?.invoke(Modifier.fillMaxWidth()); second?.invoke(Modifier.fillMaxWidth())
+    } else Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        first?.invoke(Modifier.weight(1f).fillMaxHeight()); second?.invoke(Modifier.weight(1f).fillMaxHeight())
+    }
+}
+
+/** A word that acts, 48 dp to touch: « All 15 sounds › », « Close ». */
+@Composable
+fun Link(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, lead: Glyph? = null, end: Glyph? = null) {
+    val source = remember { MutableInteractionSource() }
+    Row(modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).pressed(source).focusRing(source, 12.dp)
+        .clickable(source, indication = null, role = Role.Button, onClick = onClick),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (lead != null) Icon(lead)
+        Text(text, style = Type.row.tabular())
+        if (end != null) Icon(end)
+    }
+}
+
+// --- Choices ------------------------------------------------------------------------------------
+
+private val CHOICE = 16.dp
+
+/** One of a few: the chosen one is solid, ticked and heavier. */
+@Composable
+fun Choice(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, spoken: String? = null) {
+    val t = LocalTokens.current
+    val source = remember { MutableInteractionSource() }
+    val on by eased(if (selected) 1f else 0f, Pace.SELECT)
+    val ink = if (enabled) lerp(t.text, t.onSolid, on) else t.muted
+    Row(modifier.heightIn(min = 52.dp).pressed(source).focusRing(source, CHOICE).clip(RoundedCornerShape(CHOICE)).background(lerp(t.ground, t.solid, on))
+        .then(if (enabled) Modifier.border(1.5.dp, lerp(t.line, t.solid, on), RoundedCornerShape(CHOICE)) else Modifier.dashed(t.line, 1.5.dp, CHOICE))
+        .selectable(selected, source, indication = null, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+        .then(if (spoken != null) Modifier.semantics { contentDescription = spoken } else Modifier)
+        .padding(horizontal = 8.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+        if (selected) Icon(Glyph.CHECK, color = ink)
+        Text(text, style = (if (selected) Type.choiceOn else Type.choice).tabular(), color = ink, textAlign = TextAlign.Center)
+    }
+}
+
+/**
+ * A row of [Choice]s. Never narrower than their words: what doesn't fit goes on another line, each
+ * line filling the width, and from font scale 1.7 there is one per line.
+ */
+@Composable
+fun ChoiceRow(modifier: Modifier = Modifier, gap: Dp = 8.dp, choices: @Composable () -> Unit) {
+    val single = hugeText()
+    Layout(choices, modifier.fillMaxWidth().selectableGroup()) { items, c ->
+        val g = gap.roundToPx(); val width = c.maxWidth
+        val wants = items.map { it.maxIntrinsicWidth(Constraints.Infinity).coerceAtMost(width) }
+        val lines = mutableListOf<MutableList<Int>>()
+        items.indices.forEach { i ->
+            val line = lines.lastOrNull()
+            if (line == null || single || line.sumOf { wants[it] + g } + wants[i] > width) lines += mutableListOf(i) else line += i
+        }
+        val placed = arrayOfNulls<androidx.compose.ui.layout.Placeable>(items.size)
+        val at = arrayOfNulls<Pair<Int, Int>>(items.size)
+        var y = 0
+        lines.forEach { line ->
+            var spare = width - line.sumOf { wants[it] } - g * (line.size - 1)
+            // Even widths while the longest word allows it; otherwise what is left is shared out.
+            val even = (width - g * (line.size - 1)) / line.size
+            val widths = if (line.all { wants[it] <= even }) line.map { even } else line.mapIndexed { n, i -> val s = spare / (line.size - n); spare -= s; wants[i] + s }
+            val high = line.mapIndexed { n, i -> items[i].minIntrinsicHeight(widths[n]) }.max()
+            var x = 0
+            line.forEachIndexed { n, i ->
+                placed[i] = items[i].measure(Constraints.fixed(widths[n], high)); at[i] = x to y
+                x += widths[n] + g
+            }
+            y += high + g
+        }
+        layout(width, (y - g).coerceAtLeast(0)) { placed.forEachIndexed { i, p -> p!!.placeRelative(at[i]!!.first, at[i]!!.second) } }
+    }
+}
+
+// --- Rows ---------------------------------------------------------------------------------------
+
+private val ROW = 18.dp
+
+/** A thing with its live state in one line: touch opens it. */
+@Composable
+fun EntryRow(name: String, state: String?, onClick: () -> Unit, modifier: Modifier = Modifier, lead: (@Composable () -> Unit)? = null, end: @Composable () -> Unit = { Icon(Glyph.OPEN) }) {
+    val source = remember { MutableInteractionSource() }
+    RowShape(modifier.pressed(source).focusRing(source, ROW).clip(RoundedCornerShape(ROW)).background(LocalTokens.current.card)
+        .clickable(source, indication = null, role = Role.Button, onClick = onClick), name, state, lead, end)
+}
+
+/** The same, with a switch: the whole row turns it. */
+@Composable
+fun SwitchRow(name: String, state: String?, on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val source = remember { MutableInteractionSource() }
+    RowShape(modifier.pressed(source).focusRing(source, ROW).clip(RoundedCornerShape(ROW)).background(LocalTokens.current.card)
+        .toggleable(on, source, indication = null, role = Role.Switch, onValueChange = onChange), name, state, null) { Switch(on) }
+}
+
+@Composable
+private fun RowShape(modifier: Modifier, name: String, state: String?, lead: (@Composable () -> Unit)?, end: @Composable () -> Unit) {
+    Row(modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 9.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        lead?.invoke()
+        Column(Modifier.weight(1f)) {
+            Text(name, style = Type.row)
+            if (state != null) Text(state, style = Type.label.tabular(), color = LocalTokens.current.muted)
+        }
+        end()
+    }
+}
+
+/** On, the thumb is on the right and larger, on the solid; off, small on the left, in an outline. */
+@Composable
+private fun Switch(on: Boolean) {
+    val t = LocalTokens.current
+    val at by travelled(if (on) 1f else 0f, Pace.SELECT)
+    Box(Modifier.size(58.dp, 34.dp).drawBehind {
+        val w = 2.dp.toPx(); val r = CornerRadius(size.height / 2)
+        drawRoundRect(lerp(t.card, t.solid, at), cornerRadius = r)
+        drawRoundRect(lerp(t.line, t.solid, at), Offset(w / 2, w / 2), Size(size.width - w, size.height - w), r, Stroke(w))
+        val radius = (10.dp + 2.dp * at).toPx()
+        val left = 17.dp.toPx(); val right = size.width - 18.dp.toPx()
+        drawCircle(lerp(t.line, t.onSolid, at), radius, Offset(left + (right - left) * at, size.height / 2))
+    })
+}
+
+// --- Tabs ---------------------------------------------------------------------------------------
+
+/** The four places, always here and always in this order. */
+enum class Tab(val label: Int, val glyph: Glyph) {
+    SOUNDS(R.string.tab_sounds, Glyph.SOUNDS),
+    BREATH(R.string.tab_breath, Glyph.BREATH),
+    JOURNAL(R.string.tab_journal, Glyph.JOURNAL),
+    SETTINGS(R.string.settings_title, Glyph.SETTINGS),
+}
+
+@Composable
+fun TabBar(selected: Tab, onTab: (Tab) -> Unit, modifier: Modifier = Modifier) {
+    val t = LocalTokens.current
+    val at by travelled(selected.ordinal.toFloat(), Pace.TAB)
+    Row(modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp).widthIn(max = Space.column).fillMaxWidth().height(72.dp)
+        .clip(RoundedCornerShape(28.dp)).background(t.card).padding(6.dp)
+        .drawBehind {
+            val w = size.width / Tab.entries.size
+            drawRoundRect(t.solid, Offset(w * at, 0f), Size(w, size.height), CornerRadius(22.dp.toPx()))
+        }.selectableGroup()) {
+        Tab.entries.forEach { tab ->
+            val source = remember { MutableInteractionSource() }
+            val on = tab == selected
+            // The word takes the indicator's ink as the indicator reaches it, so it reads all the way.
+            val ink = lerp(t.muted, t.onSolid, (1f - kotlin.math.abs(at - tab.ordinal)).coerceIn(0f, 1f))
+            Column(Modifier.weight(1f).fillMaxHeight().focusRing(source, 22.dp).clip(RoundedCornerShape(22.dp))
+                .selectable(on, source, indication = null, role = Role.Tab) { onTab(tab) },
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
+                Icon(tab.glyph, color = ink)
+                Text(stringResource(tab.label), style = capped(if (on) Type.tabOn else Type.tab, TAB_CAP), color = ink, softWrap = false)
+            }
+        }
+    }
+}
