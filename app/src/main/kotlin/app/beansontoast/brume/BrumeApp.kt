@@ -1,12 +1,16 @@
 package app.beansontoast.brume
 
-import app.beansontoast.brume.playback.watchOutputs
 import android.app.Application
 import android.content.Context
+import android.media.AudioManager
 import app.beansontoast.brume.data.BrumeDatabase
 import app.beansontoast.brume.data.Journal
+import app.beansontoast.brume.playback.Bells
 import app.beansontoast.brume.playback.Player
+import app.beansontoast.brume.playback.watchOutputs
 import app.beansontoast.brume.sync.Sync
+import app.beansontoast.brume.voice.Voice
+import app.beansontoast.brume.voice.VoiceConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -25,6 +29,14 @@ class AppGraph(app: Application) {
     val settings = Settings(app)
     val player = Player(app, journal, scope).also { p -> watchOutputs(app, p::onOutput) }
     val sync = Sync(app, database, journal, settings, player, scope).also { it.start() }
+    val bells = Bells(nativeSampleRate(app))
+    val voice = Voice(app)
+}
+
+private fun nativeSampleRate(context: Context): Int {
+    val raw = context.getSystemService(AudioManager::class.java)
+        ?.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)?.toIntOrNull()
+    return raw?.takeIf { it in 44_100..96_000 } ?: 48_000
 }
 
 class Settings(context: Context) {
@@ -124,7 +136,7 @@ class Settings(context: Context) {
         get() = prefs.getString(MEDITATION_CHOICE, null)
         set(v) = prefs.edit().putString(MEDITATION_CHOICE, v).apply()
     var meditationMinutes: Int
-        get() = prefs.getInt(MEDITATION_MINUTES, 10)
+        get() = prefs.getInt(MEDITATION_MINUTES, 5)
         set(v) = prefs.edit().putInt(MEDITATION_MINUTES, v).apply()
     var meditationHaptics: Boolean
         get() = prefs.getBoolean(MEDITATION_HAPTICS, true)
@@ -132,6 +144,34 @@ class Settings(context: Context) {
     var meditationSound: Boolean
         get() = prefs.getBoolean(MEDITATION_SOUND, false)
         set(v) = prefs.edit().putBoolean(MEDITATION_SOUND, v).apply()
+    /** Optional interval bell in minutes for unguided sits (null = start and end only). */
+    var meditationInterval: Int?
+        get() = prefs.getInt(MEDITATION_INTERVAL, 0).takeIf { it > 0 }
+        set(v) = prefs.edit().putInt(MEDITATION_INTERVAL, v ?: 0).apply()
+
+    private val _voiceConfig = MutableStateFlow(
+        VoiceConfig(
+            voiceId = prefs.getString(VOICE_ID, null),
+            rate = prefs.getFloat(VOICE_RATE, Voice.DEFAULT_RATE).coerceIn(Voice.RATE_MIN, Voice.RATE_MAX),
+            pitch = prefs.getFloat(VOICE_PITCH, Voice.DEFAULT_PITCH).coerceIn(Voice.PITCH_MIN, Voice.PITCH_MAX),
+        ),
+    )
+    /** Device-local offline guide voice choice, cadence and timbre. */
+    val voiceConfig: StateFlow<VoiceConfig> = _voiceConfig
+
+    fun setVoiceConfig(config: VoiceConfig) {
+        val clean = VoiceConfig(
+            voiceId = config.voiceId,
+            rate = config.rate.coerceIn(Voice.RATE_MIN, Voice.RATE_MAX),
+            pitch = config.pitch.coerceIn(Voice.PITCH_MIN, Voice.PITCH_MAX),
+        )
+        prefs.edit().apply {
+            if (clean.voiceId == null) remove(VOICE_ID) else putString(VOICE_ID, clean.voiceId)
+            putFloat(VOICE_RATE, clean.rate)
+            putFloat(VOICE_PITCH, clean.pitch)
+        }.apply()
+        _voiceConfig.value = clean
+    }
 
     /** The scene last used, this phone only: Brume reopens where it was left, never on a guess. */
     var scene: String?
@@ -156,6 +196,10 @@ class Settings(context: Context) {
         const val MEDITATION_MINUTES = "meditation_minutes"
         const val MEDITATION_HAPTICS = "meditation_haptics"
         const val MEDITATION_SOUND = "meditation_sound"
+        const val MEDITATION_INTERVAL = "meditation_interval"
+        const val VOICE_ID = "voice_id"
+        const val VOICE_RATE = "voice_rate"
+        const val VOICE_PITCH = "voice_pitch"
         const val MODULES_AT = "modules_at"
         const val BREATH_PATTERN = "breath_pattern"
         const val BREATH_MINUTES = "breath_minutes"

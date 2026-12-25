@@ -696,4 +696,56 @@
     <string name="breathe_rhythm">Rythme</string>
     <string name="breathe_more">Allure, durée et voix</string>
     <string name="intro_card_words">Écouter · Respirer · Noter</string>
+
+    <!-- Rubriques éditoriales de l'accueil -->
+    <string name="home_group_practices">Pratiques</string>
+    <string name="home_group_track">Suivi &amp; Savoir</string>
+
+    <!-- Méditation guidée du soir et lignes 15 min -->
+    <string name="med_evening">Soir &amp; relâchement</string>
+    <string name="med_evening_line">Laisser le corps se déposer pour la nuit</string>
+    <string name="med_evening_word">Déposer</string>
+    <string name="med_say_breath_w6">Chaque expiration laisse un peu plus d\'espace, sans hâte.</string>
+    <string name="med_say_breath_w7">Rien à retenir. Simplement ce souffle, puis le suivant.</string>
+    <string name="med_say_body_feet">Commencez par les pieds, lourds et posés sur leur appui.</string>
+    <string name="med_say_body_whole">Sentez tout le corps d\'un seul tenant, simplement au repos.</string>
+    <string name="med_say_sounds_w6">Laissez les sons lointains et proches partager le même espace calme.</string>
+    <string name="med_say_sounds_w7">Restez à l\'écoute, sans rien repousser ni retenir.</string>
+    <string name="med_say_evening_anchor">Laissez votre poids se déposer sur votre appui. La journée est derrière vous.</string>
+    <string name="med_say_evening_notice">Desserrez doucement la mâchoire et laissez la langue reposer au calme.</string>
+    <string name="med_say_evening_w1">Laissez vos épaules redescendre un peu plus loin de vos oreilles.</string>
+    <string name="med_say_evening_w2">Détendez le contour des yeux et la largeur du front.</string>
+    <string name="med_say_evening_w3">À chaque expiration, confiez un peu plus de poids au matelas ou au fauteuil.</string>
+    <string name="med_say_evening_w4">Si des pensées de la journée passent, remettez-les simplement à demain.</string>
+    <string name="med_say_evening_w5">Laissez le son présent rester en arrière-plan, sans lutter contre lui.</string>
+    <string name="med_say_evening_w6">Sentez vos mains tièdes et posées, tout à fait tranquilles.</string>
+    <string name="med_say_evening_w7">Rien à finir, rien à forcer. Simplement du repos.</string>
+
+    <!-- Cloche d'intervalle pour le minuteur silencieux -->
+    <string name="med_interval_title">Cloche d\'intervalle</string>
+    <string name="med_interval_none">Aucune</string>
+    <string name="med_interval_every">Toutes les %1$d min</string>
+
+    <!-- Choix et réglage de la voix hors ligne -->
+    <string name="voice_settings_title">Voix du guide</string>
+    <string name="voice_auto">Automatique (meilleure voix locale)</string>
+    <string name="voice_auto_short">Auto</string>
+    <string name="voice_choice_title">Voix hors ligne installées</string>
+    <string name="voice_option_label">Voix %1$d · %2$s</string>
+    <string name="voice_option_hq">Voix %1$d · %2$s · Haute qualité</string>
+    <string name="voice_rate_title">Cadence</string>
+    <string name="voice_rate_slow">Très posée</string>
+    <string name="voice_rate_calm">Posée</string>
+    <string name="voice_rate_natural">Naturelle</string>
+    <string name="voice_pitch_title">Timbre</string>
+    <string name="voice_pitch_warm">Chaleureux</string>
+    <string name="voice_pitch_natural">Naturel</string>
+    <string name="voice_pitch_bright">Clair</string>
+    <string name="voice_preview">Écouter un extrait</string>
+    <string name="voice_preview_sample">Installez-vous doucement. Laissez simplement les sons autour de vous rester calmes, sans hâte.</string>
+    <string name="voice_install_more">Autres voix sur Android</string>
+    <string name="voice_install_more_summary">Ouvrir la synthèse vocale du téléphone pour ajouter des voix hors ligne de haute qualité</string>
+    <string name="voice_configure">Choisir la voix et le timbre</string>
+    <string name="voice_page_voice">Voix</string>
+    <string name="voice_page_tone">Cadence &amp; timbre</string>
 </resources>

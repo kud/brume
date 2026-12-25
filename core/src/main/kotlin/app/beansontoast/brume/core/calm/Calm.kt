@@ -10,13 +10,13 @@ package app.beansontoast.brume.core.calm
  * wander-and-return stretches whose silences grow, then close. Respiration, Corps and Sons share
  * the timing and differ in what the words before the start and the step word name.
  */
-enum class Guided { BREATH, BODY, SOUNDS }
+enum class Guided { BREATH, BODY, SOUNDS, EVENING }
 
 /** What a part of a session is for. */
 enum class Part { ARRIVE, ANCHOR, WANDER, CLOSE, SETTLE, SIT, RETURN }
 
 /** The guided lengths, in minutes. */
-val GUIDED_MINUTES = listOf(3, 5, 10)
+val GUIDED_MINUTES = listOf(3, 5, 10, 15)
 
 /** The guided shape for [minutes]: arrive, anchor, growing silences, close; exactly [minutes] long. */
 fun guided(minutes: Int): Timeline {
@@ -24,7 +24,8 @@ fun guided(minutes: Int): Timeline {
         3 -> listOf(40, 50)
         5 -> listOf(45, 60, 75)
         10 -> listOf(60, 75, 90, 110, 130)
-        else -> throw IllegalArgumentException("guided sessions are 3, 5 or 10 minutes")
+        15 -> listOf(80, 90, 100, 110, 120, 130, 135)
+        else -> throw IllegalArgumentException("guided sessions are 3, 5, 10 or 15 minutes")
     }
     val arrive = if (minutes == 3) 30 else 45
     val anchor = when (minutes) { 3 -> 40; 5 -> 45; else -> 60 }
@@ -39,18 +40,26 @@ val SIT_MINUTES = listOf(5, 10, 15, 20)
 /** How long the timer's soft start and soft end each last, in seconds. */
 const val SIT_SOFT_SECONDS = 20
 
-/** A sit of [minutes]: settle, sit, come back. Exactly [minutes] long; bells only at the start and the end. */
-fun sit(minutes: Int): Timeline {
-    require(minutes * 60 > 2 * SIT_SOFT_SECONDS) { "a sit must be longer than its soft start and end" }
-    return Timeline(listOf(SIT_SOFT_SECONDS, minutes * 60 - 2 * SIT_SOFT_SECONDS, SIT_SOFT_SECONDS),
-        listOf(Part.SETTLE, Part.SIT, Part.RETURN), bellEachStep = false)
+/**
+ * A sit of [minutes]: settle, sit, come back. Exactly [minutes] long; bells at the start and end,
+ * plus optional gentle interval bells every [intervalMinutes] inside the sit.
+ */
+fun sit(minutes: Int, intervalMinutes: Int? = null): Timeline {
+    val total = minutes * 60
+    require(total > 2 * SIT_SOFT_SECONDS) { "a sit must be longer than its soft start and end" }
+    val extras = if (intervalMinutes != null && intervalMinutes > 0) {
+        val step = intervalMinutes * 60
+        generateSequence(step) { it + step }.takeWhile { it < total - SIT_SOFT_SECONDS }.filter { it > SIT_SOFT_SECONDS }.toList()
+    } else emptyList()
+    return Timeline(listOf(SIT_SOFT_SECONDS, total - 2 * SIT_SOFT_SECONDS, SIT_SOFT_SECONDS),
+        listOf(Part.SETTLE, Part.SIT, Part.RETURN), bellEachStep = false, extraBells = extras)
 }
 
 /** How a bell rings: the start and the end at full strength, a step change softer. */
 enum class Ring(val strength: Float) { START(1f), STEP(0.6f), END(1f) }
 
 /** Parts of whole seconds, in order, and whether every step change rings a bell. */
-data class Timeline(val steps: List<Int>, val parts: List<Part>, val bellEachStep: Boolean) {
+data class Timeline(val steps: List<Int>, val parts: List<Part>, val bellEachStep: Boolean, val extraBells: List<Int> = emptyList()) {
     init {
         require(steps.isNotEmpty() && steps.all { it > 0 }) { "every step lasts at least a second" }
         require(parts.size == steps.size) { "one part per step" }
@@ -58,10 +67,11 @@ data class Timeline(val steps: List<Int>, val parts: List<Part>, val bellEachSte
 
     val totalSeconds: Int = steps.sum()
 
-    /** When each bell rings, in whole seconds from the start: the start, each step change (guided), the end. */
+    /** When each bell rings, in whole seconds from the start: the start, each step change (guided) or interval, the end. */
     val bells: List<Pair<Int, Ring>> get() {
         val changes = if (bellEachStep) steps.runningFold(0) { a, s -> a + s }.drop(1).dropLast(1).map { it to Ring.STEP } else emptyList()
-        return listOf(0 to Ring.START) + changes + listOf(totalSeconds to Ring.END)
+        val extras = extraBells.filter { it in 1 until totalSeconds }.map { it to Ring.STEP }
+        return (listOf(0 to Ring.START) + changes + extras + listOf(totalSeconds to Ring.END)).distinctBy { it.first }.sortedBy { it.first }
     }
 
     /** The bells that fall in (from, to], for a clock that moves in ticks; the start bell when from < 0. */
