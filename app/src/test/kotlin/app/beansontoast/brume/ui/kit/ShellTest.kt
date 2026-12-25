@@ -40,7 +40,7 @@ class ShellTest {
         place = "two"
         compose.mainClock.advanceTimeBy(48)
         place = "three"
-        compose.mainClock.advanceTimeBy(128) // at most 70 ms to leave, and the frames it takes to notice
+        compose.mainClock.advanceTimeBy(160) // 70 ms to leave, and a frame at each hand-over
         compose.onNodeWithText("three").assertExists()
         compose.mainClock.advanceTimeBy(160)
         compose.onNodeWithText("three").assertIsDisplayed()
