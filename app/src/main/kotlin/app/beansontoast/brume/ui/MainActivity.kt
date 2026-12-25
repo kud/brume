@@ -1,11 +1,19 @@
 package app.beansontoast.brume.ui
 
-import androidx.compose.foundation.layout.statusBarsPadding
-import app.beansontoast.design.Motion
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.Crossfade
+import androidx.activity.compose.PredictiveBackHandler
+import app.beansontoast.brume.ui.kit.BackDrag
+import kotlinx.coroutines.CancellationException
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
+import app.beansontoast.brume.playback.House
+import app.beansontoast.brume.ui.kit.EntryRow
+import app.beansontoast.brume.ui.kit.MotifsTheme
+import app.beansontoast.brume.ui.kit.Page
+import app.beansontoast.brume.ui.kit.Pages
+import app.beansontoast.brume.ui.kit.Shell
+import app.beansontoast.brume.ui.kit.Tab
 import app.beansontoast.brume.playback.Bells
-import app.beansontoast.brume.core.sound.Mix
 import app.beansontoast.brume.core.sound.LevelRules
 import app.beansontoast.brume.core.sound.Bell
 import app.beansontoast.brume.playback.openOutputSwitcher
@@ -46,7 +54,6 @@ import app.beansontoast.brume.AppGraph
 import app.beansontoast.brume.BrumeApp
 import app.beansontoast.brume.BuildConfig
 import app.beansontoast.brume.R
-import app.beansontoast.brume.core.NightHours
 import app.beansontoast.brume.core.region.Country
 import app.beansontoast.brume.core.learn.Learn
 import androidx.compose.ui.res.stringResource
@@ -65,7 +72,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
-import java.time.LocalTime
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -79,7 +85,7 @@ class MainActivity : ComponentActivity() {
         val graph = (application as BrumeApp).graph
         // Sync pulls the other phone's changes on the way in and pushes this one's on the way out.
         lifecycle.addObserver(LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_START) graph.sync.request()
+            if (event == Lifecycle.Event.ON_START) { graph.player.onReturn(); graph.sync.request() }
             if (event == Lifecycle.Event.ON_STOP) graph.sync.flush()
         })
         setContent { BrumeRoot(graph, intro) }
@@ -92,23 +98,26 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val nightHours by graph.settings.nightHours.collectAsStateWithLifecycle()
-    val night = nightHours && NightHours.contains(LocalTime.now().hour)
-    // Brume opens on home, the choice of every function (Erwann, 2026-11-01); each opens its own
-    // screen and the ✕ or Back comes home. Null is home.
-    var place by rememberSaveable { mutableStateOf<String?>(null) }
-    val fn = place?.let { name -> Fn.entries.firstOrNull { it.name == name } }
+    // The day on the wall, not the day Brume was opened: derived, so only a new day redraws the root.
+    val now = rememberNow()
+    val today by remember { derivedStateOf { now.value.toLocalDate() } }
+    val nightNow by rememberNightHours()
+    val night = nightHours && nightNow
+    // Four tabs, each with its own pages open, as a "/"-joined stack: leaving a tab keeps its place.
+    var tab by rememberSaveable { mutableStateOf(Tab.SOUNDS) }
+    val stacks = rememberSaveable(saver = listSaver<SnapshotStateList<String>, String>(save = { it.toList() }, restore = { it.toMutableStateList() })) {
+        Tab.entries.map { "" }.toMutableStateList()
+    }
+    val stack = stacks[tab.ordinal].split('/').filter { it.isNotEmpty() }
+    fun push(page: String) { stacks[tab.ordinal] = (stack + page).joinToString("/") }
+    fun pop() { stacks[tab.ordinal] = stack.dropLast(1).joinToString("/") }
+    /** Straight to a page, wherever it lives. */
+    fun open(where: Tab, page: String) { stacks[where.ordinal] = page; tab = where }
     val modules by graph.settings.modules.collectAsStateWithLifecycle()
     val chosenCountry by graph.settings.country.collectAsStateWithLifecycle()
     val guessedCountry = remember { guessCountry(context) }
     val chosen = chosenCountry?.let { name -> Country.entries.firstOrNull { it.name == name } }
     val country = chosen ?: guessedCountry
-    // Brume reopens on the scene last used (Iris, 2026-10-31): the clock never picks one for him,
-    // which is what he disliked in dev.11. The first time, Settle, the scene that assumes nothing.
-    var scene by rememberSaveable { mutableStateOf(Scene.entries.firstOrNull { it.name == graph.settings.scene } ?: Scene.SETTLE) }
-    // A scene whose module was just switched off, here or on the other phone, falls back to Settle,
-    // and a function switched off while open gives way to home.
-    LaunchedEffect(modules) { if (scene !in modules.scenes()) scene = Scene.SETTLE }
-    LaunchedEffect(modules, fn) { if (fn != null && !modules.allows(fn)) place = null }
     var breath by remember {
         mutableStateOf(BreathSetup(
             // The ids are the old pattern names. 5-5 left the set (2026-11-01): a stored 5-5 becomes
@@ -139,15 +148,15 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     val voiceState by voice.state.collectAsStateWithLifecycle()
     val pickerHint = remember { !graph.settings.pickerHintSeen }
     val player by graph.player.ui.collectAsStateWithLifecycle()
-    // Tones is a practice, not a background: leaving its screen pauses it. The comfort sounds play
-    // on across screens, with the mini player on home (Erwann, 2026-10-31 and 2026-11-01).
-    LaunchedEffect(fn, player.playing, player.mode) {
-        if (player.playing && player.mode == SoundEngine.Mode.TONES && fn != Fn.TONES) graph.player.pause(EndedBy.USER)
+    val listening = graph.listening
+    // The mix of the hour: Sleep from 22:00 to 06:00, Settle the rest of the day, read as Brume comes to the screen.
+    val house = if (nightNow) House.SLEEP else House.SETTLE
+    // Tones is a practice, not a background: leaving its page pauses it. The sounds play on everywhere.
+    val onTones = tab == Tab.SOUNDS && stack.lastOrNull() in setOf("tones", "tones-how")
+    LaunchedEffect(onTones, player.playing, player.mode) {
+        if (player.playing && player.mode == SoundEngine.Mode.TONES && !onTones) graph.player.pause(EndedBy.USER)
     }
     val checkIns by graph.journal.checkIns.collectAsStateWithLifecycle(emptyList())
-    // The day on the wall, not the day Brume was opened: derived, so only a new day redraws the root.
-    val now = rememberNow()
-    val today by remember { derivedStateOf { now.value.toLocalDate() } }
     val weekSeconds by remember(today) { graph.journal.weekSeconds(today) }.collectAsStateWithLifecycle(0L)
     var journalMessage by remember { mutableStateOf<String?>(null) }
 
@@ -188,47 +197,20 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
         import = { importFile.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
     )
 
-    // Pages opened inside a tab, as a "/"-joined stack: "topic:3", "card:c3_1", "settings", "about", "tones-how". Cleared on a tab change.
-    var pages by rememberSaveable { mutableStateOf("") }
-    val stack = pages.split('/').filter { it.isNotEmpty() }
-    fun push(page: String) { pages = (stack + page).joinToString("/") }
-    fun pop() { pages = stack.dropLast(1).joinToString("/") }
     // The introduction shows once, on first launch, and again from About Brume. Finishing or skipping marks it seen.
     var showIntro by rememberSaveable { mutableStateOf(!graph.settings.introSeen) }
     // The update sheet (github build only; the fdroid build's stand-ins draw nothing).
     var showUpdate by rememberSaveable { mutableStateOf(false) }
 
-    // A sound scene keeps its own mix: any change to its sounds or timer is saved to it at once.
-    fun keepMix() { if (scene.sounds) graph.settings.setSceneMix(scene.name, Mix.of(graph.player.ui.value).encode()) }
-    // Opening a sound scene brings its mix back. Opening it is his own gesture, and levels stay his,
-    // per headphones, so a scene never makes anything louder. Never on the first visit: the scene
-    // then starts from the mix already chosen, so nothing is lost when scenes arrive.
-    fun goScene(next: Scene) {
-        scene = next
-        graph.settings.scene = next.name
-        if (!next.sounds) return
-        val mix = Mix.decode(graph.settings.sceneMix(next.name)) ?: return keepMix()
-        val now = graph.player.ui.value
-        graph.player.setMix(mix.layers)
-        // The tone pattern playing keeps its own timer until a sound scene is played.
-        if (mix.timer != now.timerMinutes && !(now.playing && now.mode == SoundEngine.Mode.TONES)) graph.player.setTimer(mix.timer)
-    }
-    // Home and back: every function opens from home with an empty page stack.
-    fun home() { pages = ""; place = null }
-    fun open(next: Fn) {
-        when (next) { Fn.SLEEP -> goScene(Scene.SLEEP); Fn.SETTLE -> goScene(Scene.SETTLE); Fn.TONES -> goScene(Scene.TONES); else -> Unit }
-        pages = ""; place = next.name
-    }
     val actions = ListenActions(
-        add = { graph.player.add(it); keepMix() },
-        remove = { graph.player.remove(it); keepMix() },
+        add = listening::touch,
+        remove = listening::remove,
         level = graph.player::setLevel,
-        tone = { s, t -> graph.player.setTone(s, t); keepMix() },
-        timer = { graph.player.setTimer(it); keepMix() },
+        tone = listening::setTone,
+        timer = listening::setTimer,
         toggle = graph.player::toggle,
         tooLoud = graph.player::tooLoud,
         mode = graph.player::selectMode,
-        open = { pages = "" },
         balance = graph.player::setBalance,
         output = { openOutputSwitcher(context) },
         tones = ToneActions(
@@ -274,7 +256,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     // plays, so neither is ever louder than the session.
     val sessionLevel = player.levels.values.maxOrNull() ?: LevelRules.DEFAULT_LEVEL
     // The voice wakes when Respirer (and its setup sheet) is in view, so its row can say if it is missing.
-    val voiceNear = stack.isEmpty() && fn == Fn.BREATHE
+    val voiceNear = tab == Tab.BREATH
     LaunchedEffect(voiceNear) { if (voiceNear) voice.prepare() }
 
     fun keepBreath(it: BreathSetup) {
@@ -289,7 +271,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
         graph.settings.meditationHaptics = it.haptics; graph.settings.meditationSound = it.sound
         graph.settings.meditationVoice = it.voice
     }
-    // Settings and Mon acouphène open from home, and from Learn and Tones as pages: one body each.
+    // Settings and the search for the sound heard, one body each.
     val settingsPage: @Composable (() -> Unit) -> Unit = { onBack ->
         SettingsScreen(nightHours = nightHours, onNightHours = graph.settings::setNightHours, onBack = onBack,
             sync = syncState, syncMessage = syncMessage, syncActions = syncActions,
@@ -307,19 +289,18 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
             tooLoud = probe::tooLoud,
             save = { scope.launch { graph.journal.saveProfile(it) } },
             delete = { scope.launch { graph.journal.deleteProfile(it) } },
-            // The comfort sound joins the mix as one more layer, in a sound scene, at the level in words he sets.
+            // The comfort sound joins the mix as one more layer, at the level in words he sets.
             comfort = { band ->
-                open(Fn.SLEEP)
-                graph.player.add(Sound.Band(band.centre, band.widthTenths)); keepMix()
+                val sound = Sound.Band(band.centre, band.widthTenths)
+                if (!player.held || sound !in player.sounds) listening.touch(sound)
+                open(Tab.SOUNDS, "sounds")
             },
         ))
     }
 
-    BrumeTheme(dark = isSystemInDarkTheme(), night = night) {
+    MotifsTheme(night = isSystemInDarkTheme() || night) {
         CompositionLocalProvider(LocalCountry provides country) {
             Box(Modifier.fillMaxSize()) {
-                // Introduction, a session and home give way to each other by a slow cross-fade, each
-                // drawn from its own key so the one leaving keeps its state (docs/motion.md).
                 val route = when {
                     showIntro -> Route(Route.INTRO)
                     breathStartedAt != null -> Route(Route.BREATH, breathStartedAt)
@@ -327,14 +308,14 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                     meditationStartedAt != null -> Route(Route.MEDITATION, meditationStartedAt)
                     else -> Route(Route.HOME)
                 }
-                Crossfade(route, Modifier.fillMaxSize(), animationSpec = Motion.tween(Motion.CALM), label = "route") { r ->
+                val here = Place(tab, stack.joinToString("/"))
+                Pages(route, from = { _, _ -> 0 }, modifier = Modifier.fillMaxSize()) { r ->
                 if (r.kind == Route.INTRO) {
                     Onboarding(onFinish = { setPitch ->
                         graph.settings.setIntroSeen()
                         showIntro = false
-                        // Replayed from About Brume, Later returns there; on first launch, home.
                         // Setting the pitch from the intro turns Tones back on if it was off.
-                        if (setPitch) { if (!modules.tones) graph.settings.setModules(modules.copy(tones = true)); open(Fn.TONES); pages = "tones" }
+                        if (setPitch) { if (!modules.tones) graph.settings.setModules(modules.copy(tones = true)); open(Tab.SOUNDS, "tones") }
                     })
                 } else if (r.kind == Route.PRELUDE) {
                     BackHandler { endBreath() }
@@ -350,87 +331,92 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                     MeditationSession(meditation, r.at!!, night, onEnd = ::endBreath, onBell = { bells.ring(Bell.gain(sessionLevel, it.strength)) },
                         speak = { line: Line -> voice.say(resources.getString(line.text()), gain, flush = false) }.takeIf { meditation.voice })
                 } else {
-                    // Home, a function's own screen, or a page inside it: the next one slides in from the
-                    // right over the last, which moves a quarter left; ✕, ‹ and Back slide it out to the
-                    // right (Erwann, 2026-11-01: « je préfère un slide »; docs/motion.md). Reduced
-                    // motion cross-fades. Back pops a page, then comes home.
-                    val reducedNav = app.beansontoast.design.rememberReducedMotion()
-                    AnimatedContent(Place(fn, stack.lastOrNull(), stack.size), Modifier.fillMaxSize(), label = "place",
-                        transitionSpec = { Motion.push(reducedNav, forward = targetState.depth >= initialState.depth) }) { (shownFn, page, _) ->
-                    if (shownFn == null) {
-                        HomeScreen(modules.fns(), onOpen = ::open,
-                            mini = if (player.playing && player.mode == SoundEngine.Mode.SOUNDS) {
-                                { MiniPlayer(chosenSound(context, player), onPause = { graph.player.pause(EndedBy.USER) },
-                                    onOpen = { open(if (scene.sounds) Fn.entries.first { it.name == scene.name } else Fn.SETTLE) }) }
-                            } else null)
-                        return@AnimatedContent
-                    }
-                    BackHandler { if (page != null) pop() else home() }
-                    // The frame owns the title (Iris, phase 2): ✕ at a function's root, ‹ on a page inside it,
-                    // the name centred on the same row and never repeated by the screen.
-                    val title = when {
-                        page == null -> stringResource(shownFn.title)
-                        page.startsWith("topic:") -> topicName(context, page.removePrefix("topic:").toInt())
-                        page.startsWith("card:") -> Learn.card(page.removePrefix("card:"))?.let { topicName(context, it.topic) }
-                        page == "about" -> stringResource(R.string.about_brume)
-                        page == "tones-how" -> stringResource(R.string.tones_how)
-                        page == "sounds" -> stringResource(R.string.scene_sounds)
-                        page == "tones" -> stringResource(R.string.tab_tones)
-                        page == "settings" -> stringResource(R.string.settings_title)
-                        page == "finder" -> stringResource(R.string.finder_title)
-                        else -> stringResource(shownFn.title)
-                    }
-                    FnFrame(onClose = if (page == null) ::home else null, onBack = if (page != null) ::pop else null, title = title,
-                        land = if (shownFn == Fn.BREATHE || shownFn == Fn.SLEEP || shownFn == Fn.SETTLE) Land.QUIET else Land.SKY) {
-                    when {
-                        page?.startsWith("topic:") == true -> LearnTopicScreen(page.removePrefix("topic:").toInt(), onBack = ::pop, onCard = { push("card:$it") })
-                        page == "about" -> AboutScreen(version = BuildConfig.VERSION_NAME, onIntro = { showIntro = true }, onBack = ::pop,
-                            updates = { UpdatesAbout(onOpen = { showUpdate = true }) })
-                        page == "tones-how" -> TonesHowScreen(onBack = ::pop)
-                        page == "sounds" -> SoundsScreen(player, actions, onBack = ::pop, hint = pickerHint, onHintSeen = graph.settings::setPickerHintSeen)
-                        page == "tones" -> TonesScreen(player, actions, onHow = { push("tones-how") }, onFinder = { push("finder") })
-                        page == "settings" -> settingsPage(::pop)
-                        page == "finder" -> finderPage(::pop)
-                        page?.startsWith("card:") == true -> {
-                            // "card:c3_1" from the library or a Journal tag; Next walks the reading order in place.
-                            val card = Learn.card(page.removePrefix("card:"))
-                            if (card == null) LaunchedEffect(page) { pop() }
-                            else LearnCardScreen(card, backLabel = stringResource(R.string.learn_back), onBack = ::pop,
-                                onNext = { pages = (stack.dropLast(1) + "card:$it").joinToString("/") })
+                    // Back closes a page, then comes to Sounds, then leaves. The page follows the finger.
+                    val drag = remember { BackDrag() }
+                    PredictiveBackHandler(enabled = stack.isNotEmpty() || tab != Tab.SOUNDS) { events ->
+                        try {
+                            events.collect { drag.at = it.progress }
+                            if (stack.isNotEmpty()) pop() else tab = Tab.SOUNDS
+                        } catch (e: CancellationException) {
+                            drag.at = 0f
+                            throw e
                         }
-                        else -> when (shownFn) {
-                        Fn.SLEEP, Fn.SETTLE, Fn.TONES -> SoloScene(
-                            scene = Scene.valueOf(shownFn.name), ui = player, actions = actions,
-                            onSounds = { push("sounds") }, onTonesSetup = { push("tones") },
-                            // An empty scene's suggestion, on his tap: its sounds and timer become the scene's mix, then it starts, fading in.
-                            onSuggest = { mix ->
-                                graph.player.setMix(mix.layers); graph.player.setTimer(mix.timer)
-                                keepMix(); graph.player.play()
-                            },
-                        )
-                        Fn.BREATHE -> BreatheScreen(breath, onChange = ::keepBreath, onStart = ::startBreath,
-                            soundName = chosenSound(context, player).ifEmpty { null }, voice = voiceState)
-                        Fn.MEDITATE -> MeditateScreen(meditation, chosenSound(context, player).ifEmpty { null }, voiceState,
-                            onChange = ::keepMeditation, onStart = ::startMeditation)
-                        Fn.EAR -> finderPage(::home)
-                        Fn.JOURNAL -> JournalScreen(
-                            checkIns = checkIns,
-                            weekSeconds = weekSeconds,
-                            today = today,
-                            message = journalMessage,
-                            onSave = { loudness, bother, note ->
-                                scope.launch {
-                                    graph.journal.save(CheckIn.of(today, loudness, bother, note))
-                                    journalMessage = resources.getString(R.string.journal_saved)
+                    }
+                    Shell(
+                        tab, onTab = { if (it == tab) stacks[it.ordinal] = "" else tab = it },
+                        sounding = player.playing, onPause = { graph.player.pause(EndedBy.USER) }, onTooLoud = graph.player::tooLoud,
+                    ) {
+                    Pages(here, from = Place::side, modifier = Modifier.fillMaxSize(), back = drag) { place ->
+                        val at = place.pages.substringAfterLast('/')
+                        val back: (() -> Unit)? = if (place.pages.isEmpty()) null else ::pop
+                        when (place.tab) {
+                            Tab.SOUNDS -> when (at) {
+                                "" -> SoundsHome(player, house, listening.mixOf(house), SoundsNav(
+                                    resume = {
+                                        if (!player.held) listening.start(house) else if (!player.playing) graph.player.play()
+                                        push("play")
+                                    },
+                                    touch = listening::touch, all = { push("sounds") }, tones = if (modules.tones) { { push("tones") } } else null,
+                                ))
+                                "sounds" -> AllSounds(player, ::pop, listening::touch)
+                                "play" -> Hosted(stringResource(R.string.ux_now_playing), back) { SoloScene(Scene.SETTLE, player, actions, onSounds = { push("mixer") }) }
+                                "mixer" -> Hosted(stringResource(R.string.scene_sounds), back) { SoundsScreen(player, actions, onBack = ::pop, hint = pickerHint, onHintSeen = graph.settings::setPickerHintSeen) }
+                                "tones-how" -> Hosted(stringResource(R.string.tones_how), back) { TonesHowScreen(onBack = ::pop) }
+                                else -> Hosted(stringResource(R.string.tab_tones), back) {
+                                    val (view, mine) = forMode(player, actions, SoundEngine.Mode.TONES)
+                                    TonesScreen(view, mine, onHow = { push("tones-how") }, onFinder = { open(Tab.JOURNAL, "ear") })
                                 }
-                            },
-                            onExport = { export.launch("brume-export-${LocalDate.now()}.json") },
-                            onCard = { push("card:$it") },
-                        )
-                        Fn.LEARN -> LearnScreen(onFinder = { open(Fn.EAR) }, onTopic = { push("topic:$it") }, onSettings = { open(Fn.SETTINGS) }, onAbout = { push("about") }, onCard = { push("card:$it") })
-                        Fn.SETTINGS -> settingsPage(::home)
+                            }
+                            Tab.BREATH -> when (at) {
+                                "" -> Page(stringResource(R.string.tab_breath)) {
+                                    if (modules.breath) EntryRow(stringResource(R.string.scene_breathe), stringResource(R.string.fn_breathe_line), { push("breathe") })
+                                    if (modules.meditation) EntryRow(stringResource(R.string.fn_meditate), stringResource(R.string.fn_meditate_line), { push("meditate") })
+                                }
+                                "breathe" -> Hosted(stringResource(R.string.scene_breathe), back) {
+                                    BreatheScreen(breath, onChange = ::keepBreath, onStart = ::startBreath, soundName = chosenSound(context, player).ifEmpty { null }, voice = voiceState)
+                                }
+                                else -> Hosted(stringResource(R.string.fn_meditate), back) {
+                                    MeditateScreen(meditation, chosenSound(context, player).ifEmpty { null }, voiceState, onChange = ::keepMeditation, onStart = ::startMeditation)
+                                }
+                            }
+                            Tab.JOURNAL -> when {
+                                at == "" -> Page(stringResource(R.string.tab_journal)) {
+                                    EntryRow(stringResource(R.string.tab_journal), stringResource(R.string.fn_journal_line), { push("days") })
+                                    EntryRow(stringResource(R.string.finder_title), stringResource(R.string.fn_ear_line), { push("ear") })
+                                    EntryRow(stringResource(R.string.tab_learn), stringResource(R.string.fn_learn_line), { push("learn") })
+                                }
+                                at == "days" -> Hosted(stringResource(R.string.tab_journal), back) {
+                                    JournalScreen(checkIns = checkIns, weekSeconds = weekSeconds, today = today, message = journalMessage,
+                                        onSave = { loudness, bother, note ->
+                                            scope.launch {
+                                                graph.journal.save(CheckIn.of(today, loudness, bother, note))
+                                                journalMessage = resources.getString(R.string.journal_saved)
+                                            }
+                                        },
+                                        onExport = { export.launch("brume-export-${LocalDate.now()}.json") }, onCard = { push("card:$it") })
+                                }
+                                at == "ear" -> Hosted(stringResource(R.string.finder_title), back) { finderPage(::pop) }
+                                at == "learn" -> Hosted(stringResource(R.string.tab_learn), back) {
+                                    LearnScreen(onFinder = { push("ear") }, onTopic = { push("topic:$it") }, onSettings = { open(Tab.SETTINGS, "") }, onAbout = { push("about") }, onCard = { push("card:$it") })
+                                }
+                                at == "about" -> Hosted(stringResource(R.string.about_brume), back) {
+                                    AboutScreen(version = BuildConfig.VERSION_NAME, onIntro = { showIntro = true }, onBack = ::pop, updates = { UpdatesAbout(onOpen = { showUpdate = true }) })
+                                }
+                                at.startsWith("topic:") -> at.removePrefix("topic:").toInt().let { n ->
+                                    Hosted(topicName(context, n), back) { LearnTopicScreen(n, onBack = ::pop, onCard = { push("card:$it") }) }
+                                }
+                                else -> {
+                                    // "card:c3_1" from the library or a Journal tag; Next walks the reading order in place.
+                                    val card = Learn.card(at.removePrefix("card:"))
+                                    if (card == null) LaunchedEffect(at) { pop() }
+                                    else Hosted(topicName(context, card.topic), back) {
+                                        LearnCardScreen(card, backLabel = stringResource(R.string.learn_back), onBack = ::pop,
+                                            onNext = { stacks[Tab.JOURNAL.ordinal] = (stack.dropLast(1) + "card:$it").joinToString("/") })
+                                    }
+                                }
+                            }
+                            Tab.SETTINGS -> Hosted(stringResource(R.string.settings_title), null) { settingsPage {} }
                         }
-                    }
                     }
                     }
                 }
@@ -450,7 +436,20 @@ private data class Route(val kind: Int, val at: Long? = null) {
     companion object { const val INTRO = 0; const val BREATH = 1; const val MEDITATION = 2; const val HOME = 3; const val PRELUDE = 4 }
 }
 
-/** Where navigation stands: home ([fn] null), a function, or a page [depth] deep inside it. */
-private data class Place(val fn: Fn?, val page: String?, val pages: Int) {
-    val depth get() = if (fn == null) 0 else 1 + pages
+/** Where navigation stands: a tab, and the pages open in it. */
+private data class Place(val tab: Tab, val pages: String) {
+    /** The side [next] comes in from: its tab's side of the bar; a page opened from the right, one closed from the left. */
+    fun side(next: Place): Int = when {
+        tab != next.tab -> if (next.tab > tab) 1 else -1
+        else -> if (next.pages.count { it == '/' } + (if (next.pages.isEmpty()) 0 else 1) >= pages.count { it == '/' } + (if (pages.isEmpty()) 0 else 1)) 1 else -1
+    }
+}
+
+/** A screen still to be redrawn, under the new title: its own ‹ goes in the title's place. */
+@Composable
+private fun Hosted(title: String, onBack: (() -> Unit)?, content: @Composable () -> Unit) {
+    val inner = remember { mutableStateOf<InnerClaim?>(null) }
+    CompositionLocalProvider(LocalInnerBack provides inner) {
+        Page(title, inner.value?.onBack ?: onBack, scrolls = false) { Box(Modifier.fillMaxSize()) { content() } }
+    }
 }

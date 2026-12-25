@@ -5,6 +5,7 @@ import android.app.Application
 import android.content.Context
 import app.beansontoast.brume.data.BrumeDatabase
 import app.beansontoast.brume.data.Journal
+import app.beansontoast.brume.playback.Listening
 import app.beansontoast.brume.playback.Player
 import app.beansontoast.brume.sync.Sync
 import kotlinx.coroutines.CoroutineScope
@@ -24,6 +25,7 @@ class AppGraph(app: Application) {
     val journal = Journal(database.journal())
     val settings = Settings(app)
     val player = Player(app, journal, scope).also { p -> watchOutputs(app, p::onOutput) }
+    val listening = Listening(player, settings)
     val sync = Sync(app, database, journal, settings, player, scope).also { it.start() }
 }
 

@@ -68,21 +68,40 @@ fun MotifTile(motif: Motif, name: String, state: TileState, onClick: () -> Unit,
         .clip(RoundedCornerShape(TILE)).motif(motif, t.night, small = false)
         .toggleable(on, source, indication = null, role = Role.Button) { onClick() }
         .semantics { stateDescription = says; contentDescription = spoken }) {
-        Plate(name, Modifier.align(Alignment.BottomStart).padding(8.dp), shown, mark = when (state) {
+        Plate(name, Modifier.align(Alignment.BottomStart).padding(if (LocalProportion.current < 0.95f) 6.dp else 8.dp), shown, mark = when (state) {
             TileState.IDLE -> null; TileState.PLAYING -> Glyph.CHECK; TileState.PAUSED -> Glyph.PAUSE
         })
     }
 }
 
-/** A name over a motif, on its own ground so it always reads. [selected] 0 to 1 turns it to the solid. */
+/**
+ * A name over a motif, on its own ground so it always reads. [selected] 0 to 1 turns it to the solid.
+ * The mark stands before the name, or above it when the two don't fit side by side: a word is never broken.
+ */
 @Composable
 fun Plate(name: String, modifier: Modifier = Modifier, selected: Float = 0f, mark: Glyph? = null) {
     val t = LocalTokens.current
     val ink = lerp(t.text, t.onSolid, selected)
-    Row(modifier.heightIn(min = 32.dp).clip(RoundedCornerShape(16.dp)).background(lerp(t.ground, t.solid, selected)).padding(horizontal = 12.dp, vertical = 5.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (mark != null) Icon(mark, color = ink, size = if (mark == Glyph.PAUSE) 14.dp else 18.dp)
-        Text(name, style = Type.tile, color = ink)
+    val style = if (LocalProportion.current < 0.95f) capped(Type.tile, 1.8f) else Type.tile
+    Layout({
+        Text(name, style = style, color = ink)
+        if (mark != null) Icon(mark, color = ink, size = 14.dp)
+    }, modifier.clip(RoundedCornerShape(16.dp)).background(lerp(t.ground, t.solid, selected)).padding(vertical = 5.dp)) { items, c ->
+        val icon = items.getOrNull(1)?.measure(Constraints())
+        val word = items[0].minIntrinsicWidth(Constraints.Infinity) // the longest one
+        fun side(gap: Dp) = if (icon == null) 0 else icon.width + gap.roundToPx()
+        // Roomy first, then tight, then the mark above.
+        val pad = (if (side(6.dp) + word + 24.dp.roundToPx() <= c.maxWidth) 12.dp else 6.dp).roundToPx()
+        val lead = side(if (pad > 6.dp.roundToPx()) 6.dp else 4.dp)
+        val beside = lead + word + 2 * pad <= c.maxWidth
+        val left = pad + if (beside) lead else 0
+        val words = items[0].measure(Constraints(maxWidth = (c.maxWidth - left - pad).coerceAtLeast(0)))
+        val above = if (icon != null && !beside) icon.height + 2.dp.roundToPx() else 0
+        val height = maxOf(words.height + above, icon?.height ?: 0, 22.dp.roundToPx())
+        layout(left + words.width + pad, height) {
+            icon?.placeRelative(pad, if (beside) (height - icon.height) / 2 else 0)
+            words.placeRelative(left, above + (height - above - words.height) / 2)
+        }
     }
 }
 
@@ -270,6 +289,8 @@ enum class Tab(val label: Int, val glyph: Glyph) {
 fun TabBar(selected: Tab, onTab: (Tab) -> Unit, modifier: Modifier = Modifier) {
     val t = LocalTokens.current
     val at by travelled(selected.ordinal.toFloat(), Pace.TAB)
+    // Four words share one line: a narrow window lets them grow less.
+    val cap = maxOf(1f, TAB_CAP * minOf(1f, LocalProportion.current))
     Row(modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp).widthIn(max = Space.column).fillMaxWidth().height(72.dp)
         .clip(RoundedCornerShape(28.dp)).background(t.card).padding(6.dp)
         .drawBehind {
@@ -285,7 +306,7 @@ fun TabBar(selected: Tab, onTab: (Tab) -> Unit, modifier: Modifier = Modifier) {
                 .selectable(on, source, indication = null, role = Role.Tab) { onTab(tab) },
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
                 Icon(tab.glyph, color = ink)
-                Text(stringResource(tab.label), style = capped(if (on) Type.tabOn else Type.tab, TAB_CAP), color = ink, softWrap = false)
+                Text(stringResource(tab.label), style = capped(if (on) Type.tabOn else Type.tab, cap), color = ink, softWrap = false)
             }
         }
     }

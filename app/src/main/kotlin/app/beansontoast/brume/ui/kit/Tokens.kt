@@ -4,6 +4,7 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -76,6 +77,7 @@ object Type {
     /** A page inside a tab. */ val titleSub = style(30, 32, 700, -0.02)
     /** The breathing count. */ val figure = style(34, 40, 600)
     val heading = style(18, 23, 700)
+    /** The name on the resume tile. */ val resume = style(21, 25, 700)
     val body = style(17, 23, 500)
     val button = style(17, 23, 700)
     val row = style(17, 23, 650)
@@ -138,6 +140,13 @@ object Pace {
     const val REDUCED = 100
 }
 
+/** Material's own styles in the one typeface, for the few Material parts left. */
+private val material = Typography().run {
+    fun TextStyle.ours() = copy(fontFamily = Bricolage)
+    Typography(displayLarge.ours(), displayMedium.ours(), displaySmall.ours(), headlineLarge.ours(), headlineMedium.ours(), headlineSmall.ours(),
+        titleLarge.ours(), titleMedium.ours(), titleSmall.ours(), bodyLarge.ours(), bodyMedium.ours(), bodySmall.ours(), labelLarge.ours(), labelMedium.ours(), labelSmall.ours())
+}
+
 /**
  * The Motifs theme. Material's own scheme is filled from the same tokens, so a text field or a
  * dialog can't bring another colour in.
@@ -155,7 +164,7 @@ fun MotifsTheme(night: Boolean, content: @Composable () -> Unit) {
         inverseSurface = t.solid, inverseOnSurface = t.onSolid, inversePrimary = t.onSolid,
         outline = t.line, outlineVariant = t.line, error = t.text, onError = t.onSolid,
     )
-    MaterialTheme(colorScheme = scheme) {
+    MaterialTheme(colorScheme = scheme, typography = material) {
         CompositionLocalProvider(
             LocalTokens provides t,
             LocalContentColor provides t.text,
