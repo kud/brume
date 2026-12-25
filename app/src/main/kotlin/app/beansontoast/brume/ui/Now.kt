@@ -6,6 +6,7 @@ import androidx.compose.runtime.produceState
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import app.beansontoast.brume.core.NightHours
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 
@@ -24,5 +25,17 @@ internal fun rememberNow(clock: () -> LocalDateTime = LocalDateTime::now): State
                 delay((60 - value.second) * 1_000L)
             }
         }
+    }
+}
+
+/**
+ * Whether it is night, read when Brume comes to the screen and then left alone: the page never
+ * changes under someone's eyes.
+ */
+@Composable
+internal fun rememberNightHours(clock: () -> LocalDateTime = LocalDateTime::now): State<Boolean> {
+    val owner = LocalLifecycleOwner.current
+    return produceState(NightHours.contains(clock().hour), owner) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { value = NightHours.contains(clock().hour) }
     }
 }
