@@ -30,9 +30,8 @@ class Journal(private val dao: JournalDao) {
     /** Stores profiles merged from a file, each with its own save time. */
     suspend fun takeProfiles(profiles: List<ProfileV1>) = profiles.forEach { dao.upsertProfile(ExportFormat.toProfile(it).toEntity()) }
 
-    /** Seconds listened since Monday, local time. */
-    fun weekSeconds(zone: ZoneId = ZoneId.systemDefault()): Flow<Long> {
-        val today = LocalDate.now(zone)
+    /** Seconds listened since the Monday of [today]'s week, local time. */
+    fun weekSeconds(today: LocalDate, zone: ZoneId = ZoneId.systemDefault()): Flow<Long> {
         val monday = today.minusDays((today.dayOfWeek.value - 1).toLong())
         return dao.secondsSince(monday.atStartOfDay(zone).toInstant().toEpochMilli())
     }
