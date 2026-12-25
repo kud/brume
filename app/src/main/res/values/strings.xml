@@ -80,7 +80,7 @@
     <string name="mode_tones">Tone pattern (ACRN)</string>
     <string name="tones_note">Four soft tones around the pitch you set, in a shifting order: three beats on, two off. Keep it just audible, on its own.</string>
     <string name="tones_pitch">Pitch</string>
-    <string name="tones_pitch_value">%1$,d Hz</string>
+    <string name="tones_pitch_value">%1$,d Hz</string>
     <string name="tones_pitch_help">Set it to the pitch you hear. The match tone helps you compare.</string>
     <string name="tones_pitch_down">Lower the pitch a little</string>
     <string name="tones_pitch_up">Raise the pitch a little</string>
@@ -326,7 +326,7 @@
     <string name="scene_sleep_purpose">To fall asleep, with a timer</string>
     <string name="scene_settle_purpose">To settle during the day, no timer</string>
     <string name="scene_tones_purpose">A tone pattern at the pitch you set</string>
-    <string name="tones_at">At %1$,d Hz</string>
+    <string name="tones_at">At %1$,d Hz</string>
     <string name="scene_suggest_timer">A suggestion · stops after %1$d min</string>
     <string name="scene_suggest_open">A suggestion · no timer</string>
     <string name="scene_suggest_play">Play this suggestion</string>
@@ -725,4 +725,60 @@
         <item quantity="one">%1$d chosen</item>
         <item quantity="other">%1$d chosen</item>
     </plurals>
+
+    <!-- Playing, the timer, the output, saved mixes, tones -->
+    <string name="play_hint">Drag inside a pattern. Touch its name for the tone.</string>
+    <string name="play_empty">No sound in this mix.</string>
+    <string name="play_paused">paused</string>
+    <string name="play_output">Output</string>
+    <string name="play_keep">Keep</string>
+    <string name="play_this_mix">This mix</string>
+    <string name="play_kept">Kept</string>
+    <string name="play_level_of">Level of %1$s</string>
+    <string name="play_level_words">%1$s, %2$d%%</string>
+    <string name="play_tune">Adjust %1$s</string>
+    <string name="play_tune_tone">Adjust the tone of %1$s</string>
+    <string name="level_title">Level</string>
+    <string name="tone_softer">softer</string>
+    <string name="tone_brighter">brighter</string>
+    <string name="timer_none">Off</string>
+    <string name="timer_other">Other</string>
+    <string name="timer_left_spoken">%1$s left. Change the timer</string>
+    <string name="timer_morning">Until morning</string>
+    <string name="timer_stops_at">Stops at %1$s</string>
+    <string name="timer_other_length">Another length</string>
+    <string name="timer_shorter">Five minutes less</string>
+    <string name="timer_longer">Five minutes more</string>
+    <string name="timer_earlier">Five minutes earlier</string>
+    <string name="timer_later">Five minutes later</string>
+    <string name="timer_ends">The sound stops at %1$s.</string>
+    <string name="timer_never">The sound doesn\'t stop by itself.</string>
+    <string name="timer_note">− and + move by five minutes.</string>
+    <string name="timer_fade">A gentle end</string>
+    <plurals name="timer_fade_last">
+        <item quantity="one">Fades over the last %1$d minute</item>
+        <item quantity="other">Fades over the last %1$d minutes</item>
+    </plurals>
+    <string name="timer_fade_note">With a short timer, the fade takes half of it at most. A fade already under way is left as it is.</string>
+    <string name="timer_hour_note">− and + move by five minutes. Hold to go faster.</string>
+    <string name="output_here">The sound comes out here</string>
+    <string name="output_whole">Volume of the mix</string>
+    <string name="balance_end_left">left</string>
+    <string name="balance_end_right">right</string>
+    <string name="mixes_title">My mixes</string>
+    <string name="mixes_note">Sleep and Settle stay on top. They keep your last settings.</string>
+    <string name="mixes_none">No mix kept yet. Start a sound, then touch Keep.</string>
+    <string name="mix_rename">Rename</string>
+    <string name="mix_name">Name</string>
+    <string name="mix_replace">Replace with what is playing</string>
+    <string name="mix_delete_note">You can undo it.</string>
+    <string name="mix_deleted">“%1$s” deleted.</string>
+    <string name="mix_undo">Undo</string>
+    <string name="mix_more">Change %1$s</string>
+    <string name="mix_house_note">It also keeps the changes made while it plays.</string>
+    <string name="mix_house_silent">It keeps the changes made while it plays. Start it to change it.</string>
+    <string name="tones_trims">Balance of the four tones</string>
+    <string name="tones_trims_all">All at %1$d%%</string>
+    <string name="tones_one">Tone %1$d · %2$,d Hz</string>
+    <string name="percent">%1$d%%</string>
 </resources>

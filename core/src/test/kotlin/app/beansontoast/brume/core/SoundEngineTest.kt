@@ -78,6 +78,28 @@ class SoundEngineTest {
         assertTrue("before fade $before, near the end $near", near < before * 0.1f)
     }
 
+    @Test fun `the end fades over the length chosen`() {
+        val e = engine(); e.post(Command.TimerFade(1)); e.post(Command.Start); e.post(Command.Timer(5))
+        e.run(3.9 * 60)
+        val full = e.effectiveGain()
+        e.run(5.0); assertEquals("still whole a minute before the end", full, e.effectiveGain(), 1e-4f)
+        e.run(50.0); assertTrue(e.effectiveGain() < full * 0.1f)
+    }
+
+    @Test fun `a new fade length never makes the sound jump`() {
+        val e = engine(); e.post(Command.Start); e.post(Command.Timer(20)); e.run(17.0 * 60)
+        val before = e.effectiveGain()
+        for (m in listOf(1, 20)) { e.post(Command.TimerFade(m)); e.run(0.05); assertEquals("$m min", before, e.effectiveGain(), before * 0.01f) }
+    }
+
+    @Test fun `a timer made longer during its fade brings the sound back over three seconds`() {
+        val e = engine(); e.post(Command.Start); e.post(Command.Timer(10)); e.run(9.5 * 60)
+        val low = e.effectiveGain()
+        e.post(Command.Timer(20)); e.run(0.1)
+        assertTrue("jumped from $low to ${e.effectiveGain()}", e.effectiveGain() < low + 0.1f)
+        val soon = e.effectiveGain(); e.run(3.0); assertTrue(e.effectiveGain() > soon * 2)
+    }
+
     @Test fun `no clicks at start, level change or pause`() {
         val e = engine(); e.post(Command.Start)
         var prev = 0f; var worst = 0f

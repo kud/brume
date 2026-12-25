@@ -25,7 +25,7 @@ class AppGraph(app: Application) {
     val journal = Journal(database.journal())
     val settings = Settings(app)
     val player = Player(app, journal, scope).also { p -> watchOutputs(app, p::onOutput) }
-    val listening = Listening(player, settings)
+    val listening = Listening(player, settings, journal, scope)
     val sync = Sync(app, database, journal, settings, player, scope).also { it.start() }
 }
 
@@ -140,6 +140,11 @@ class Settings(context: Context) {
         get() = prefs.getString(SCENE, null)
         set(v) = prefs.edit().putString(SCENE, v).apply()
 
+    /** The hour « until morning » last stopped at, as a minute of the day. This phone only. */
+    var morning: Int
+        get() = prefs.getInt(MORNING, app.beansontoast.brume.core.sound.SleepTimer.MORNING)
+        set(v) = prefs.edit().putInt(MORNING, v).apply()
+
     /**
      * A sound scene's own mix, "noise|nature|timer" ("-" for none); null until the scene is first
      * left with a mix, so on the first run of scenes each one starts from the mix already chosen.
@@ -150,6 +155,7 @@ class Settings(context: Context) {
     internal companion object {
         const val COUNTRY = "country"
         const val SCENE = "scene"
+        const val MORNING = "morning"
         const val SCENE_MIX = "scene_mix_"
         const val MODULE_TONES = "module_tones"
         const val MODULE_BREATH = "module_breath"

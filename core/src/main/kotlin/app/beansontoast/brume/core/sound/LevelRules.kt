@@ -20,6 +20,7 @@ object LevelRules {
     /** A layer taken out of the mix fades away over this, so the others are left in peace. */
     const val REMOVE_FADE_SECONDS = 1.0
     const val GAIN_RAMP_SECONDS = 0.02
+    /** How long the end of the timer takes to fade, until another length is chosen (`SleepTimer.FADES`). */
     const val SLEEP_FADE_SECONDS = 300.0
 
     /** Sleep timer choices in minutes; null is off. "Until morning" waits for the night-level rules. */

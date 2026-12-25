@@ -12,6 +12,11 @@ import app.beansontoast.brume.core.finder.TinnitusProfile
 import app.beansontoast.brume.core.journal.CheckIn
 import app.beansontoast.brume.core.journal.EndedBy
 import app.beansontoast.brume.core.journal.ListeningSession
+import app.beansontoast.brume.core.sound.Ambience
+import app.beansontoast.brume.core.sound.Mix
+import app.beansontoast.brume.core.sound.MixLayer
+import app.beansontoast.brume.core.sound.SavedMix
+import app.beansontoast.brume.core.sound.Sound
 import app.beansontoast.brume.data.BrumeDatabase
 import app.beansontoast.brume.data.Journal
 import kotlinx.coroutines.flow.first
@@ -34,7 +39,7 @@ class DatabaseTest {
             close()
         }
         val db = Room.databaseBuilder(ApplicationProvider.getApplicationContext(), BrumeDatabase::class.java, NAME)
-            .addMigrations(BrumeDatabase.MIGRATION_1_2).allowMainThreadQueries().build()
+            .addMigrations(BrumeDatabase.MIGRATION_1_2, BrumeDatabase.MIGRATION_2_3).allowMainThreadQueries().build()
         val rows = runBlocking { Journal(db.journal()).checkIns.first() }
         assertEquals(listOf(CheckIn("2026-01-01", 6, 4, "Invented")), rows)
         db.close()
@@ -48,7 +53,7 @@ class DatabaseTest {
         }
         helper.runMigrationsAndValidate(NAME, 2, true, BrumeDatabase.MIGRATION_1_2).close()
         val db = Room.databaseBuilder(ApplicationProvider.getApplicationContext(), BrumeDatabase::class.java, NAME)
-            .addMigrations(BrumeDatabase.MIGRATION_1_2).allowMainThreadQueries().build()
+            .addMigrations(BrumeDatabase.MIGRATION_1_2, BrumeDatabase.MIGRATION_2_3).allowMainThreadQueries().build()
         runBlocking {
             val journal = Journal(db.journal())
             assertEquals(listOf(CheckIn("2026-01-01", 6, 4, "Invented")), journal.checkIns.first())
@@ -102,6 +107,47 @@ class DatabaseTest {
         assertEquals(60, week("2026-01-19"))
         assertEquals(60, week("2026-01-25"))
         assertEquals(0, week("2026-01-26"))
+        db.close()
+    }
+
+    @Test fun `version 2 migrates to 3, keeping every row and adding saved mixes`() {
+        helper.createDatabase(NAME, 2).apply {
+            execSQL("INSERT INTO check_ins (day, loudness, bother, note, updatedAt) VALUES ('2026-01-01', 6, 4, 'Invented', 0)")
+            execSQL("INSERT INTO sessions (startedAt, seconds, noise, noiseLevel, ambience, ambienceLevel, endedBy) VALUES (1, 60, 'PINK', 0.3, NULL, NULL, 'USER')")
+            execSQL("INSERT INTO profiles (id, name, matches, updatedAt, deleted) VALUES ('p1', 'Invented whistle', '[]', 5, 0)")
+            close()
+        }
+        helper.runMigrationsAndValidate(NAME, 3, true, BrumeDatabase.MIGRATION_2_3).close()
+        val db = Room.databaseBuilder(ApplicationProvider.getApplicationContext(), BrumeDatabase::class.java, NAME)
+            .addMigrations(BrumeDatabase.MIGRATION_1_2, BrumeDatabase.MIGRATION_2_3).allowMainThreadQueries().build()
+        runBlocking {
+            val journal = Journal(db.journal())
+            assertEquals(listOf(CheckIn("2026-01-01", 6, 4, "Invented")), journal.checkIns.first())
+            assertEquals(1, db.journal().allSessions().size)
+            assertEquals(listOf("p1"), journal.profiles.first().map { it.id })
+            assertEquals(emptyList<SavedMix>(), journal.mixes.first())
+        }
+        db.close()
+    }
+
+    @Test fun `a saved mix is kept whole, exported without levels, and a file never touches its levels`() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), BrumeDatabase::class.java)
+            .allowMainThreadQueries().build()
+        val journal = Journal(db.journal())
+        val rain = Sound.Recorded(Ambience.RAIN)
+        val mix = SavedMix("m1", "Invented evening", Mix(listOf(MixLayer(rain)), 45), mapOf(rain to 0.35f), "WIRED:", createdAt = 1)
+        journal.saveMix(mix)
+        val kept = journal.mixes.first().single()
+        assertEquals(mix, kept.copy(updatedAt = 0))
+        val file = journal.snapshot("test")
+        journal.takeMixes(file.mixes!!.map { it.copy(name = "Renamed elsewhere") })
+        assertEquals("Renamed elsewhere", journal.mixes.first().single().name)
+        assertEquals(0.35f, journal.mixes.first().single().levels[rain])
+        journal.deleteMix(kept)
+        assertEquals(emptyList<SavedMix>(), journal.mixes.first())
+        assertTrue("Invented evening" !in journal.exportJson("test"))
+        journal.saveMix(kept)
+        assertEquals("Invented evening", journal.mixes.first().single().name)
         db.close()
     }
 

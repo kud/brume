@@ -7,6 +7,8 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.toMutableStateList
 import app.beansontoast.brume.playback.House
+import app.beansontoast.brume.playback.asMix
+import app.beansontoast.brume.core.sound.SavedMix
 import app.beansontoast.brume.ui.kit.EntryRow
 import app.beansontoast.brume.ui.kit.MotifsTheme
 import app.beansontoast.brume.ui.kit.Page
@@ -149,10 +151,23 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     val pickerHint = remember { !graph.settings.pickerHintSeen }
     val player by graph.player.ui.collectAsStateWithLifecycle()
     val listening = graph.listening
+    val saved by listening.saved.collectAsStateWithLifecycle(emptyList())
+    val current by listening.current.collectAsStateWithLifecycle()
+    // A mix just deleted, until something else is done.
+    var removed by remember { mutableStateOf<SavedMix?>(null) }
+    var renaming by rememberSaveable { mutableStateOf(false) }
+    val mixActions = MixActions(
+        start = { removed = null; listening.start(it) }, startHouse = { removed = null; listening.start(it) }, pause = { graph.player.pause(EndedBy.USER) },
+        rename = { mix, name -> removed = null; scope.launch { listening.rename(mix, name) } },
+        replace = { removed = null; scope.launch { listening.replace(it) } }, replaceHouse = { removed = null; listening.replace(it) },
+        delete = { removed = it; scope.launch { listening.delete(it) } }, undo = { removed?.let { m -> scope.launch { listening.restore(m) } }; removed = null },
+        on = player.held && player.sounds.isNotEmpty(),
+    )
+    fun setTimer(minutes: Int?, until: Int?) { if (until != null) graph.settings.morning = until; listening.setTimer(minutes, until) }
     // The mix of the hour: Sleep from 22:00 to 06:00, Settle the rest of the day, read as Brume comes to the screen.
     val house = if (nightNow) House.SLEEP else House.SETTLE
     // Tones is a practice, not a background: leaving its page pauses it. The sounds play on everywhere.
-    val onTones = tab == Tab.SOUNDS && stack.lastOrNull() in setOf("tones", "tones-how")
+    val onTones = tab == Tab.SOUNDS && "tones" in stack
     LaunchedEffect(onTones, player.playing, player.mode) {
         if (player.playing && player.mode == SoundEngine.Mode.TONES && !onTones) graph.player.pause(EndedBy.USER)
     }
@@ -207,9 +222,9 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
         remove = listening::remove,
         level = graph.player::setLevel,
         tone = listening::setTone,
-        timer = listening::setTimer,
+        timer = { listening.setTimer(it) },
         toggle = graph.player::toggle,
-        tooLoud = graph.player::tooLoud,
+        tooLoud = listening::tooLoud,
         mode = graph.player::selectMode,
         balance = graph.player::setBalance,
         output = { openOutputSwitcher(context) },
@@ -344,10 +359,10 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                     }
                     Shell(
                         tab, onTab = { if (it == tab) stacks[it.ordinal] = "" else tab = it },
-                        sounding = player.playing, onPause = { graph.player.pause(EndedBy.USER) }, onTooLoud = graph.player::tooLoud,
+                        sounding = player.playing, onPause = { graph.player.pause(EndedBy.USER) }, onTooLoud = listening::tooLoud,
                         keepsBar = tab == Tab.SOUNDS && here.pages in KEEPS_BAR,
                     ) {
-                    Pages(here, from = Place::side, modifier = Modifier.fillMaxSize(), back = drag) { place ->
+                    Pages(here, from = Place::side, modifier = Modifier.fillMaxSize(), back = drag, grows = { a, b -> a == Place(Tab.SOUNDS, "") && b == Place(Tab.SOUNDS, "play") }) { place ->
                         val at = place.pages.substringAfterLast('/')
                         val back: (() -> Unit)? = if (place.pages.isEmpty()) null else ::pop
                         when (place.tab) {
@@ -357,15 +372,30 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                                         if (!player.held) listening.start(house) else if (!player.playing) graph.player.play()
                                         push("play")
                                     },
-                                    touch = listening::touch, all = { push("sounds") }, tones = if (modules.tones) { { push("tones") } } else null,
+                                    touch = listening::touch, all = { push("sounds") }, mixes = { push("mixes") }, tones = if (modules.tones) { { push("tones") } } else null,
                                 ))
                                 "sounds" -> AllSounds(player, ::pop, listening::touch)
-                                "play" -> Hosted(stringResource(R.string.ux_now_playing), back) { SoloScene(Scene.SETTLE, player, actions, onSounds = { push("mixer") }) }
-                                "mixer" -> Hosted(stringResource(R.string.scene_sounds), back) { SoundsScreen(player, actions, onBack = ::pop, hint = pickerHint, onHintSeen = graph.settings::setPickerHintSeen) }
-                                "tones-how" -> Hosted(stringResource(R.string.tones_how), back) { TonesHowScreen(onBack = ::pop) }
-                                else -> Hosted(stringResource(R.string.tab_tones), back) {
+                                "play" -> {
+                                    // Kept as it stands: under its name. Changed since, it can be kept again.
+                                    val kept = saved.firstOrNull { it.id == current && it.mix == player.asMix }
+                                    val names = soundNames(player.sounds)
+                                    Playing(player, actions, PlayingNav(timer = { push("timer") }, output = { push("output") }, add = { push("sounds") }, setTimer = ::setTimer,
+                                        keep = { scope.launch { listening.keepAs(names) } }, rename = { renaming = true }), keptAs = kept?.name)
+                                    if (renaming && kept != null) MixSheet(kept, mixActions) { renaming = false }
+                                }
+                                "timer" -> TimerPage(player, ::pop, ::setTimer, morning = graph.settings.morning, onFade = graph.player::setFade)
+                                "output" -> OutputPage(player, actions, ::pop)
+                                "mixes" -> {
+                                    MixesPage(House.entries.map { it to listening.mixOf(it) }, saved, current.takeIf { player.playing }, mixActions, ::pop, removed)
+                                    DisposableEffect(Unit) { onDispose { removed = null } }
+                                }
+                                else -> {
                                     val (view, mine) = forMode(player, actions, SoundEngine.Mode.TONES)
-                                    TonesScreen(view, mine, onHow = { push("tones-how") }, onFinder = { open(Tab.JOURNAL, "ear") })
+                                    when (at) {
+                                        "tones-how" -> TonesHowPage(::pop)
+                                        "tones-trims" -> ToneTrimsPage(view, mine, ::pop)
+                                        else -> TonesPage(view, mine, TonesNav(how = { push("tones-how") }, trims = { push("tones-trims") }, timer = { push("timer") }, find = { open(Tab.JOURNAL, "ear") }), ::pop)
+                                    }
                                 }
                             }
                             Tab.BREATH -> when (at) {

@@ -1,5 +1,7 @@
 package app.beansontoast.brume.core.sound
 
+import kotlin.math.roundToInt
+
 /**
  * The scene's one volume (Iris, 2026-10-31): a vertical slide moves every layer of the mix by the
  * same step, so the blend keeps its shape, and stops where the first layer reaches an end rather
@@ -15,11 +17,13 @@ object Volume {
         return levels.map { LevelRules.clampLevel(it + d) }
     }
 
-    /** How loud, told in words, never as a number: 0 very soft .. 4 very loud, by the loudest layer. */
-    fun band(levels: List<Float>): Int {
-        val loudest = levels.maxOrNull() ?: return 0
-        return (loudest.coerceIn(0f, 1f) * BANDS).toInt().coerceAtMost(BANDS - 1)
-    }
+    /** How loud, told in words, never as a number alone: 0 very soft .. 4 very loud, by the loudest layer. */
+    fun band(levels: List<Float>): Int = levels.maxOrNull()?.let(::band) ?: 0
+
+    /** Very soft up to 25 %, soft to 45 %, medium to 65 %, loud to 85 %, very loud above. */
+    fun band(level: Float): Int = CEILINGS.indexOfFirst { (level * 100).roundToInt() <= it }.let { if (it < 0) BANDS - 1 else it }
+
+    private val CEILINGS = listOf(25, 45, 65, 85)
 
     const val BANDS = 5
 }

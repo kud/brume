@@ -5,9 +5,14 @@ import androidx.test.core.app.ApplicationProvider
 import app.beansontoast.brume.BrumeApp
 import app.beansontoast.brume.core.sound.Ambience
 import app.beansontoast.brume.core.sound.LevelRules
+import app.beansontoast.brume.core.sound.Mix
+import app.beansontoast.brume.core.sound.MixLayer
 import app.beansontoast.brume.core.sound.NoiseColour
+import app.beansontoast.brume.core.sound.SavedMix
 import app.beansontoast.brume.core.sound.Sound
 import app.beansontoast.brume.core.sound.SoundEngine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -92,5 +97,50 @@ class ListeningTest {
         val before = ui.level(pink)
         player.tooLoud(); fallSilent()
         assertTrue(ui.held); assertEquals(Status.TOO_LOUD, ui.status); assertTrue(ui.level(pink) < before)
+    }
+
+    /** Lets Room and the app's own scope finish, as the main thread would. */
+    private fun settle(until: () -> Boolean) {
+        repeat(200) { if (until()) return; org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); Thread.sleep(10) }
+        assertTrue("never settled", until())
+    }
+    private fun saved() = runBlocking { listening.saved.first() }
+
+    @Test fun `a mix kept twice takes a number, and only changes when asked to`() {
+        listening.touch(rain); player.setLevel(rain, 0.5f)
+        val first = runBlocking { listening.keepAs("Rain") }
+        assertEquals("Rain 2", runBlocking { listening.keepAs("Rain") }.name)
+        listening.start(first)
+        listening.touch(fire)
+        assertEquals(listOf(rain), saved().first { it.id == first.id }.mix.sounds)
+        runBlocking { listening.replace(first) }
+        assertEquals(listOf(rain, fire), saved().first { it.id == first.id }.mix.sounds)
+        runBlocking { listening.rename(first, "  ") }
+        assertEquals("Rain", saved().first { it.id == first.id }.name)
+    }
+
+    @Test fun `too loud softens a saved mix, so its next start is softer`() {
+        listening.touch(rain); player.setLevel(rain, 0.6f)
+        val mix = runBlocking { listening.keepAs("Rain") }
+        listening.tooLoud(); fallSilent()
+        settle { saved().single().levels[rain]!! < 0.5f }
+        listening.start(saved().single { it.id == mix.id })
+        assertEquals(0.45f, ui.level(rain), 0.001f)
+    }
+
+    @Test fun `a mix kept on one output never brings its level to another`() {
+        listening.touch(rain)
+        val elsewhere = SavedMix("m", "Loud speaker", Mix(listOf(MixLayer(rain))), mapOf(rain to 1f), "USB:somewhere else")
+        listening.start(elsewhere)
+        assertTrue("${ui.level(rain)}", ui.level(rain) <= LevelRules.DEFAULT_LEVEL)
+    }
+
+    @Test fun `a deleted mix comes back whole`() {
+        listening.touch(rain)
+        val mix = runBlocking { listening.keepAs("Rain") }
+        runBlocking { listening.delete(mix) }
+        assertEquals(emptyList<SavedMix>(), saved())
+        runBlocking { listening.restore(mix) }
+        assertEquals(mix.copy(updatedAt = 0), saved().single().copy(updatedAt = 0))
     }
 }

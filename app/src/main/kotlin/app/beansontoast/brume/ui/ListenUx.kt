@@ -232,7 +232,7 @@ private val RECORDINGS: List<Sound> = listOf(
 
 /** A tone told in words: « Soft 4 », « Even », « Bright 2 », never a bare number or a colour. */
 @Composable
-private fun toneWords(tone: Float): String {
+internal fun toneWords(tone: Float): String {
     val steps = (tone / Tone.STEP).roundToInt()
     return when {
         steps < 0 -> stringResource(R.string.mixer_tone_soft, -steps)

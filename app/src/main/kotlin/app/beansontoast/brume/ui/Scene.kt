@@ -141,7 +141,7 @@ fun Modules.scenes(): List<Scene> = Scene.entries.filter { it != Scene.TONES || 
 @DrawableRes internal fun Ambience.thumb(): Int? = null
 
 /** The mix a sound scene remembers: its layers and its timer. Levels stay per headphones. */
-fun Mix.Companion.of(ui: PlayerUi) = Mix(ui.mix, ui.timerMinutes)
+fun Mix.Companion.of(ui: PlayerUi) = Mix(ui.mix, ui.timerMinutes, ui.timerUntil)
 
 /**
  * One sound scene as its own screen (Iris, 2026-11-01, from Erwann's second screens): Dormir, Se

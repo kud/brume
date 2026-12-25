@@ -3,6 +3,7 @@ package app.beansontoast.brume.data
 import app.beansontoast.brume.core.export.CheckInV1
 import app.beansontoast.brume.core.export.ExportFile
 import app.beansontoast.brume.core.export.ExportFormat
+import app.beansontoast.brume.core.export.MixV1
 import app.beansontoast.brume.core.export.SessionV1
 import app.beansontoast.brume.core.export.SettingsV1
 import app.beansontoast.brume.core.export.ProfileV1
@@ -10,6 +11,8 @@ import app.beansontoast.brume.core.finder.TinnitusProfile
 import app.beansontoast.brume.core.journal.CheckIn
 import app.beansontoast.brume.core.journal.EndedBy
 import app.beansontoast.brume.core.journal.ListeningSession
+import app.beansontoast.brume.core.sound.Mix
+import app.beansontoast.brume.core.sound.SavedMix
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.Instant
@@ -29,6 +32,21 @@ class Journal(private val dao: JournalDao) {
 
     /** Stores profiles merged from a file, each with its own save time. */
     suspend fun takeProfiles(profiles: List<ProfileV1>) = profiles.forEach { dao.upsertProfile(ExportFormat.toProfile(it).toEntity()) }
+
+    /** Saved mixes, oldest first, so the list never reorders under a finger. */
+    val mixes: Flow<List<SavedMix>> = dao.mixes().map { rows -> rows.map { it.toCore() }.filter { it.mix.layers.isNotEmpty() } }
+
+    suspend fun saveMix(mix: SavedMix) = dao.upsertMix(mix.copy(updatedAt = System.currentTimeMillis()).toEntity())
+    suspend fun deleteMix(mix: SavedMix) = dao.upsertMix(mix.tombstone(System.currentTimeMillis()).toEntity())
+
+    /** Stores mixes merged from a file. One already here keeps its own levels: a file carries none. */
+    suspend fun takeMixes(mixes: List<MixV1>) {
+        val mine = dao.allMixes().associateBy { it.id }
+        mixes.mapNotNull(ExportFormat::toMix).forEach { m ->
+            val kept = mine[m.id]?.takeIf { !m.deleted }?.toCore()
+            dao.upsertMix(m.copy(levels = kept?.levels.orEmpty().filterKeys { it in m.mix.sounds }, output = kept?.output).toEntity())
+        }
+    }
 
     /** Seconds listened since the Monday of [today]'s week, local time. */
     fun weekSeconds(today: LocalDate, zone: ZoneId = ZoneId.systemDefault()): Flow<Long> {
@@ -58,7 +76,8 @@ class Journal(private val dao: JournalDao) {
         }
         val rows = dao.allCheckIns()
         return ExportFormat.build(Instant.now().toString(), appVersion, rows.map { it.toCore() }, sessions,
-            rows.associate { it.day to it.updatedAt }, settings, dao.allProfiles().map { it.toCore() })
+            rows.associate { it.day to it.updatedAt }, settings, dao.allProfiles().map { it.toCore() },
+            dao.allMixes().map { it.toCore() })
     }
 
     /** Stores rows merged from a file, keeping each check-in's own save time. Returns (days, sessions). */
@@ -71,6 +90,9 @@ class Journal(private val dao: JournalDao) {
         })
         return checkIns.size to stored.size
     }
+
+    private fun MixEntity.toCore() = SavedMix(id, name, Mix.decode(mix) ?: Mix(emptyList()), SavedMix.decodeLevels(levels), output, createdAt, updatedAt, deleted)
+    private fun SavedMix.toEntity() = MixEntity(id, name, mix.encode(), SavedMix.encodeLevels(levels), output, createdAt, updatedAt, deleted)
 
     private fun CheckInEntity.toCore() = CheckIn(day, loudness, bother, note)
 

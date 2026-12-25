@@ -36,6 +36,11 @@ class SoundEngine(val rate: Int, private val seed: Long = 1L) {
         data class Balance(val balance: Float) : Command
         /** Starts (or restarts) the sleep timer from now; null turns it off. */
         data class Timer(val minutes: Int?) : Command
+        /**
+         * How long the end of a timer takes to fade, half the timer at most. A fade already under way,
+         * or one that would be with the new length, goes on as it was: the sound never jumps.
+         */
+        data class TimerFade(val minutes: Int) : Command
         data object Start : Command
         data object Pause : Command
         data object TooLoud : Command
@@ -91,6 +96,9 @@ class SoundEngine(val rate: Int, private val seed: Long = 1L) {
     private var timerTotal = 0L
     private var timerElapsed = 0L
     private var timerFade = 0L
+    private var timerFadeFull = (rate * LevelRules.SLEEP_FADE_SECONDS).toLong()
+    /** The timer's own gain. It follows the fade down; a longer timer brings it back as gently as a start. */
+    private var timerGain = 1f
 
     fun post(command: Command) { commands.add(command) }
 
@@ -115,14 +123,19 @@ class SoundEngine(val rate: Int, private val seed: Long = 1L) {
                 if (minutes == null) { timerTotal = 0; timerRemainingFrames = null } else {
                     timerTotal = minutes * 60L * rate
                     timerElapsed = 0
-                    timerFade = minOf((rate * LevelRules.SLEEP_FADE_SECONDS).toLong(), timerTotal / 2)
+                    timerFade = minOf(timerFadeFull, timerTotal / 2)
                     timerRemainingFrames = timerTotal
                 }
+            }
+            is Command.TimerFade -> {
+                timerFadeFull = command.minutes * 60L * rate
+                val next = minOf(timerFadeFull, timerTotal / 2)
+                if (timerTotal - timerElapsed > maxOf(next, timerFade)) timerFade = next
             }
             Command.Start -> {
                 if (state != State.PLAYING) {
                     state = State.PLAYING; stopReason = null; pendingReason = null
-                    fadeInAt = 0; master = 0f
+                    fadeInAt = 0; master = 0f; timerGain = 1f
                 }
             }
             Command.Pause -> fadeOut(LevelRules.PAUSE_FADE_SECONDS, StopReason.PAUSED)
@@ -184,15 +197,16 @@ class SoundEngine(val rate: Int, private val seed: Long = 1L) {
                 if (master <= SILENT) { master = 0f; stop(pendingReason ?: StopReason.PAUSED) }
             }
 
-            var timerGain = 1f
+            var wanted = 1f
             var timerDone = false
             if (timerTotal > 0 && state != State.STOPPED) {
                 timerElapsed++
                 val remaining = timerTotal - timerElapsed
                 timerRemainingFrames = remaining
-                if (remaining < timerFade) timerGain = ((1 - cos(PI * remaining / timerFade)) / 2).toFloat()
+                if (remaining < timerFade) wanted = ((1 - cos(PI * remaining / timerFade)) / 2).toFloat()
                 timerDone = remaining <= 0
             }
+            timerGain = minOf(wanted, timerGain + 1f / fadeInFrames)
 
             trim = toward(trim, trimTarget)
             tonesGain = toward(tonesGain, tonesTarget)
@@ -236,12 +250,8 @@ class SoundEngine(val rate: Int, private val seed: Long = 1L) {
 
     /** What the engine is asking for right now, before the signal: for tests and the "never louder" rule. */
     internal fun effectiveGain(): Float {
-        val timer = if (timerTotal > 0 && timerElapsed < timerTotal) {
-            val remaining = timerTotal - timerElapsed
-            if (remaining < timerFade) ((1 - cos(PI * remaining / timerFade)) / 2).toFloat() else 1f
-        } else 1f
         val mixed = layers.sumOf { (it.gain * it.fade).toDouble() }.toFloat()
-        return if (state == State.STOPPED) 0f else master * timer * (mixed * trim + tonesGain)
+        return if (state == State.STOPPED) 0f else master * timerGain * (mixed * trim + tonesGain)
     }
 
     companion object {

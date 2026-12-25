@@ -79,7 +79,7 @@
     <string name="mode_tones">Motif de tons (ACRN)</string>
     <string name="tones_note">Quatre tons doux autour de la hauteur réglée, dans un ordre qui change : trois temps joués, deux en pause. À garder tout juste audible, seul.</string>
     <string name="tones_pitch">Hauteur</string>
-    <string name="tones_pitch_value">%1$,d Hz</string>
+    <string name="tones_pitch_value">%1$,d Hz</string>
     <string name="tones_pitch_help">Réglez-la sur la hauteur que vous entendez. Le ton de repère aide à comparer.</string>
     <string name="tones_pitch_down">Baisser un peu la hauteur</string>
     <string name="tones_pitch_up">Monter un peu la hauteur</string>
@@ -325,7 +325,7 @@
     <string name="scene_sleep_purpose">Pour s\'endormir, avec une minuterie</string>
     <string name="scene_settle_purpose">Pour se poser en journée, sans minuterie</string>
     <string name="scene_tones_purpose">Une suite de tons à la fréquence choisie</string>
-    <string name="tones_at">À %1$,d Hz</string>
+    <string name="tones_at">À %1$,d Hz</string>
     <string name="scene_suggest_timer">Une suggestion · s\'arrête après %1$d min</string>
     <string name="scene_suggest_open">Une suggestion · sans minuterie</string>
     <string name="scene_suggest_play">Lancer cette suggestion</string>
@@ -724,4 +724,61 @@
         <item quantity="many">%1$d choisis</item>
         <item quantity="other">%1$d choisis</item>
     </plurals>
+
+    <!-- Playing, the timer, the output, saved mixes, tones -->
+    <string name="play_hint">Glissez dans un motif. Touchez son nom pour le timbre.</string>
+    <string name="play_empty">Aucun son dans ce mélange.</string>
+    <string name="play_paused">en pause</string>
+    <string name="play_output">Sortie</string>
+    <string name="play_keep">Garder</string>
+    <string name="play_this_mix">Ce mélange</string>
+    <string name="play_kept">Gardé</string>
+    <string name="play_level_of">Niveau de %1$s</string>
+    <string name="play_level_words">%1$s, %2$d %%</string>
+    <string name="play_tune">Régler %1$s</string>
+    <string name="play_tune_tone">Régler le timbre de %1$s</string>
+    <string name="level_title">Niveau</string>
+    <string name="tone_softer">plus doux</string>
+    <string name="tone_brighter">plus clair</string>
+    <string name="timer_none">Sans</string>
+    <string name="timer_other">Autre</string>
+    <string name="timer_left_spoken">Encore %1$s. Changer la minuterie</string>
+    <string name="timer_morning">Jusqu\'au matin</string>
+    <string name="timer_stops_at">S\'arrête à %1$s</string>
+    <string name="timer_other_length">Autre durée</string>
+    <string name="timer_shorter">Cinq minutes de moins</string>
+    <string name="timer_longer">Cinq minutes de plus</string>
+    <string name="timer_earlier">Cinq minutes plus tôt</string>
+    <string name="timer_later">Cinq minutes plus tard</string>
+    <string name="timer_ends">Le son s\'arrête à %1$s.</string>
+    <string name="timer_never">Le son ne s\'arrête pas tout seul.</string>
+    <string name="timer_note">− et + avancent de cinq minutes.</string>
+    <string name="timer_fade">Une fin en douceur</string>
+    <plurals name="timer_fade_last">
+        <item quantity="one">Baisse sur %1$d minute, à la fin</item>
+        <item quantity="many">Baisse sur les %1$d dernières minutes</item>
+        <item quantity="other">Baisse sur les %1$d dernières minutes</item>
+    </plurals>
+    <string name="timer_fade_note">Avec une minuterie courte, la baisse en prend la moitié au plus. Une baisse déjà commencée reste telle quelle.</string>
+    <string name="timer_hour_note">− et + avancent de cinq minutes. Restez appuyé pour aller plus vite.</string>
+    <string name="output_here">Le son sort ici</string>
+    <string name="output_whole">Volume du mélange</string>
+    <string name="balance_end_left">gauche</string>
+    <string name="balance_end_right">droite</string>
+    <string name="mixes_title">Mes mélanges</string>
+    <string name="mixes_note">Dormir et Se poser restent en tête. Ils gardent vos derniers réglages.</string>
+    <string name="mixes_none">Aucun mélange gardé. Lancez un son, puis touchez Garder.</string>
+    <string name="mix_rename">Renommer</string>
+    <string name="mix_name">Nom</string>
+    <string name="mix_replace">Remplacer par le son en cours</string>
+    <string name="mix_delete_note">Vous pourrez annuler.</string>
+    <string name="mix_deleted">« %1$s » supprimé.</string>
+    <string name="mix_undo">Annuler</string>
+    <string name="mix_more">Changer %1$s</string>
+    <string name="mix_house_note">Il garde aussi les changements faits pendant qu\'il joue.</string>
+    <string name="mix_house_silent">Il garde les changements faits pendant qu\'il joue. Lancez-le pour le changer.</string>
+    <string name="tones_trims">Équilibre des quatre tons</string>
+    <string name="tones_trims_all">Tous à %1$d %%</string>
+    <string name="tones_one">Ton %1$d · %2$,d Hz</string>
+    <string name="percent">%1$d %%</string>
 </resources>
