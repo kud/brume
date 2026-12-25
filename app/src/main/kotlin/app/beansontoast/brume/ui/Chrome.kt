@@ -107,11 +107,29 @@ fun CloseBar(title: String?, onClose: () -> Unit, back: Boolean = false) {
 }
 
 /**
- * The sound playing, on home (Erwann, 2026-10-31, kept for the new home): what it is and Pause.
+ * "Too loud", one drawing everywhere: words and edge in full ink on a ground of its own, so what is
+ * behind it (a pale sky, a dimmed session) never makes it hard to find. It cuts to silence at once
+ * and makes the next start quieter.
+ */
+@Composable
+fun TooLoudButton(onTooLoud: () -> Unit, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(16.dp)
+    Row(modifier.heightIn(min = 48.dp).clip(shape).background(scheme.surfaceContainerLowest).border(2.dp, scheme.onSurface, shape)
+        .clickable(role = Role.Button, onClick = onTooLoud).padding(horizontal = 12.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        Icon(painterResource(R.drawable.ic_too_loud), null, tint = scheme.onSurface, modifier = Modifier.size(20.dp))
+        Text(stringResource(R.string.action_too_loud), style = MaterialTheme.typography.labelLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+            color = scheme.onSurface, textAlign = TextAlign.Center, modifier = Modifier.padding(start = 8.dp))
+    }
+}
+
+/**
+ * The sound playing, on home (Erwann, 2026-10-31, kept for the new home): what it is, Pause, and Too loud.
  * A light row with a hairline, not a slab; tapping the name opens its screen.
  */
 @Composable
-fun MiniPlayer(name: String, onPause: () -> Unit, onOpen: () -> Unit = {}) {
+fun MiniPlayer(name: String, onPause: () -> Unit, onTooLoud: () -> Unit, onOpen: () -> Unit = {}) {
     val scheme = MaterialTheme.colorScheme
     val pause = stringResource(R.string.action_pause)
     val shape = RoundedCornerShape(16.dp)
@@ -123,11 +141,11 @@ fun MiniPlayer(name: String, onPause: () -> Unit, onOpen: () -> Unit = {}) {
             // A mix of three names takes a second line at large text rather than losing its last one (Iris, 2026-11-01).
             Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        Row(Modifier.heightIn(min = 48.dp).padding(end = 6.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onPause)
-            .padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(R.drawable.ic_pause), null, modifier = Modifier.size(20.dp))
-            Text(pause, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 6.dp))
+        Box(Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = pause, onClick = onPause)
+            .semantics { contentDescription = pause }, contentAlignment = Alignment.Center) {
+            Icon(painterResource(R.drawable.ic_pause), null, modifier = Modifier.size(22.dp))
         }
+        TooLoudButton(onTooLoud, Modifier.padding(4.dp))
     }
 }
 

@@ -314,6 +314,8 @@ fun BreathPrelude(setup: BreathSetup, safety: Boolean, onStart: () -> Unit, onBa
 fun BreathSession(
     plan: BreathPlan, startedAt: Long, night: Boolean, haptics: Boolean, onEnd: () -> Unit,
     elapsed: Double? = null, still: Boolean? = null, speak: ((Cue) -> Unit)? = null,
+    /** Set while anything sounds under the session, the voice included. */
+    onTooLoud: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val reduced = still ?: rememberReducedMotion()
@@ -385,11 +387,12 @@ fun BreathSession(
             val marks = ceil(plan.pattern.steps[moment.step].seconds - 1e-9).toInt()
             val held = floor(moment.stepElapsed + 1e-9).toInt().coerceAtMost(marks)
             val marksLabel = stringResource(R.string.breath_hold_marks, held, marks)
-            Canvas(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 40.dp).height(12.dp)
+            Canvas(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = if (onTooLoud != null) 16.dp else 40.dp).height(12.dp)
                 .then(if (holding) Modifier.semantics { contentDescription = marksLabel } else Modifier.clearAndSetSemantics { })) {
                 if (holding) holdMarks(marks, held, muted.copy(alpha = 0.8f * fade + 0.2f))
             }
         }
+        if (onTooLoud != null) TooLoudButton(onTooLoud, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
     }
     }
 }

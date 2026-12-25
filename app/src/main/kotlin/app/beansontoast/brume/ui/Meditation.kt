@@ -268,6 +268,8 @@ fun MeditateScreen(
 fun MeditationSession(
     setup: MeditationSetup, startedAt: Long, night: Boolean, onEnd: () -> Unit,
     elapsed: Double? = null, still: Boolean? = null, onBell: (Ring) -> Unit = {}, speak: ((Line) -> Unit)? = null,
+    /** Set while anything can sound: the bells, the voice, the sound underneath. */
+    onTooLoud: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val reduced = still ?: rememberReducedMotion()
@@ -299,6 +301,7 @@ fun MeditationSession(
     val muted = scheme.onSurfaceVariant
     val fade = if (night) 0.7f else 1f
     val dim = if (place.done) 0f else 0.86f * (1f - place.light(timeline))
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().background(scheme.background)
         .drawWithContent { drawContent(); if (dim > 0f) drawRect(Color.Black, alpha = dim) }
         .safeDrawingPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -341,8 +344,11 @@ fun MeditationSession(
                         modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite })
                 }
             }
-            Spacer(Modifier.height(56.dp))
+            Spacer(Modifier.height(64.dp))
         }
+    }
+    // Over the dimming, never under it: the screen goes dark, this stays readable.
+    if (onTooLoud != null && !place.done) Box(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 16.dp)) { TooLoudButton(onTooLoud) }
     }
 }
 
