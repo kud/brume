@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -37,9 +38,10 @@ class ShellTest {
         var place by mutableStateOf("one")
         compose.mainClock.autoAdvance = false
         compose.setContent { MotifsTheme(true) { Pages(place, { _, _ -> 1 }) { Link(it, {}) } } }
-        place = "two"
+        fun go(to: String) = compose.runOnUiThread { place = to; Snapshot.sendApplyNotifications() }
+        go("two")
         compose.mainClock.advanceTimeBy(48)
-        place = "three"
+        go("three")
         compose.mainClock.advanceTimeBy(160) // 70 ms to leave, and a frame at each hand-over
         compose.onNodeWithText("three").assertExists()
         compose.mainClock.advanceTimeBy(160)
