@@ -90,6 +90,7 @@ object Type {
     /** A mix's name in the list. */ val mix = style(19, 24, 650)
     /** What is typed. */ val field = style(19, 25, 600)
     /** A meditation's line, read from a distance. */ val said = style(30, 38, 600, -0.015)
+    /** A card's title, a step's question. */ val question = style(28, 33, 700, -0.02)
     val body = style(17, 23, 500)
     val button = style(17, 23, 700)
     val row = style(17, 23, 650)

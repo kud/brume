@@ -6,10 +6,13 @@ import androidx.compose.runtime.Composable
 // These stand in for the github build's versions in src/github, and draw nothing.
 
 @Composable
-internal fun UpdatesOnOpen(canAnnounce: () -> Boolean, onFound: () -> Unit) = Unit
+internal fun UpdatesOnOpen() = Unit
 
 @Composable
-internal fun UpdatesAbout(onOpen: () -> Unit) = Unit
+internal fun updateWaiting(): Boolean = false
 
 @Composable
-internal fun UpdateSheet(open: Boolean, onDismiss: () -> Unit) = Unit
+internal fun UpdateRow(onOpen: () -> Unit) = Unit
+
+@Composable
+internal fun UpdatePage(onBack: () -> Unit) = Unit

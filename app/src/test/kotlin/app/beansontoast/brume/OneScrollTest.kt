@@ -26,7 +26,7 @@ class OneScrollTest {
     @Test fun onlyScreenBodyScrolls() {
         // Guard the input: an empty set of files would pass for any rule.
         assertTrue("found ${sources.size} Kotlin files", sources.size > 30)
-        assertTrue("the scan reads the screens", sources.any { it.name == "Screens.kt" })
+        assertTrue("the scan reads the screens", sources.any { it.name == "SettingsPage.kt" })
         val found = sources.flatMap { scrolls(it.name, it.readText()) }
         assertEquals("scrolling outside ScreenBody:\n" + found.joinToString("\n"), listOf("Shell.kt"), found.map { it.substringBefore(':') })
     }

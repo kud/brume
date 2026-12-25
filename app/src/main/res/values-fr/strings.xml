@@ -1,23 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tab_listen">Écouter</string>
     <string name="tab_journal">Journal</string>
-    <string name="listen_guide">Réglez-le pour que votre acouphène se fonde dedans, encore un peu là. Le couvrir complètement n\'est pas nécessaire.</string>
-    <string name="listen_noise">Bruit</string>
     <string name="noise_white">Blanc</string>
     <string name="noise_pink">Rose</string>
     <string name="noise_brown">Brun</string>
     <string name="noise_grey">Gris</string>
     <string name="nature_rain">Pluie</string>
     <string name="nature_wind">Vent</string>
-    <string name="listen_level">Niveau %1$d sur 20</string>
-    <string name="listen_level_label">Niveau : %1$s</string>
     <string name="listen_timer">Minuterie</string>
-    <string name="timer_off">Désactivée</string>
     <string name="timer_minutes">%1$d min</string>
     <string name="action_play">Lecture</string>
     <string name="action_pause">Pause</string>
-    <string name="action_pick">Choisir un son</string>
     <string name="action_too_loud">Trop fort</string>
     <string name="status_too_loud">Arrêté. Le prochain départ sera plus doux.</string>
     <string name="status_route">En pause : le casque ou le haut-parleur a changé.</string>
@@ -25,18 +18,9 @@
     <string name="status_timer">La minuterie est terminée.</string>
 
     <string name="journal_today">Aujourd\'hui</string>
-    <string name="journal_loudness">Intensité</string>
-    <string name="journal_bother">Gêne</string>
-    <string name="journal_rating">%1$s : %2$d sur 10</string>
     <string name="journal_note">Note (facultative)</string>
     <string name="journal_save">Enregistrer</string>
-    <string name="journal_update">Mettre à jour aujourd\'hui</string>
     <string name="journal_saved">Enregistré</string>
-    <string name="journal_listened">Écouté cette semaine : %1$s</string>
-    <string name="duration_hours_minutes">%1$d h %2$d min</string>
-    <string name="duration_minutes">%1$d min</string>
-    <string name="journal_export">Exporter dans un fichier</string>
-    <string name="journal_export_body">Tout, dans un fichier JSON, là où vous le choisissez. Avec un dossier synchronisé, c\'est la seule façon dont vos données quittent le téléphone.</string>
     <string name="journal_exported">Exporté</string>
     <string name="journal_export_failed">L\'export n\'a pas pu être écrit.</string>
 
@@ -44,16 +28,14 @@
     <string name="about_disclaimer">Nous vivons avec des acouphènes ; nous ne sommes pas médecins. Brume s\'appuie sur des recherches publiées et des recommandations cliniques que nous avons lues, pour offrir un peu de calme à qui veut se détendre. Ce n\'est ni un traitement ni un dispositif médical, et cela ne remplace pas un médecin, un ORL ou un audioprothésiste.</string>
     <string name="about_privacy">Tout reste sur ce téléphone. Brume n\'a ni accès à internet, ni compte, ni sauvegarde dans le cloud. Les données ne sortent que dans un fichier que vous enregistrez vous-même, ou dans le dossier que vous choisissez de synchroniser.</string>
     <string name="settings_title">Réglages</string>
-    <string name="settings_night">Heures de nuit, 22:00–06:00</string>
-    <string name="settings_night_summary">Sombre et atténué la nuit, quel que soit le thème du système, et ouverture sur Écouter.</string>
     <string name="doctor_title">Quand consulter un médecin</string>
     <string name="doctor_intro">Consultez un médecin si l\'un de ces points vous concerne :</string>
-    <string name="doctor_1">Votre audition a baissé brusquement, ce dernier mois. (Aujourd\'hui)</string>
-    <string name="doctor_2">Vous avez eu des vertiges soudains avec. (Aujourd\'hui)</string>
-    <string name="doctor_3">Il a commencé après un coup à la tête. (Aujourd\'hui)</string>
-    <string name="doctor_4">Il bat au rythme de votre cœur. (Sous deux semaines)</string>
-    <string name="doctor_5">Il n\'est que d\'un côté, et c\'est nouveau ou ça s\'aggrave. (Sous deux semaines)</string>
-    <string name="doctor_6">Votre visage semble faible ou engourdi, ou un autre changement soudain se produit dans votre corps. (Aujourd\'hui)</string>
+    <string name="doctor_1">Votre audition a baissé brusquement, ce dernier mois.</string>
+    <string name="doctor_2">Vous avez eu des vertiges soudains avec.</string>
+    <string name="doctor_3">Il a commencé après un coup à la tête.</string>
+    <string name="doctor_4">Il bat au rythme de votre cœur.</string>
+    <string name="doctor_5">Il n\'est que d\'un côté, et c\'est nouveau ou ça s\'aggrave.</string>
+    <string name="doctor_6">Votre visage semble faible ou engourdi, ou un autre changement soudain se produit dans votre corps.</string>
     <string name="about_version">Version %1$s</string>
 
     <string name="notification_channel">Lecture</string>
@@ -61,18 +43,6 @@
     <string name="notification_paused">En pause</string>
 
     <!-- Redesign, 2026-10-31 -->
-    <string name="brand_word">brume</string>
-    <string name="noise_white_hint">Clair et régulier</string>
-    <string name="noise_pink_hint">Plus doux, équilibré</string>
-    <string name="noise_brown_hint">Profond et grave</string>
-    <string name="noise_grey_hint">Égal à l\'oreille</string>
-    <string name="listen_state_empty">Choisissez un son plus haut.</string>
-    <string name="listen_state_ready">Prêt : %1$s. Le son démarre en douceur.</string>
-    <string name="listen_state_playing">En lecture : %1$s</string>
-    <string name="timer_left">encore %1$d min</string>
-    <string name="timer_change">Changer la minuterie</string>
-    <string name="journal_scale">%1$s %2$d</string>
-    <string name="journal_of_ten">sur 10</string>
     <string name="about_privacy_title">Sur ce téléphone uniquement</string>
 
     <!-- Tone pattern (Maya, acrn) -->
@@ -80,26 +50,17 @@
     <string name="tones_note">Quatre tons doux autour de la hauteur réglée, dans un ordre qui change : trois temps joués, deux en pause. À garder tout juste audible, seul.</string>
     <string name="tones_pitch">Hauteur</string>
     <string name="tones_pitch_value">%1$,d Hz</string>
-    <string name="tones_pitch_help">Réglez-la sur la hauteur que vous entendez. Le ton de repère aide à comparer.</string>
     <string name="tones_pitch_down">Baisser un peu la hauteur</string>
     <string name="tones_pitch_up">Monter un peu la hauteur</string>
     <string name="tones_match">Ton de repère</string>
-    <string name="tones_match_summary">Un ton continu à la hauteur réglée, au lieu du motif</string>
     <string name="tones_level_label">Niveau des tons</string>
-    <string name="tones_balance">Équilibre</string>
     <string name="tones_balance_help">Égalisez les quatre tons pour qu\'aucun ne ressorte.</string>
-    <string name="tones_trim">Ton %1$d · %2$,d Hz · %3$d %%</string>
     <string name="tones_trim_label">Équilibre du ton %1$d</string>
     <string name="tab_tones">Tons</string>
     <string name="ux_now_playing">En lecture</string>
-    <string name="ux_ready">Prêt à jouer</string>
     <string name="ux_remove">Retirer</string>
     <string name="ux_tones_heading">Motif de tons</string>
     <string name="ux_tones_session">ACRN · une pratique en séances minutées, seule, jamais par-dessus d\'autres sons.</string>
-    <string name="ux_session_timer">Séance</string>
-    <string name="ux_tone_kind">Motif de tons</string>
-    <string name="ux_level_short">%1$d/20</string>
-    <string name="play_state_playing">En lecture</string>
 
     <!-- L'introduction (Iris, 2026-10-31) -->
     <string name="intro_skip">Passer</string>
@@ -121,7 +82,6 @@
     <string name="intro_pitch_later">Plus tard</string>
     <string name="about_intro">Revoir l\'introduction</string>
     <string name="ux_open_playing">Ouvrir</string>
-    <string name="ux_open_playing_label">Ouvrir la vue de lecture</string>
     <!-- Sauvegarde et synchronisation (Réglages). Le nom brume-sync.json ne se traduit pas. -->
     <string name="sync_title">Sauvegarde et synchronisation</string>
     <string name="sync_off_body">Choisissez un dossier, dans Google Drive ou sur ce téléphone. Brume y garde un fichier, brume-sync.json, et le met à jour après chaque changement. Un autre téléphone qui choisit le même dossier garde le même journal. L\'app de stockage s\'occupe de l\'envoi : Brume n\'a toujours pas accès à internet.</string>
@@ -142,8 +102,7 @@
     <string name="sync_failed">La synchronisation n\'a pas abouti. Rien n\'a changé sur ce téléphone.</string>
     <string name="sync_folder_failed">Ce dossier n\'a pas pu être ouvert. Rien n\'a changé.</string>
     <string name="import_title">Importer un fichier</string>
-    <string name="import_body">Ajoute les saisies, les écoutes et les réglages de tons d\'un export ou d\'un fichier de synchronisation Brume. Rien n\'est retiré de ce téléphone ; pour un jour présent des deux côtés, la saisie la plus récente est gardée.</string>
-    <string name="import_action">Importer un fichier</string>
+    <string name="import_body">Ajoute les saisies, les écoutes, les profils d\'acouphène, les mélanges et les réglages d\'un export ou d\'un fichier de synchronisation Brume. Rien n\'est retiré de ce téléphone ; pour un jour présent des deux côtés, la saisie la plus récente est gardée.</string>
     <string name="import_nothing">Rien de nouveau dans ce fichier.</string>
     <string name="import_failed">Ce fichier n\'a pas pu être lu. Rien n\'a changé.</string>
     <string name="import_newer">Ce fichier vient d\'une version plus récente de Brume. Rien n\'a changé.</string>
@@ -154,17 +113,13 @@
     <string name="balance_reset">Centrer</string>
     <string name="balance_reset_label">Remettre la balance au centre</string>
     <string name="balance_hint">Baisse l\'autre côté, sans jamais monter celui-ci. Gardée pour chaque sortie.</string>
-    <string name="output_on">Sur\u00a0: %1$s</string>
     <string name="output_change">Changer</string>
-    <string name="output_change_label">Choisir où le son est joué</string>
     <string name="output_speaker">haut-parleur du téléphone</string>
     <string name="output_wired">casque filaire</string>
     <string name="output_bluetooth">casque Bluetooth</string>
     <string name="output_hearing_aid">aides auditives</string>
     <string name="output_usb">casque USB</string>
     <string name="output_other">autre sortie</string>
-    <string name="balance_l">G</string>
-    <string name="balance_r">D</string>
     <string name="language_title">Langue</string>
     <string name="language_system">Langue du système</string>
     <string name="language_en">English</string>
@@ -172,14 +127,12 @@
 
     <!-- Breathe (Souffle) and the module switches -->
     <string name="tab_breath">Souffle</string>
-    <string name="breath_intro">Respirez doucement, lentement, les yeux ouverts ou fermés.</string>
     <string name="breath_length">Durée</string>
     <string name="breath_minutes">%d min</string>
     <string name="breath_haptics">Vibrer à chaque changement</string>
     <string name="breath_haptics_summary">Une légère pulsation, pour pouvoir fermer les yeux.</string>
     <string name="breath_sound">Son en fond</string>
     <string name="breath_sound_summary">%s, en fondu.</string>
-    <string name="breath_sound_none">Choisissez d\'abord un son dans Écouter.</string>
     <string name="breath_left">encore %1$d:%2$02d</string>
     <string name="breath_end">Terminer</string>
     <string name="breath_done">Terminé</string>
@@ -187,7 +140,6 @@
     <string name="breath_back">Retour</string>
     <!-- Calm (Calme): the tab, and Meditation's guided steps (ADR 0003) -->
     <string name="practice_meditation">Méditation</string>
-    <string name="med_choose">Séance</string>
     <string name="med_body">Corps</string>
     <string name="med_body_hint">L\'attention parcourt lentement le corps, des pieds au visage.</string>
     <string name="med_sounds">Sons</string>
@@ -198,14 +150,11 @@
     <string name="med_timer_hint">Sans guide : une cloche au début et à la fin.</string>
     <string name="med_haptics_guided">Vibrer avec chaque cloche</string>
     <string name="med_haptics_guided_summary">Une légère pulsation en plus de la cloche.</string>
-    <string name="med_options">Pendant la séance</string>
     <string name="med_stop_note">Vous pouvez arrêter à tout moment. Si une séance ne vous convient pas aujourd\'hui, terminez-la : il n\'y a pas de mauvaise façon de faire.</string>
     <string name="sit_settle">Installez-vous.</string>
     <string name="sit_return">Revenez doucement.</string>
     <string name="module_meditation_summary">De courtes séances guidées, et un minuteur.</string>
     <string name="modules_title">Activités</string>
-    <string name="modules_intro">Désactivez ce que vous n\'utilisez pas : il quitte l\'accueil. Rien n\'est effacé.</string>
-    <string name="module_listen_summary">Les sons de confort. Toujours là.</string>
     <string name="module_tones_summary">Le motif de tons, réglé sur votre hauteur.</string>
     <string name="module_breath_summary">Respiration rythmée, avec un son en fond si vous voulez.</string>
     <string name="learn_topic_1">Ce qu\'est l\'acouphène</string>
@@ -292,18 +241,13 @@
     <string name="learn_evidence">Études : %1$s</string>
     <string name="learn_intro">Des fiches courtes sur ce que dit la recherche, chacune avec son niveau de preuve.</string>
     <string name="learn_try">À essayer</string>
-    <string name="learn_sources">Sources : %1$s</string>
-    <string name="learn_next">Suivante : %1$s</string>
     <string name="learn_back">Retour</string>
     <string name="learn_count">%1$d fiches</string>
     <string name="tones_evidence_note">Les études sur ce type de motif de tons sont rares et petites : à essayer par curiosité, à arrêter s\'il ne vous convient pas.</string>
-    <string name="journal_q_place">Quelle place a pris le son aujourd\'hui ?</string>
     <string name="journal_q_place_low">à peine là</string>
     <string name="journal_q_place_high">toute la place</string>
-    <string name="journal_q_loud">Et son volume, la plupart du temps ?</string>
     <string name="journal_q_loud_low">très faible</string>
     <string name="journal_q_loud_high">très fort</string>
-    <string name="journal_q_note">Quelque chose à noter ?</string>
     <string name="journal_q_note_hint">Les tags servent à remarquer, à votre rythme. Rien n\'en est conclu.</string>
     <string name="tag_caffeine">Café</string>
     <string name="tag_alcohol">Alcool</string>
@@ -311,7 +255,6 @@
     <string name="tag_poor_sleep">Mal dormi</string>
     <string name="journal_invite_title">Vous avez noté « %1$s »</string>
     <string name="tab_learn">Comprendre</string>
-    <string name="about_brume">À propos de Brume</string>
     <string name="settings_output">Sortie du son</string>
     <string name="about_sources_title">Sources</string>
     <string name="about_sources">Brume s\'appuie sur des recommandations cliniques et des associations de patients : NICE NG155, la recommandation AAO-HNSF, OMS–UIT H.870, France Acouphènes et Tinnitus UK. Chaque fiche de Comprendre cite ses propres sources.</string>
@@ -319,40 +262,15 @@
     <!-- The scene (Iris, 2026-10-31) -->
     <string name="scene_sleep">Dormir</string>
     <string name="scene_settle">Se poser</string>
-    <string name="scene_breathe">Respirer</string>
     <string name="scene_tones">Tons</string>
-    <string name="scene_sleep_purpose">Pour s\'endormir, avec une minuterie</string>
-    <string name="scene_settle_purpose">Pour se poser en journée, sans minuterie</string>
-    <string name="scene_tones_purpose">Une suite de tons à la fréquence choisie</string>
-    <string name="tones_at">À %1$,d Hz</string>
-    <string name="scene_suggest_timer">Une suggestion · s\'arrête après %1$d min</string>
-    <string name="scene_suggest_open">Une suggestion · sans minuterie</string>
-    <string name="scene_suggest_play">Lancer cette suggestion</string>
-    <string name="scene_choose_other">Choisir d\'autres sons</string>
-    <string name="scene_volume_hint">Glissez vers le haut ou le bas pour le volume</string>
     <string name="volume_0">très doux</string>
     <string name="volume_1">doux</string>
     <string name="volume_2">moyen</string>
     <string name="volume_3">fort</string>
     <string name="volume_4">très fort</string>
-    <string name="volume_label">Volume</string>
-    <string name="volume_up">Plus fort</string>
-    <string name="volume_down">Plus doux</string>
-    <string name="scene_mix_and">%1$s + %2$s</string>
-    <string name="scene_no_sound">Aucun son</string>
-    <string name="scene_add">Ajouter ou changer un son</string>
-    <string name="scene_in_mix">%1$s, dans le mélange. Changer les sons</string>
-    <string name="scene_sounds">Sons</string>
-    <string name="scene_sounds_hint">Superposez autant de sons que vous voulez, chacun à son niveau.</string>
-    <string name="scene_tones_setup">Hauteur et niveaux</string>
     <string name="scene_start">Commencer</string>
-    <string name="scene_minutes">%1$d min</string>
 
     <!-- Comprendre: decibel dial (Iris, 2026-10-31) and advice cards (Iris, 2026-11-01) -->
-    <string name="db_title">Combien de décibels, combien de temps ?</string>
-    <string name="db_intro">On tourne la molette : le niveau, un son du quotidien, et le temps qu’une oreille tient sans protection.</string>
-    <string name="db_value">%1$d dB</string>
-    <string name="db_at">À %1$d dB</string>
     <string name="db_time_hm">environ %1$d h %2$02d par jour sans protection</string>
     <string name="db_time_h">environ %1$d h par jour sans protection</string>
     <string name="db_time_m">environ %1$d min par jour sans protection</string>
@@ -371,8 +289,6 @@
     <string name="db_quieter">Environ %1$s× moins fort qu’une conversation</string>
     <string name="db_same">À peu près aussi fort qu’une conversation</string>
     <string name="db_silence">Presque le silence</string>
-    <string name="db_typical">environ %1$d dB</string>
-    <string name="db_unweighted">non pondéré</string>
     <string name="db_unweighted_note">Mesuré sans pondération, en moyenne sur une seconde : pas tout à fait la même échelle que le temps ci-dessus.</string>
     <string name="db_rule">Repère du NIOSH, niveaux pondérés A : 85 dBA pendant 8 h, et chaque +3 dB divise le temps par deux. +10 dB, c’est environ deux fois plus fort à l’oreille (NIDCD). Les niveaux changent avec la distance.</string>
     <string name="db_dial">Molette des décibels</string>
@@ -389,8 +305,6 @@
     <string name="db_headphones_max">Téléphone et casque à fond</string>
     <string name="db_aeroplane">Avion à réaction au décollage</string>
     <string name="db_rocket">Décollage d’une fusée, à 1,5 km</string>
-    <string name="learn_library">Bibliothèque</string>
-    <string name="picker_hint">Mélangez les sons de votre choix, chacun à son niveau : un bruit pour fondre, un lieu où être.</string>
     <string name="breath_long">Souffle long</string>
     <string name="breath_sigh">Soupir cyclique</string>
     <string name="breath_box">Carré</string>
@@ -413,7 +327,7 @@
     <string name="region_for">Numéros pour : %1$s</string>
     <string name="region_change">Changer</string>
     <string name="region_also">Aussi dans votre langue</string>
-    <string name="region_onboarding">Numéros pour : %1$s. Le pays se change dans Comprendre, Réglages.</string>
+    <string name="region_onboarding">Numéros pour : %1$s. Le pays se change dans Réglages.</string>
     <string name="about_help_title">Si vous avez besoin d\'aide maintenant</string>
     <string name="region_uk_emergency">En cas d\'urgence, appelez le %1$s.</string>
     <string name="region_uk_text_emergency">Si vous ne pouvez pas téléphoner, vous pouvez écrire au %1$s une fois inscrit à emergencySMS : envoyez « register » au %2$s dès maintenant, avant d\'en avoir besoin.</string>
@@ -472,12 +386,7 @@
     <string name="nature_fire">Feu de cheminée</string>
     <string name="nature_cafe">Café</string>
     <string name="nature_train">Train de nuit</string>
-    <string name="mixer_recording">Enregistrement</string>
     <string name="mixer_add">Ajouter un son</string>
-    <string name="mixer_noises">Bruits</string>
-    <string name="mixer_recordings">Enregistrements</string>
-    <string name="mixer_in_mix">Dans le mélange</string>
-    <string name="mixer_empty">Rien dans le mélange pour l\'instant. Ajoutez un son ci-dessous.</string>
     <string name="mixer_tone">Timbre</string>
     <string name="mixer_tone_soft">Doux %1$d</string>
     <string name="mixer_tone_bright">Clair %1$d</string>
@@ -512,21 +421,14 @@
     <string name="cue_hum">Bourdonnez doucement, bouche fermée</string>
     <string name="cue_hold_empty">Restez poumons vides</string>
     <string name="breath_stop">Respirer normalement</string>
-    <string name="breath_hold_marks">%1$d secondes retenues sur %2$d</string>
-    <string name="breath_page_rhythm">Rythme</string>
-    <string name="breath_page_session">Séance</string>
-    <string name="prelude_title">Avant de commencer</string>
     <string name="prelude_hum">Assis, épaules relâchées ; oreilles fermées si vous le souhaitez.</string>
     <string name="prelude_hum_gentle">Bourdonnez tout doucement : le son ne doit jamais paraître fort dans les oreilles.</string>
     <string name="prelude_478">Langue derrière les dents du haut.</string>
     <string name="prelude_safety_title">À propos des temps retenus</string>
     <string name="prelude_safety">Tête qui tourne, fourmillements ou malaise : arrêtez et respirez normalement.</string>
     <string name="prelude_safety_who">Jamais dans l\'eau ni au volant. Grossesse, problème cardiaque ou crises de panique : parlez-en d\'abord à un professionnel de santé.</string>
-    <string name="prelude_start">Commencer</string>
     <string name="voice_language">fr</string>
     <string name="voice_title">Voix</string>
-    <string name="voice_breath_summary">Annonce chaque temps aux premières respirations, puis de temps en temps. Les mots restent toujours à l\'écran.</string>
-    <string name="voice_med_summary">Quelques mots, et surtout du silence. Dits par le téléphone, hors ligne.</string>
     <string name="voice_missing">Pas de voix sur ce téléphone dans cette langue : les mots s\'affichent à l\'écran.</string>
     <string name="med_say_arrive_posture">Mettez-vous dans une position confortable, mais pas trop : le dos droit, sans être raide.</string>
     <string name="med_say_arrive_eyes">Fermez les yeux, ou posez le regard sur le sol, un peu devant vous.</string>
@@ -562,17 +464,10 @@
     <string name="sound_band">Autour de votre son</string>
     <string name="sound_band_kind">Confort</string>
     <string name="finder_entry">Mon acouphène : trouver le son que vous entendez</string>
-    <string name="finder_title">Mon acouphène</string>
-    <string name="finder_home_intro">Un chemin facultatif, à votre rythme.</string>
-    <string name="finder_home_empty">Rien d\'enregistré pour l\'instant. Vous pouvez trouver le son que vous entendez, décrire votre acouphène avec vos mots, et garder un profil pour en parler à un professionnel.</string>
     <string name="finder_unnamed">Sans nom</string>
-    <string name="finder_start">Trouver le son que j\'entends</string>
     <string name="finder_start_another">Ajouter un autre acouphène</string>
-    <string name="finder_step">Étape %1$d sur %2$d</string>
     <string name="finder_skip">Passer</string>
-    <string name="finder_continue">Continuer</string>
     <string name="finder_save">Enregistrer</string>
-    <string name="finder_too_loud">Trop fort</string>
     <string name="finder_welcome_title">Trouver le son que vous entendez</string>
     <string name="finder_welcome_1">Ici, vous pouvez trouver le son que vous entendez, décrire votre acouphène avec vos mots, et garder un profil pour en parler à un professionnel.</string>
     <string name="finder_welcome_2">Certaines personnes entendent plus d\'un son : vous pouvez garder plusieurs profils.</string>
@@ -629,7 +524,6 @@
     <string name="finder_rate_body">Si vous voulez, dites comment il est aujourd\'hui. Sans y toucher, rien n\'est enregistré.</string>
     <string name="finder_rate_loudness">Son intensité</string>
     <string name="finder_rate_bother">À quel point il vous gêne</string>
-    <string name="finder_rating_unset">non dit</string>
     <string name="finder_rating_0">pas du tout</string>
     <string name="finder_rating_1">un peu</string>
     <string name="finder_rating_2">moyennement</string>
@@ -652,49 +546,17 @@
     <string name="finder_range_none">Pas encore de recherche</string>
     <string name="finder_match_row">%1$s · %2$d Hz · %3$s</string>
     <string name="finder_profile_vary">Il bouge un peu d\'un jour à l\'autre. Une autre recherche un autre jour donne une plage plus fidèle.</string>
-    <string name="finder_comfort_body">Un son façonné autour de la hauteur que vous entendez, pour le confort.</string>
-    <string name="finder_comfort">Ajouter un son de confort autour</string>
-    <string name="finder_repeat">Rechercher</string>
     <string name="finder_delete">Supprimer</string>
     <string name="finder_delete_confirm">Supprimer pour de bon ?</string>
     <string name="sheet_close">Fermer</string>
-    <string name="page_previous">Page précédente</string>
-    <string name="page_next">Page suivante</string>
-    <string name="page_of">%1$d / %2$d</string>
-    <string name="journal_day_empty">Rien de noté ce jour-là.</string>
-    <string name="journal_day_noted">noté</string>
-    <string name="journal_week_previous">Semaine précédente</string>
-    <string name="journal_week_next">Semaine suivante</string>
-    <string name="journal_note_add">Ajouter des mots ou quelques lignes</string>
-    <string name="learn_page_advice">Conseils</string>
-    <string name="doctor_page_signs">Signes</string>
     <string name="doctor_page_numbers">Numéros</string>
     <string name="learn_page_loudness">Décibels</string>
-    <string name="learn_doctor_short">Consulter</string>
-    <string name="tones_page_session">Séance</string>
-    <string name="about_page_brume">Brume</string>
-    <string name="about_page_privacy">Vie privée</string>
     <string name="about_short">À propos</string>
     <string name="learn_where">Vers qui se tourner</string>
-    <string name="learn_finder_tile">Trouver son son</string>
     <string name="modules_count">%1$d sur %2$d</string>
     <string name="sync_row_off">Pas encore configurée</string>
     <!-- Accueil : chaque fonction ouvre son propre écran (Erwann, 2026-11-01). -->
-    <string name="home_moment">Choisissez votre moment</string>
-    <string name="home_close">Retour à l\'accueil</string>
-    <string name="home_playing">En cours</string>
-    <string name="fn_sleep_line">S\'endormir, avec minuterie</string>
-    <string name="fn_settle_line">Votre mélange, en journée</string>
-    <string name="fn_breathe_line">Un souffle guidé, cinq rythmes</string>
     <string name="fn_meditate">Méditer</string>
-    <string name="fn_meditate_line">Séance calme, guidée ou non</string>
-    <string name="fn_tones_line">Des tons à votre fréquence</string>
-    <string name="fn_ear_line">Trouver, garder sa fréquence</string>
-    <string name="fn_journal_line">Note du jour, votre semaine</string>
-    <string name="fn_learn_line">L\'acouphène, en bref</string>
-    <string name="breathe_rhythm">Rythme</string>
-    <string name="breathe_more">Allure, durée et voix</string>
-    <string name="intro_card_words">Écouter · Respirer · Noter</string>
 
     <!-- The Motifs kit -->
     <string name="tab_sounds">Sons</string>
@@ -868,4 +730,67 @@
         <item quantity="many">%1$d mélanges</item>
         <item quantity="other">%1$d mélanges</item>
     </plurals>
+
+    <!-- My tinnitus, Learn -->
+    <string name="doctor_short">Quand consulter</string>
+    <string name="doctor_line">Les signes, et qui appeler</string>
+    <string name="doctor_today">Aujourd\'hui</string>
+    <string name="doctor_two_weeks">Sous deux semaines</string>
+    <string name="doctor_numbers">Voir les numéros</string>
+    <string name="db_short">Les décibels</string>
+    <string name="db_line">Quel niveau, combien de temps</string>
+    <string name="db_spoken">%1$d décibels</string>
+    <string name="advice_one">Une carte à la fois</string>
+    <string name="advice_one_line">Quelques conseils, à votre rythme</string>
+    <string name="learn_previous">Précédente</string>
+    <string name="learn_following">Suivante</string>
+    <string name="region_call">Appeler le %1$s</string>
+    <string name="region_text">Écrire au %1$s</string>
+    <string name="ear_again">Chercher à nouveau</string>
+    <string name="ear_again_line">Un autre jour donne une plage plus fidèle</string>
+    <string name="ear_all">Toutes les recherches</string>
+    <string name="ear_comfort">Ajouter un son de confort</string>
+    <string name="ear_comfort_line">Façonné autour de la hauteur que vous entendez</string>
+    <string name="ear_delete_note">Le profil et toutes ses recherches sont effacés, sans retour possible.</string>
+    <string name="ear_others">Mes autres sons</string>
+    <string name="ear_others_none">Aucun pour l\'instant</string>
+    <string name="ear_profile">Mon profil</string>
+    <string name="ear_profile_line">Chaque recherche, et vos mots</string>
+    <plurals name="ear_profiles">
+        <item quantity="one">%1$d profil</item>
+        <item quantity="many">%1$d profils</item>
+        <item quantity="other">%1$d profils</item>
+    </plurals>
+    <string name="ear_last">Dernière recherche le %1$s</string>
+    <string name="ear_delete">Supprimer ce profil</string>
+    <plurals name="learn_cards">
+        <item quantity="one">%1$d fiche</item>
+        <item quantity="many">%1$d fiches</item>
+        <item quantity="other">%1$d fiches</item>
+    </plurals>
+
+    <!-- Settings, about -->
+    <string name="night_hours">Heures de nuit</string>
+    <string name="night_hours_on">L\'habit de nuit de 22:00 à 06:00, quel que soit le thème du téléphone</string>
+    <string name="night_hours_off">Brume suit le thème du téléphone</string>
+    <string name="settings_language_country">Langue et pays</string>
+    <string name="about_line">Ce qu\'est Brume, sources, crédits</string>
+    <string name="modules_note">Désactivez ce que vous n\'utilisez pas. Rien n\'est effacé.</string>
+    <string name="modules_tabs">Les quatre onglets restent en place. Un onglet sans activité propose de la réactiver.</string>
+    <string name="practice_breathe">Respiration</string>
+    <string name="sync_row_on">Synchronisé à %1$s</string>
+    <string name="sync_row_paused">En pause</string>
+    <string name="sync_row_problem">Arrêtée</string>
+    <string name="sync_row_problem_since">Arrêtée, dernière réussite à %1$s</string>
+    <string name="sync_files">Fichiers</string>
+    <string name="day_and_hour">%2$s le %1$s</string>
+    <string name="about_privacy_line">Ce qui reste, ce qui sort</string>
+    <string name="about_sources_line">Les études et recommandations lues</string>
+    <string name="about_credits">Crédits</string>
+    <string name="about_credits_line">Les enregistrements, la police et leurs licences</string>
+    <string name="about_font">Police de caractères</string>
+    <string name="about_font_line">Sa licence, la SIL Open Font License 1.1</string>
+    <string name="tab_marked">%1$s, une mise à jour est prête</string>
+    <string name="shortcut_sleep">Lancer Dormir</string>
+    <string name="shortcut_settle">Lancer Se poser</string>
 </resources>

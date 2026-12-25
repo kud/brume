@@ -7,11 +7,13 @@ description: The daily check-in, exporting and syncing your data, and what Brume
 
 The journal asks two questions, each from 0 to 10: how much room the sound took today, and how loud it was, mostly. A note is optional, up to 500 characters, with four tags to notice things at your pace: **Coffee**, **Alcohol**, **Stress** and **Poor sleep**. Nothing is concluded from them. A later check-in on the same day replaces the earlier one.
 
-Listening is logged on its own, without asking, and the journal shows how long you listened each week. You can step back through past weeks.
+Listening is logged on its own, without asking, and the journal shows how long you listened each week. **30 days** shows them at a glance; touch a day to open it or fill it in.
+
+**Settings › Journal reminder** sends one silent notification a day at the time you choose, off to begin with, and nothing on a day already noted. On the lock screen it shows only Brume's name.
 
 ## 📤 Export
 
-**Export to a file** writes everything to one versioned JSON file, `brume-export-<date>.json`, wherever you choose.
+**Export everything** writes one versioned JSON file, `brume-export-<date>.json`, that Brume can read back. **Export the journal** writes a CSV table, to read elsewhere. Both go wherever you choose, from **30 days** or **Settings › Back up and sync**.
 
 ## 🔄 Back up and sync
 
@@ -22,11 +24,12 @@ Another phone that chooses the same folder keeps the same journal:
 - a day both phones have keeps the later save;
 - listening sessions are combined, each one once;
 - tinnitus profiles keep the later description and every search;
+- saved mixes keep the later change, without their levels;
 - night hours, tone pitch and balance, and the activity switches each follow their latest change.
 
 Sound levels never sync. If a sync fails, nothing on the phone changes.
 
-**Import a file** adds the check-ins, listening and tone settings from an export or a sync file. Nothing on the phone is removed; for a day in both, the later check-in stays.
+**Import a file** adds the check-ins, listening, tinnitus profiles, mixes and settings from an export or a sync file. Nothing on the phone is removed; for a day in both, the later check-in stays.
 
 ## 🔒 Privacy
 

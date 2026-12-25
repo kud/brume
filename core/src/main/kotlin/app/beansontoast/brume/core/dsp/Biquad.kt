@@ -29,11 +29,6 @@ class Biquad {
         return set((1 + c) / 2, -(1 + c), (1 + c) / 2, 1 + alpha, -2 * c, 1 - alpha)
     }
 
-    fun lowPass(rate: Int, hz: Double, q: Double = 0.7071): Biquad {
-        val w = 2 * PI * hz / rate; val c = cos(w); val alpha = sin(w) / (2 * q)
-        return set((1 - c) / 2, 1 - c, (1 - c) / 2, 1 + alpha, -2 * c, 1 - alpha)
-    }
-
     /** Constant 0 dB peak gain. */
     fun bandPass(rate: Int, hz: Double, q: Double): Biquad {
         val w = 2 * PI * hz / rate; val c = cos(w); val alpha = sin(w) / (2 * q)

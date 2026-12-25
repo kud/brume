@@ -23,9 +23,6 @@ object LevelRules {
     /** How long the end of the timer takes to fade, until another length is chosen (`SleepTimer.FADES`). */
     const val SLEEP_FADE_SECONDS = 300.0
 
-    /** Sleep timer choices in minutes; null is off. "Until morning" waits for the night-level rules. */
-    val SLEEP_MINUTES = listOf(20, 45, 90)
-
     private const val FLOOR_DB = -48.0
     private const val TOP_DB = -6.0
 

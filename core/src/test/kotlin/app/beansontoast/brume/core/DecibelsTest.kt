@@ -60,15 +60,13 @@ class DecibelsTest {
         (Decibels.MIN..Decibels.MAX step Decibels.STEP).forEach { Decibels.safeTime(it); Decibels.strain(it) }
     }
 
-    @Test fun `strain, sand and loudness move one way`() {
+    @Test fun `strain and loudness move one way`() {
         assertEquals(Strain.REST, Decibels.strain(60))
         assertEquals(Strain.TIRING, Decibels.strain(90))
         assertEquals(Strain.FAST, Decibels.strain(100))
         assertEquals(Strain.TOO_LOUD, Decibels.strain(140))
-        assertEquals(1f, Decibels.sand(80))
-        assertEquals(0f, Decibels.sand(140))
         val levels = (0..140 step 5).toList()
-        assertTrue(levels.zipWithNext().all { (a, b) -> Decibels.strain(a) <= Decibels.strain(b) && Decibels.sand(a) >= Decibels.sand(b) })
+        assertTrue(levels.zipWithNext().all { (a, b) -> Decibels.strain(a) <= Decibels.strain(b) })
         assertEquals(2.0, Decibels.loudness(70), 1e-9)
     }
 

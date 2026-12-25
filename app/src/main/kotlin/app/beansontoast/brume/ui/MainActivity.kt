@@ -1,118 +1,128 @@
 package app.beansontoast.brume.ui
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.background
+import app.beansontoast.brume.ui.kit.LocalTokens
+import app.beansontoast.brume.ui.kit.ease
+import app.beansontoast.brume.ui.kit.Pace
+import kotlinx.coroutines.delay
+import app.beansontoast.design.LocalReducedMotion
+import androidx.compose.animation.core.Animatable
 import android.Manifest
 import android.app.NotificationManager
 import android.content.Intent
+import android.content.res.Resources
 import android.net.Uri
-import androidx.lifecycle.compose.LifecycleResumeEffect
-import app.beansontoast.brume.core.export.Csv
-import app.beansontoast.brume.reminder.JournalReminder
-import kotlinx.coroutines.flow.first
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.unit.dp
-import androidx.activity.compose.PredictiveBackHandler
-import app.beansontoast.brume.ui.kit.BackDrag
-import kotlinx.coroutines.CancellationException
-import androidx.compose.runtime.saveable.listSaver
-import androidx.compose.runtime.snapshots.SnapshotStateList
-import androidx.compose.runtime.toMutableStateList
-import app.beansontoast.brume.playback.House
-import app.beansontoast.brume.playback.asMix
-import app.beansontoast.brume.core.sound.SavedMix
-import app.beansontoast.brume.ui.kit.EntryRow
-import app.beansontoast.brume.ui.kit.MotifsTheme
-import app.beansontoast.brume.ui.kit.Page
-import app.beansontoast.brume.ui.kit.Pages
-import app.beansontoast.brume.ui.kit.Shell
-import app.beansontoast.brume.ui.kit.Tab
-import app.beansontoast.brume.playback.Bells
-import app.beansontoast.brume.core.sound.LevelRules
-import app.beansontoast.brume.core.sound.Bell
-import app.beansontoast.brume.playback.openOutputSwitcher
 import android.os.Build
 import android.os.Bundle
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Modifier
-import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import app.beansontoast.brume.ui.launch.LaunchIntro
-import app.beansontoast.brume.ui.launch.LaunchIntroOverlay
+import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.LaunchedEffect
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.DisposableEffect
-import app.beansontoast.brume.core.sound.Sound
-import app.beansontoast.brume.playback.ProbePlayer
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.beansontoast.brume.AppGraph
 import app.beansontoast.brume.BrumeApp
 import app.beansontoast.brume.BuildConfig
 import app.beansontoast.brume.R
-import app.beansontoast.brume.core.region.Country
-import app.beansontoast.brume.core.learn.Learn
-import androidx.compose.ui.res.stringResource
-import app.beansontoast.brume.core.journal.CheckIn
-import app.beansontoast.brume.core.journal.EndedBy
 import app.beansontoast.brume.core.breath.Cue
 import app.beansontoast.brume.core.breath.Technique
-import app.beansontoast.brume.core.guide.Line
 import app.beansontoast.brume.core.breath.Variants
-import app.beansontoast.brume.voice.Voice
+import app.beansontoast.brume.core.calm.guided
+import app.beansontoast.brume.core.export.Csv
+import app.beansontoast.brume.core.guide.Line
+import app.beansontoast.brume.core.journal.CheckIn
+import app.beansontoast.brume.core.journal.EndedBy
+import app.beansontoast.brume.core.learn.Learn
+import app.beansontoast.brume.core.region.Country
+import app.beansontoast.brume.core.sound.Bell
+import app.beansontoast.brume.core.sound.LevelRules
+import app.beansontoast.brume.core.sound.SavedMix
+import app.beansontoast.brume.core.sound.Sound
 import app.beansontoast.brume.core.sound.SoundEngine
+import app.beansontoast.brume.core.sound.SoundEngine.Mode
+import app.beansontoast.brume.playback.Bells
+import app.beansontoast.brume.playback.House
+import app.beansontoast.brume.playback.ProbePlayer
+import app.beansontoast.brume.playback.asMix
+import app.beansontoast.brume.playback.openOutputSwitcher
+import app.beansontoast.brume.reminder.JournalReminder
 import app.beansontoast.brume.sync.ImportResult
 import app.beansontoast.brume.sync.SyncProblem
+import app.beansontoast.brume.ui.kit.BackDrag
+import app.beansontoast.brume.ui.kit.MotifsTheme
+import app.beansontoast.brume.ui.kit.Pages
+import app.beansontoast.brume.ui.kit.Shell
+import app.beansontoast.brume.ui.kit.Tab
+import app.beansontoast.brume.ui.kit.ring
+import app.beansontoast.brume.voice.Voice
+import java.time.LocalDate
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
-    /** Opened by the journal's reminder: the root goes to the journal, once. */
-    private var toJournal by mutableStateOf(false)
+    /** What Brume was opened for, by the journal's reminder or a shortcut of the home screen: done once. */
+    private var asked by mutableStateOf<Asked?>(null)
 
-    private fun fromReminder(intent: Intent?) { if (intent?.action == JournalReminder.OPEN) toJournal = true }
+    private fun read(intent: Intent?) { Asked.of(intent)?.let { asked = it } }
 
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); fromReminder(intent) }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); read(intent) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        // The system splash is only a still bridge: the intro takes over at the same place and plays
-        // on the app's own frame clock, over the screen already drawn underneath (ui/launch).
-        val intro = LaunchIntro(LaunchIntro.kindFor(restored = savedInstanceState != null))
-        splash.setOnExitAnimationListener(intro::takeOver)
+        // The splash leaves with the first frame: no added wait, and nothing over the page that could take a touch.
+        splash.setOnExitAnimationListener { it.remove() }
         val graph = (application as BrumeApp).graph
         // Sync pulls the other phone's changes on the way in and pushes this one's on the way out.
         lifecycle.addObserver(LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_START) { graph.player.onReturn(); graph.sync.request() }
             if (event == Lifecycle.Event.ON_STOP) graph.sync.flush()
         })
-        fromReminder(intent)
-        setContent { BrumeRoot(graph, intro, toJournal) { toJournal = false } }
+        // Turned, or brought back by the system, Brume was not asked again.
+        if (savedInstanceState == null) read(intent)
+        Shortcuts.offer(this)
+        setContent { BrumeRoot(graph, arriving = savedInstanceState == null, asked) { asked = null } }
     }
 }
 
 @Composable
-private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro, toJournal: Boolean, onJournal: () -> Unit) {
+private fun BrumeRoot(graph: AppGraph, arriving: Boolean, asked: Asked?, onAsked: () -> Unit) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
@@ -165,7 +175,6 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro, toJournal: Boolean, o
     val voice = remember { Voice(context) }
     DisposableEffect(voice) { onDispose { voice.shutdown() } }
     val voiceState by voice.state.collectAsStateWithLifecycle()
-    val pickerHint = remember { !graph.settings.pickerHintSeen }
     val player by graph.player.ui.collectAsStateWithLifecycle()
     val listening = graph.listening
     val saved by listening.saved.collectAsStateWithLifecycle(emptyList())
@@ -181,9 +190,17 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro, toJournal: Boolean, o
         on = player.held && player.sounds.isNotEmpty(),
     )
     fun setTimer(minutes: Int?, until: Int?) { if (until != null) graph.settings.morning = until; listening.setTimer(minutes, until) }
-    LaunchedEffect(toJournal) { if (toJournal) { open(Tab.JOURNAL, ""); onJournal() } }
     // The mix of the hour: Sleep from 22:00 to 06:00, Settle the rest of the day, read as Brume comes to the screen.
     val house = if (nightNow) House.SLEEP else House.SETTLE
+    LaunchedEffect(asked) {
+        when (asked) {
+            Asked.JOURNAL -> open(Tab.JOURNAL, "")
+            Asked.SLEEP -> { listening.start(House.SLEEP); open(Tab.SOUNDS, "play") }
+            Asked.SETTLE -> { listening.start(House.SETTLE); open(Tab.SOUNDS, "play") }
+            null -> return@LaunchedEffect
+        }
+        onAsked()
+    }
     // Tones is a practice, not a background: leaving its page pauses it. The sounds play on everywhere.
     val onTones = tab == Tab.SOUNDS && "tones" in stack
     LaunchedEffect(onTones, player.playing, player.mode) {
@@ -249,10 +266,8 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro, toJournal: Boolean, o
         import = { importFile.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
     )
 
-    // The introduction shows once, on first launch, and again from About Brume. Finishing or skipping marks it seen.
+    // The introduction shows once, on first launch, and again from About. Finishing or skipping marks it seen.
     var showIntro by rememberSaveable { mutableStateOf(!graph.settings.introSeen) }
-    // The update sheet (github build only; the fdroid build's stand-ins draw nothing).
-    var showUpdate by rememberSaveable { mutableStateOf(false) }
 
     val actions = ListenActions(
         add = listening::touch,
@@ -319,7 +334,12 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro, toJournal: Boolean, o
 
     // A meditation rings its bells; an exercise only speaks if it is asked to.
     val speaks = meditationStartedAt != null || (breathStartedAt != null && breath.voice && voiceState != Voice.State.MISSING)
+    // The search's own sound, on its own track, for as long as its page is there.
+    var probe by remember { mutableStateOf<ProbePlayer?>(null) }
+    var probing by remember { mutableStateOf(false) }
+    var silenced by remember { mutableIntStateOf(0) }
     fun tooLoud() {
+        if (probing) { probe?.tooLoud(); probing = false; silenced++ }
         if (inSession) { hushed = true; voice.hush(); bells.stop() }
         if (player.playing) listening.tooLoud()
     }
@@ -336,36 +356,40 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro, toJournal: Boolean, o
         graph.settings.meditationHaptics = it.haptics; graph.settings.meditationSound = it.sound
         graph.settings.meditationVoice = it.voice
     }
-    // Settings and the search for the sound heard, one body each.
-    val settingsPage: @Composable (() -> Unit) -> Unit = { onBack ->
-        SettingsScreen(nightHours = nightHours, onNightHours = graph.settings::setNightHours, onBack = onBack,
-            sync = syncState, syncMessage = syncMessage, syncActions = syncActions,
-            modules = modules, onModules = graph.settings::setModules, onOutput = { openOutputSwitcher(context) },
-            country = CountryChoice(chosen, guessedCountry) { graph.settings.setCountry(it?.name) },
-            language = if (Build.VERSION.SDK_INT >= 33) remember { LanguageChoice(currentLanguage(context)) { applyLanguage(context, it) } } else null)
-    }
-    val finderPage: @Composable (() -> Unit) -> Unit = { onBack ->
-        // The search plays on its own track; the mixer goes quiet first (start from silence).
-        val probe = remember { ProbePlayer() }
-        DisposableEffect(Unit) { onDispose { probe.close() } }
-        val profiles by graph.journal.profiles.collectAsStateWithLifecycle(initialValue = emptyList())
-        FinderScreen(profiles, onBack = onBack, actions = FinderActions(
-            probe = { p -> if (p != null && p.level > 0f) graph.player.pause(EndedBy.USER); probe.set(p) },
-            tooLoud = probe::tooLoud,
-            save = { scope.launch { graph.journal.saveProfile(it) } },
-            delete = { scope.launch { graph.journal.deleteProfile(it) } },
-            // The comfort sound joins the mix as one more layer, at the level in words he sets.
-            comfort = { band ->
-                val sound = Sound.Band(band.centre, band.widthTenths)
-                if (!player.held || sound !in player.sounds) listening.touch(sound)
-                open(Tab.SOUNDS, "sounds")
-            },
-        ))
-    }
+    val countryChoice = CountryChoice(chosen, guessedCountry) { graph.settings.setCountry(it?.name) }
+    val language = if (Build.VERSION.SDK_INT >= 33) remember { LanguageChoice(currentLanguage(context)) { applyLanguage(context, it) } } else null
+    val profiles by graph.journal.profiles.collectAsStateWithLifecycle(initialValue = emptyList())
+    val tinnitusActions = FinderActions(
+        probe = { p ->
+            // The search starts from silence, so the mix pauses first.
+            if (p != null && p.level > 0f) graph.player.pause(EndedBy.USER)
+            probe?.set(p); probing = p != null && p.level > 0f
+        },
+        save = { scope.launch { graph.journal.saveProfile(it) } },
+        delete = { scope.launch { graph.journal.deleteProfile(it) } },
+        // The comfort sound joins the mix as one more layer, at the level it is given there.
+        comfort = { band ->
+            val sound = Sound.Band(band.centre, band.widthTenths)
+            if (!player.held || sound !in player.sounds) listening.touch(sound)
+            open(Tab.SOUNDS, "sounds")
+        },
+    )
+    /** The journal's three first pages stand side by side: going from one to another leaves nothing behind. */
+    val beside: (JournalTab) -> Unit = { stacks[Tab.JOURNAL.ordinal] = it.page }
+    val tinnitusNav = TinnitusNav(tab = beside, search = { push(if (it == null) "search" else "search:$it") }, profile = { push("profile:$it") }, others = { push("profiles") })
+    /** Read one after another, cards take each other's place, so ‹ goes back to the list. */
+    fun card(id: String) { if (stack.lastOrNull()?.startsWith("card:") == true) stacks[tab.ordinal] = (stack.dropLast(1) + "card:$id").joinToString("/") else push("card:$id") }
+    val learnNav = LearnNav(tab = beside, advice = { push("advice") }, doctor = { push("doctor") }, decibels = { push("decibels") },
+        topic = { push("topic:$it") }, card = ::card, country = { open(Tab.SETTINGS, "language") })
+
 
     MotifsTheme(night = isSystemInDarkTheme() || night) {
         CompositionLocalProvider(LocalCountry provides country) {
-            Box(Modifier.fillMaxSize()) {
+            // Home comes up from the splash's ground, already taking touches.
+            val arrived = remember { Animatable(if (arriving) 0f else 1f) }
+            val reduced = LocalReducedMotion.current
+            LaunchedEffect(Unit) { if (arrived.value < 1f) { delay(Pace.LAUNCH_DELAY.toLong()); arrived.ease(1f, Pace.LAUNCH, reduced) } }
+            Box(Modifier.fillMaxSize().background(LocalTokens.current.ground).graphicsLayer { alpha = arrived.value }) {
                 val here = Place(tab, stack.joinToString("/"))
                 Pages(showIntro, from = { _, _ -> 0 }, modifier = Modifier.fillMaxSize()) { intro ->
                 if (intro) {
@@ -387,10 +411,12 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro, toJournal: Boolean, o
                             throw e
                         }
                     }
+                    // A search holds the whole page: its steps, its two buttons, and no tab to leave it by mistake.
+                    val searching = tab == Tab.JOURNAL && stack.lastOrNull()?.startsWith("search") == true
                     Shell(
-                        tab, onTab = { if (it != tab) tab = it else { if (it == Tab.BREATH && inSession) endSession(); stacks[it.ordinal] = "" } },
-                        sounding = player.playing || (tab == Tab.BREATH && speaks && !hushed), onPause = { graph.player.pause(EndedBy.USER) }, onTooLoud = ::tooLoud,
-                        keepsBar = tab == Tab.SOUNDS && here.pages in KEEPS_BAR,
+                        tab.takeUnless { searching }, onTab = { if (it != tab) tab = it else { if (it == Tab.BREATH && inSession) endSession(); stacks[it.ordinal] = "" } },
+                        sounding = player.playing || probing || (tab == Tab.BREATH && speaks && !hushed), onPause = { graph.player.pause(EndedBy.USER) }, onTooLoud = ::tooLoud,
+                        keepsBar = tab == Tab.SOUNDS && here.pages in KEEPS_BAR, marked = if (updateWaiting()) Tab.SETTINGS else null,
                     ) {
                     Pages(here, from = Place::side, modifier = Modifier.fillMaxSize(), back = drag, grows = { a, b -> a == Place(Tab.SOUNDS, "") && b == Place(Tab.SOUNDS, "play") }) { place ->
                         val at = place.pages.substringAfterLast('/')
@@ -451,51 +477,59 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro, toJournal: Boolean, o
                                 at == "" -> DayPage(today, today, checkIns, journalActions)
                                 at == "month" -> MonthPage(today, checkIns, weekSeconds, journalMessage, journalActions, ::pop)
                                 at.startsWith("day:") -> DayPage(LocalDate.parse(at.removePrefix("day:")), today, checkIns, journalActions, ::pop)
-                                at == "ear" -> Hosted(stringResource(R.string.finder_title), null) { Column { Box(Modifier.padding(horizontal = 20.dp)) { JournalTabs(JournalTab.EAR, journalActions.tab) }; finderPage {} } }
-                                at == "learn" -> Hosted(stringResource(R.string.tab_learn), null) {
-                                    Column {
-                                        Box(Modifier.padding(horizontal = 20.dp)) { JournalTabs(JournalTab.LEARN, journalActions.tab) }
-                                        LearnScreen(onFinder = { open(Tab.JOURNAL, "ear") }, onTopic = { push("topic:$it") }, onSettings = { open(Tab.SETTINGS, "") }, onAbout = { push("about") }, onCard = { push("card:$it") })
-                                    }
+                                at == "ear" -> TinnitusPage(profiles, tinnitusActions, tinnitusNav)
+                                at == "profiles" -> ProfilesPage(profiles, tinnitusNav, ::pop)
+                                at.startsWith("profile:") -> {
+                                    val p = profiles.firstOrNull { it.id == at.removePrefix("profile:") }
+                                    if (p != null) ProfilePage(p, tinnitusActions, tinnitusNav, ::pop)
                                 }
-                                at == "about" -> Hosted(stringResource(R.string.about_brume), back) {
-                                    AboutScreen(version = BuildConfig.VERSION_NAME, onIntro = { showIntro = true }, onBack = ::pop, updates = { UpdatesAbout(onOpen = { showUpdate = true }) })
+                                at == "search" || at.startsWith("search:") -> {
+                                    DisposableEffect(Unit) { val own = ProbePlayer(); probe = own; onDispose { own.close(); probe = null; probing = false } }
+                                    FinderSearch(profiles.firstOrNull { it.id == at.removePrefix("search:") }, profiles.size, tinnitusActions, silenced = silenced, onLeave = ::pop, onDone = { stacks[Tab.JOURNAL.ordinal] = "ear" })
                                 }
-                                at.startsWith("topic:") -> at.removePrefix("topic:").toInt().let { n ->
-                                    Hosted(topicName(context, n), back) { LearnTopicScreen(n, onBack = ::pop, onCard = { push("card:$it") }) }
-                                }
-                                else -> {
-                                    // "card:c3_1" from the library or a Journal tag; Next walks the reading order in place.
-                                    val card = Learn.card(at.removePrefix("card:"))
-                                    if (card == null) LaunchedEffect(at) { pop() }
-                                    else Hosted(topicName(context, card.topic), back) {
-                                        LearnCardScreen(card, backLabel = stringResource(R.string.learn_back), onBack = ::pop,
-                                            onNext = { stacks[Tab.JOURNAL.ordinal] = (stack.dropLast(1) + "card:$it").joinToString("/") })
-                                    }
-                                }
+                                at == "learn" -> LearnPage(learnNav)
+                                at == "advice" -> AdvicePage(learnNav, ::pop)
+                                at == "doctor" -> DoctorPage(learnNav, ::pop)
+                                at == "decibels" -> DecibelsPage(learnNav, ::pop)
+                                at.startsWith("topic:") -> TopicPage(at.removePrefix("topic:").toInt(), learnNav, ::pop)
+                                // "card:c3_1", from the library or a tag of the journal.
+                                else -> Learn.card(at.removePrefix("card:"))?.let { CardPage(it, learnNav, ::pop) } ?: LaunchedEffect(at) { pop() }
                             }
-                            Tab.SETTINGS -> if (at == "reminder") ReminderPage(reminder, reminderAt, reminder && !notifies, { setReminder(it) }, { setReminder(reminder, it) },
-                                onPermission = { context.startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)) }, ::pop)
-                            else Hosted(stringResource(R.string.settings_title), null) {
-                                Column {
-                                    Box(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) { EntryRow(stringResource(R.string.reminder_title), if (reminder) clock(reminderAt) else stringResource(R.string.reminder_off), { push("reminder") }) }
-                                    settingsPage {}
+                            Tab.SETTINGS -> when (at) {
+                                "" -> SettingsPage(SettingsState(nightHours, modules,
+                                    output = player.output?.let { "${outputText(it).capital()}, ${balanceText(player.balance).lowercase()}" },
+                                    reminder = if (!reminder) null else if (notifies) clock(reminderAt) else stringResource(R.string.reminder_blocked),
+                                    sync = syncState, language = language, country = countryChoice), graph.settings::setNightHours, ::push)
+                                "update" -> UpdatePage(::pop)
+                                "activities" -> ActivitiesPage(modules, graph.settings::setModules, ::pop)
+                                "output" -> OutputPage(player, actions, ::pop)
+                                "reminder" -> ReminderPage(reminder, reminderAt, reminder && !notifies, { setReminder(it) }, { setReminder(reminder, it) },
+                                    onPermission = { context.startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)) }, ::pop)
+                                "sync" -> {
+                                    SyncPage(syncState, syncMessage ?: journalMessage, syncActions, journalActions, ::pop)
+                                    DisposableEffect(Unit) { onDispose { syncMessage = null; journalMessage = null } }
                                 }
+                                "language" -> LanguagePage(language, countryChoice, ::pop)
+                                "doctor" -> DoctorPage(learnNav, ::pop)
+                                "about" -> AboutPage(BuildConfig.VERSION_NAME, ::push, onIntro = { showIntro = true }, ::pop)
+                                "help" -> HelpPage({ open(Tab.SETTINGS, "language") }, ::pop)
+                                "privacy" -> PrivacyPage(::pop)
+                                "sources" -> SourcesPage(::pop)
+                                "credits" -> CreditsPage(::pop)
+                                else -> LaunchedEffect(at) { pop() }
                             }
                         }
                     }
                     }
                 }
                 }
-                LaunchIntroOverlay(intro)
-                // A newer build found on opening offers itself once, never over the introduction or a session.
-                UpdatesOnOpen(canAnnounce = { !showIntro && !inSession }, onFound = { showUpdate = true })
-                // Always composed, so it fades and rises like every quiet sheet rather than popping.
-                UpdateSheet(open = showUpdate, onDismiss = { showUpdate = false })
+                UpdatesOnOpen()
             }
         }
     }
 }
+
+private fun card(pages: String): Int? = pages.substringAfterLast('/').takeIf { it.startsWith("card:") }?.let { id -> Learn.cards.indexOfFirst { it.id == id.removePrefix("card:") } }
 
 private fun beside(pages: String): JournalTab? = JournalTab.entries.firstOrNull { it.page == pages }
 
@@ -511,18 +545,11 @@ private data class Place(val tab: Tab, val pages: String) {
     /** The side [next] comes in from: its tab's side of the bar; a page opened from the right, one closed from the left. */
     fun side(next: Place): Int = when {
         tab != next.tab -> if (next.tab > tab) 1 else -1
+        // Cards read one after another go the way they are read.
+        card(pages) != null && card(next.pages) != null -> if (card(next.pages)!! >= card(pages)!!) 1 else -1
         // The three first pages of the journal lie side by side, in the order of their names.
         tab == Tab.JOURNAL && beside(pages) != null && beside(next.pages) != null -> if (beside(next.pages)!! > beside(pages)!!) 1 else -1
         else -> if (next.pages.count { it == '/' } + (if (next.pages.isEmpty()) 0 else 1) >= pages.count { it == '/' } + (if (pages.isEmpty()) 0 else 1)) 1 else -1
-    }
-}
-
-/** A screen still to be redrawn, under the new title: its own ‹ goes in the title's place. */
-@Composable
-private fun Hosted(title: String, onBack: (() -> Unit)?, content: @Composable () -> Unit) {
-    val inner = remember { mutableStateOf<InnerClaim?>(null) }
-    CompositionLocalProvider(LocalInnerBack provides inner) {
-        Page(title, inner.value?.onBack ?: onBack, scrolls = false) { Box(Modifier.fillMaxSize()) { content() } }
     }
 }
 

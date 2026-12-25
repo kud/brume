@@ -1,12 +1,12 @@
 package app.beansontoast.brume.ui.kit
 
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,21 +15,26 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -41,25 +46,24 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -67,6 +71,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import app.beansontoast.brume.R
 import app.beansontoast.design.LocalReducedMotion
+import kotlin.math.max
 import kotlinx.coroutines.delay
 
 /** The one thing a page asks for at the bottom of the screen: « Start », « Save ». */
@@ -76,6 +81,12 @@ private data class BarClaim(val text: String, val glyph: Glyph?, val enabled: Bo
 class BarSlot internal constructor() {
     private var claim by mutableStateOf<BarClaim?>(null)
     private var act: () -> Unit = {}
+    /** Whether « Too loud » holds the second place. */
+    internal var sounding by mutableStateOf(false)
+    private var second by mutableStateOf<BarClaim?>(null)
+    private var actSecond: () -> Unit = {}
+    internal val other: (@Composable (Modifier) -> Unit)?
+        get() = second?.let { c -> { m -> SecondaryButton(c.text, { actSecond() }, m, c.glyph, c.enabled) } }
     internal val button: (@Composable (Modifier) -> Unit)?
         get() = claim?.let { c -> { m -> PrimaryButton(c.text, { act() }, m, c.glyph, c.enabled) } }
 
@@ -86,7 +97,8 @@ class BarSlot internal constructor() {
     internal var notice by mutableStateOf<NoticeClaim?>(null)
 
     internal fun put(text: String, glyph: Glyph?, enabled: Boolean, owner: Any, onClick: () -> Unit) { act = onClick; claim = BarClaim(text, glyph, enabled, owner) }
-    internal fun drop(owner: Any) { if (claim?.owner === owner) claim = null }
+    internal fun putSecond(text: String, enabled: Boolean, owner: Any, onClick: () -> Unit) { actSecond = onClick; second = BarClaim(text, null, enabled, owner) }
+    internal fun drop(owner: Any) { if (claim?.owner === owner) claim = null; if (second?.owner === owner) second = null }
 }
 
 internal data class NoticeClaim(val text: String, val act: String, val owner: Any, val onAct: () -> Unit)
@@ -100,6 +112,20 @@ fun PrimaryAction(text: String, onClick: () -> Unit, glyph: Glyph? = null, enabl
     val owner = remember { Any() }
     val act by rememberUpdatedState(onClick)
     SideEffect { slot.put(text, glyph, enabled, owner) { act() } }
+    DisposableEffect(slot) { onDispose { slot.drop(owner) } }
+}
+
+/**
+ * The page's other button (« Back », « Later »), left of the primary one. « Too loud » comes first:
+ * while anything sounds it takes that place, and this button stands here, in the page.
+ */
+@Composable
+fun SecondaryAction(text: String, onClick: () -> Unit, enabled: Boolean = true) {
+    val slot = LocalBar.current ?: return
+    if (slot.sounding) return SecondaryButton(text, onClick, Modifier.fillMaxWidth(), enabled = enabled)
+    val owner = remember { Any() }
+    val act by rememberUpdatedState(onClick)
+    SideEffect { slot.putSecond(text, enabled, owner) { act() } }
     DisposableEffect(slot) { onDispose { slot.drop(owner) } }
 }
 
@@ -138,11 +164,12 @@ fun Notice(text: String, act: String, onAct: () -> Unit) {
 @Composable
 fun Shell(
     tab: Tab?, onTab: (Tab) -> Unit,
-    sounding: Boolean, onPause: () -> Unit, onTooLoud: () -> Unit, keepsBar: Boolean = false,
+    sounding: Boolean, onPause: () -> Unit, onTooLoud: () -> Unit, keepsBar: Boolean = false, marked: Tab? = null,
     content: @Composable () -> Unit,
 ) {
     val slot = remember { BarSlot() }
     val sheet = remember { SheetSlot() }
+    SideEffect { slot.sounding = sounding }
     var touched by remember { mutableIntStateOf(0) }
     var lit by remember { mutableStateOf(false) }
     LaunchedEffect(touched) { if (touched > 0) { delay(LIT_MS); lit = false } }
@@ -181,9 +208,10 @@ fun Shell(
                 }
             }
         }
-        val first = slot.button ?: if (sounding) { m -> PrimaryButton(stringResource(R.string.action_pause), onPause, m, Glyph.PAUSE) } else null
-        Box(Modifier.onGloballyPositioned { it.boundsInRoot().let { b -> bar = b.top..b.bottom } }) { BottomBar(first, if (sounding) { m -> TooLoud(onTooLoud, m) } else null, keepsBar) }
-        if (tab != null) TabBar(tab, onTab)
+        val main = slot.button ?: if (sounding) { m -> PrimaryButton(stringResource(R.string.action_pause), onPause, m, Glyph.PAUSE) } else null
+        val other = if (sounding) null else slot.other
+        Box(Modifier.onGloballyPositioned { it.boundsInRoot().let { b -> bar = b.top..b.bottom } }) { BottomBar(other ?: main, if (sounding) { m -> TooLoud(onTooLoud, m) } else if (other != null) main else null, keepsBar) }
+        if (tab != null) TabBar(tab, onTab, marked = marked)
     }
     SheetLayer(sheet, stringResource(R.string.sheet_close), if (sounding) onTooLoud else null)
 }
@@ -217,14 +245,16 @@ private fun BottomBar(first: (@Composable (Modifier) -> Unit)?, second: (@Compos
 
 /**
  * A screen: its title (with ‹ on a page inside a tab, and what goes [end] of it), then its body.
+ * [head] stands in the title's place, for the steps of a journey.
  */
 @Composable
-fun Page(title: String, onBack: (() -> Unit)? = null, end: (@Composable () -> Unit)? = null, scrolls: Boolean = true, onOverflow: (() -> Unit)? = null, body: @Composable ColumnScope.() -> Unit) {
+fun Page(title: String, onBack: (() -> Unit)? = null, end: (@Composable () -> Unit)? = null, scrolls: Boolean = true, onOverflow: (() -> Unit)? = null, head: (@Composable () -> Unit)? = null, body: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         val stack = bigText() && end != null
         Column(Modifier.widthIn(max = Space.column + Space.margin * 2).fillMaxWidth().padding(start = Space.margin, end = Space.margin, top = 8.dp, bottom = 6.dp)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (onBack != null) BackButton(onBack)
+                if (head != null) Box(Modifier.weight(1f)) { head() }
                 if (title.isNotEmpty()) Fitted(title, capped(if (onBack != null) Type.titleSub else Type.title, TITLE_CAP), Modifier.weight(1f).semantics { heading() })
                 if (end != null && !stack) end()
             }

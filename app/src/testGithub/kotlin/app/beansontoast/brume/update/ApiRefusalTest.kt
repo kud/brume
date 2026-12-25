@@ -50,9 +50,6 @@ class ApiRefusalTest {
         assertEquals(ApiRefusal.Error(503), of(503, retryAfter = "30"))
     }
 
-    @Test fun onlyAFailedCheckOffersTheReleasesPage() {
-        val offers = UpdateProblem.entries.filter { it.offersReleasesPage }
-        assertEquals(listOf(UpdateProblem.NETWORK, UpdateProblem.RATE_LIMITED, UpdateProblem.GITHUB_ERROR, UpdateProblem.FEED), offers)
+    @Test fun theReleasesPageIsTheRepositorysOwn() =
         assertEquals("https://github.com/kud/brume/releases", brumeSource(debug = false).releasesPage)
-    }
 }

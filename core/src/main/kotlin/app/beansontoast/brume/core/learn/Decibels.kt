@@ -103,13 +103,4 @@ object Decibels {
 
     /** How loud against [reference]: +10 dB is about twice as loud. */
     fun loudness(db: Int, reference: Int = 60): Double = 2.0.pow((db - reference) / 10.0)
-
-    /**
-     * The hourglass's sand, 1 full to 0 empty: full up to [REL], then the same amount gone every
-     * [EXCHANGE] dB, since each one halves the time, and empty at [CEILING].
-     */
-    fun sand(db: Int): Float = (1f - (db - REL).toFloat() / (CEILING - REL)).coerceIn(0f, 1f)
-
-    /** The ear's tension, 0 at rest to 1 overwhelmed: rises from 75 dB, full at 120. */
-    fun tension(db: Float): Float = ((db - 75f) / 45f).coerceIn(0f, 1f)
 }

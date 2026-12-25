@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The splash ground and the launch intro's, the window's own colour. -->
-    <color name="splash_ground">#FF1B1E33</color>
+    <color name="ground">#FF0C0E13</color>
 </resources>

@@ -1,19 +1,13 @@
 package app.beansontoast.brume.ui
 
-import app.beansontoast.brume.ui.kit.unseen
-import app.beansontoast.brume.ui.kit.LocalRoom
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.isSpecified
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.ui.layout.Layout
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -24,20 +18,27 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import app.beansontoast.brume.R
 import app.beansontoast.brume.core.sound.Ambience
 import app.beansontoast.brume.core.sound.Mix
@@ -50,6 +51,7 @@ import app.beansontoast.brume.ui.kit.Glyph
 import app.beansontoast.brume.ui.kit.Icon
 import app.beansontoast.brume.ui.kit.Link
 import app.beansontoast.brume.ui.kit.LocalProportion
+import app.beansontoast.brume.ui.kit.LocalRoom
 import app.beansontoast.brume.ui.kit.LocalTokens
 import app.beansontoast.brume.ui.kit.Motif
 import app.beansontoast.brume.ui.kit.MotifStrip
@@ -60,7 +62,10 @@ import app.beansontoast.brume.ui.kit.Type
 import app.beansontoast.brume.ui.kit.bigText
 import app.beansontoast.brume.ui.kit.focusRing
 import app.beansontoast.brume.ui.kit.pressed
+import app.beansontoast.brume.ui.kit.unseen
 import app.beansontoast.design.tabular
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 /** The nine sounds on the first page, always in this order: a place learnt with the thumb stays true. */
 private val NINE: List<Sound> = listOf(
