@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.lifecycle.Lifecycle
+import app.beansontoast.brume.core.NightHours
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,5 +36,16 @@ class NowTest {
         wall = LocalDateTime.of(2026, 1, 21, 0, 0)
         compose.mainClock.advanceTimeBy(31_000)
         compose.onNodeWithText("2026-01-21").assertExists()
+    }
+
+    @Test fun `night hours start on an app left open since the afternoon`() {
+        var wall = LocalDateTime.of(2026, 1, 20, 16, 0)
+        compose.setContent { val now by rememberNow { wall }; Text(if (NightHours.contains(now.hour)) "night" else "day") }
+        compose.onNodeWithText("day").assertExists()
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        wall = LocalDateTime.of(2026, 1, 20, 23, 15)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.waitForIdle()
+        compose.onNodeWithText("night").assertExists()
     }
 }
