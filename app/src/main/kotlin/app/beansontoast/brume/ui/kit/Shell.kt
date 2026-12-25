@@ -1,5 +1,7 @@
 package app.beansontoast.brume.ui.kit
 
+import android.app.Activity
+import android.content.ContextWrapper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -48,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -59,6 +62,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -69,6 +73,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import app.beansontoast.brume.R
 import app.beansontoast.design.LocalReducedMotion
 import kotlin.math.max
@@ -140,6 +145,9 @@ fun Dim(amount: Float) {
     DisposableEffect(slot) { onDispose { slot.dim = 0f } }
 }
 
+/** From this much dimming the page counts as dark: it takes the night colours, and a first touch only lights it. */
+private const val DUSK_FROM = 0.3f
+
 /** How long a touch keeps a dimmed page lit. */
 private const val LIT_MS = 8_000L
 
@@ -175,6 +183,12 @@ fun Shell(
     LaunchedEffect(touched) { if (touched > 0) { delay(LIT_MS); lit = false } }
     val dark by eased(if (lit) 0f else slot.dim, Pace.BAR)
     var bar by remember { mutableStateOf(0f..0f) }
+    // Dimmed, the whole screen wears the night colours, by day too: no bright strip for half-closed eyes.
+    // A touch lifts the dimming, not the colours.
+    val own = LocalTokens.current
+    val dusk by eased(if (slot.dim >= DUSK_FROM) 1f else 0f, Pace.DUSK)
+    Painted(between(own, NightTokens, dusk)) {
+        SystemBars()
     // Behind a sheet, the page is not there for TalkBack.
     Column(Modifier.fillMaxSize().background(LocalTokens.current.ground)
         .drawWithContent {
@@ -187,7 +201,7 @@ fun Shell(
         .pointerInput(slot) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                if (slot.dim < 0.3f || down.position.y in bar) return@awaitEachGesture
+                if (slot.dim < DUSK_FROM || down.position.y in bar) return@awaitEachGesture
                 val wake = !lit
                 lit = true; touched++
                 if (wake) { down.consume(); do { val e = awaitPointerEvent(PointerEventPass.Initial); e.changes.forEach { it.consume() } } while (e.changes.any { it.pressed }) }
@@ -210,10 +224,26 @@ fun Shell(
         }
         val main = slot.button ?: if (sounding) { m -> PrimaryButton(stringResource(R.string.action_pause), onPause, m, Glyph.PAUSE) } else null
         val other = if (sounding) null else slot.other
-        Box(Modifier.onGloballyPositioned { it.boundsInRoot().let { b -> bar = b.top..b.bottom } }) { BottomBar(other ?: main, if (sounding) { m -> TooLoud(onTooLoud, m) } else if (other != null) main else null, keepsBar) }
+        Box(Modifier.onGloballyPositioned { it.boundsInRoot().let { b -> bar = b.top..b.bottom } }
+            // The buttons keep their full strength; the ground behind them goes as dark as the page.
+            .fillMaxWidth().drawBehind { if (dark > 0f) drawRect(Color.Black, alpha = dark) }, contentAlignment = Alignment.Center) { BottomBar(other ?: main, if (sounding) { m -> TooLoud(onTooLoud, m) } else if (other != null) main else null, keepsBar) }
         if (tab != null) TabBar(tab, onTab, marked = marked)
     }
     SheetLayer(sheet, stringResource(R.string.sheet_close), if (sounding) onTooLoud else null)
+    }
+}
+
+/** The clock and the battery of the phone, light on the night ground and dark on the day's. */
+@Composable
+private fun SystemBars() {
+    val view = LocalView.current
+    val night = LocalTokens.current.night
+    SideEffect {
+        var context = view.context
+        while (context is ContextWrapper && context !is Activity) context = context.baseContext
+        val window = (context as? Activity)?.window ?: return@SideEffect
+        WindowCompat.getInsetsController(window, view).run { isAppearanceLightStatusBars = !night; isAppearanceLightNavigationBars = !night }
+    }
 }
 
 /** Takes its room and nothing more: not drawn, not touched, not read out. */

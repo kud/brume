@@ -130,4 +130,13 @@ class UpdatesTest {
         assertFalse(UpdateCue.announces(v("0.1.6-dev.10"), v("0.1.6-dev.10")))
         assertFalse(UpdateCue.announces(v("0.1.6-dev.10"), v("0.1.6-dev.11")))
     }
+
+    @Test fun `a build that is no release is an app of its own, and refuses a release made for another`() {
+        if (System.getenv("BRUME_VERSION_CODE") != null) return
+        val trial = app.beansontoast.brume.BuildConfig.APPLICATION_ID
+        assertEquals("app.beansontoast.brume.trial", trial)
+        val dev = AppVersion.parse("0.1.0-dev.36")!!
+        assertFalse(ArchiveCheck.accepts(trial, 1, AppVersion(0, 0, 0, 0), "app.beansontoast.brume.debug", 100036, "0.1.0-dev.36", dev))
+        assertTrue(ArchiveCheck.accepts("app.beansontoast.brume.debug", 100035, AppVersion.parse("0.1.0-dev.35")!!, "app.beansontoast.brume.debug", 100036, "0.1.0-dev.36", dev))
+    }
 }

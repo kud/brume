@@ -1,5 +1,6 @@
 package app.beansontoast.brume.ui.kit
 
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
@@ -57,6 +58,14 @@ val DayTokens = Tokens(
     ground = Color(0xFFF2EEE4), card = Color(0xFFE2DCCD), line = Color(0xFF6E695D), text = Color(0xFF1B1D22), muted = Color(0xFF4E5158),
     solid = Color(0xFF1B1D22), onSolid = Color(0xFFF2EEE4), blue = Color(0xFF2C5B8A), ochre = Color(0xFF8A5C14), focus = Color(0xFF000000),
 )
+
+/** Between two palettes, [at] 0 to 1. A motif takes the side it is nearer to. */
+internal fun between(a: Tokens, b: Tokens, at: Float): Tokens = when {
+    at <= 0f || a.night == b.night -> a
+    at >= 1f -> b
+    else -> Tokens(if (at < 0.5f) a.night else b.night, lerp(a.ground, b.ground, at), lerp(a.card, b.card, at), lerp(a.line, b.line, at), lerp(a.text, b.text, at), lerp(a.muted, b.muted, at),
+        lerp(a.solid, b.solid, at), lerp(a.onSolid, b.onSolid, at), lerp(a.blue, b.blue, at), lerp(a.ochre, b.ochre, at), lerp(a.focus, b.focus, at))
+}
 
 val LocalTokens = staticCompositionLocalOf { NightTokens }
 
@@ -167,6 +176,8 @@ object Pace {
     const val TAB = 200
     const val GROW = 230
     const val BAR = 180
+    /** Day turning to the night colours as a page dims, and back: nobody tapped for it, so it takes its time. */
+    const val DUSK = 600
     const val BAR_RISE = 24
     const val SHEET = 220
     const val SHEET_SETTLE = 180
@@ -188,8 +199,11 @@ private val material = Typography().run {
  * dialog can't bring another colour in.
  */
 @Composable
-fun MotifsTheme(night: Boolean, content: @Composable () -> Unit) {
-    val t = if (night) NightTokens else DayTokens
+fun MotifsTheme(night: Boolean, content: @Composable () -> Unit) = Painted(if (night) NightTokens else DayTokens, content)
+
+/** Everything in [content] in the colours of [t]. */
+@Composable
+internal fun Painted(t: Tokens, content: @Composable () -> Unit) {
     val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
     val scheme = MaterialTheme.colorScheme.copy(
         primary = t.solid, onPrimary = t.onSolid, primaryContainer = t.card, onPrimaryContainer = t.text,
