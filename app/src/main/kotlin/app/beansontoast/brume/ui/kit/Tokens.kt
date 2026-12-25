@@ -1,9 +1,17 @@
 package app.beansontoast.brume.ui.kit
 
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -51,6 +59,14 @@ val DayTokens = Tokens(
     solid = Color(0xFF1B1D22), onSolid = Color(0xFFF2EEE4), blue = Color(0xFF2C5B8A), ochre = Color(0xFF8A5C14), focus = Color(0xFF000000),
 )
 
+/** Between two palettes, [at] 0 to 1. A motif takes the side it is nearer to. */
+internal fun between(a: Tokens, b: Tokens, at: Float): Tokens = when {
+    at <= 0f || a.night == b.night -> a
+    at >= 1f -> b
+    else -> Tokens(if (at < 0.5f) a.night else b.night, lerp(a.ground, b.ground, at), lerp(a.card, b.card, at), lerp(a.line, b.line, at), lerp(a.text, b.text, at), lerp(a.muted, b.muted, at),
+        lerp(a.solid, b.solid, at), lerp(a.onSolid, b.onSolid, at), lerp(a.blue, b.blue, at), lerp(a.ochre, b.ochre, at), lerp(a.focus, b.focus, at))
+}
+
 val LocalTokens = staticCompositionLocalOf { NightTokens }
 
 /** The part of a fader above its level: decoration, so it has no contrast to keep. */
@@ -82,6 +98,7 @@ object Type {
     /** A value between − and +. */ val value = style(40, 46, 700, -0.02)
     /** A mix's name in the list. */ val mix = style(19, 24, 650)
     /** What is typed. */ val field = style(19, 25, 600)
+    /** A meditation's line, read from a distance. */ val said = style(30, 38, 600, -0.015)
     val body = style(17, 23, 500)
     val button = style(17, 23, 700)
     val row = style(17, 23, 650)
@@ -100,6 +117,23 @@ fun capped(style: TextStyle, cap: Float): TextStyle {
     val density = LocalDensity.current
     if (density.fontScale <= cap) return style
     return with(density) { style.copy(fontSize = (style.fontSize.value * cap).dp.toSp(), lineHeight = (style.lineHeight.value * cap).dp.toSp()) }
+}
+
+/**
+ * Large words, made smaller when the longest one would not fit its line: a word is never broken.
+ * [among] are the others that take its place, so the size doesn't change from one to the next.
+ */
+@Composable
+fun Fitted(text: String, style: TextStyle, modifier: Modifier = Modifier, among: List<String> = listOf(text), align: TextAlign = TextAlign.Start) = BoxWithConstraints(modifier) {
+    val measure = rememberTextMeasurer()
+    val room = constraints.maxWidth
+    val fit = remember(among, style, room) {
+        val widest = among.flatMap { it.split(' ') }.maxOf { measure.measure(it, style, softWrap = false).size.width }
+        if (widest <= room) 1f else 0.98f * room / widest
+    }
+    // Through pixels: large sizes grow less than small ones with the font scale, so a size in sp can't simply be multiplied.
+    val fitted = with(LocalDensity.current) { style.copy(fontSize = (style.fontSize.toPx() * fit).toSp(), lineHeight = (style.lineHeight.toPx() * fit).toSp()) }
+    Text(text, Modifier.fillMaxWidth(), style = if (fit == 1f) style else fitted, textAlign = align)
 }
 
 const val TITLE_CAP = 1.25f
@@ -135,6 +169,8 @@ object Pace {
     const val TAB = 200
     const val GROW = 230
     const val BAR = 180
+    /** Day turning to the night colours as a page dims, and back: nobody tapped for it, so it takes its time. */
+    const val DUSK = 600
     const val BAR_RISE = 24
     const val SHEET = 220
     const val SHEET_SETTLE = 180
@@ -156,8 +192,11 @@ private val material = Typography().run {
  * dialog can't bring another colour in.
  */
 @Composable
-fun MotifsTheme(night: Boolean, content: @Composable () -> Unit) {
-    val t = if (night) NightTokens else DayTokens
+fun MotifsTheme(night: Boolean, content: @Composable () -> Unit) = Painted(if (night) NightTokens else DayTokens, content)
+
+/** Everything in [content] in the colours of [t]. */
+@Composable
+internal fun Painted(t: Tokens, content: @Composable () -> Unit) {
     val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
     val scheme = MaterialTheme.colorScheme.copy(
         primary = t.solid, onPrimary = t.onSolid, primaryContainer = t.card, onPrimaryContainer = t.text,

@@ -781,4 +781,30 @@
     <string name="tones_trims_all">All at %1$d%%</string>
     <string name="tones_one">Tone %1$d · %2$,d Hz</string>
     <string name="percent">%1$d%%</string>
+
+    <!-- Breath -->
+    <string name="word_in">Breathe in</string>
+    <string name="word_top">A little more</string>
+    <string name="word_hold">Hold</string>
+    <string name="word_out">Breathe out</string>
+    <string name="word_hum">Hum</string>
+    <string name="word_empty">Stay</string>
+    <string name="breath_seconds">%1$s seconds</string>
+    <string name="breath_sigh_line">two breaths in</string>
+    <string name="breath_hum_line">lips closed</string>
+    <string name="breath_box_line">four beats</string>
+    <string name="breath_478_line">four cycles</string>
+    <string name="med_breath_line">settle on the breath</string>
+    <string name="med_body_line">from feet to face</string>
+    <string name="med_sounds_line">near and far</string>
+    <string name="med_timer_line">a bell, no guide</string>
+    <string name="breath_off">Breathe and Meditate are off.</string>
+    <string name="module_turn_on">Turn back on</string>
+    <string name="voice_breath_line">A few words, then silence</string>
+    <string name="voice_med_line">Spoken by the phone, offline</string>
+    <string name="breath_dizzy">If you feel dizzy, breathe normally.</string>
+    <string name="breath_sound_goes_on">The sound goes on.</string>
+    <string name="breath_sound_goes_on_for">The sound goes on, %1$s left.</string>
+    <string name="med_timer_note">A soft bell at the start and at the end. The screen dims, so your eyes can close.</string>
+    <string name="med_dim_note">The screen dims. Touch it to bring it back.</string>
 </resources>

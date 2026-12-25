@@ -781,4 +781,30 @@
     <string name="tones_trims_all">Tous à %1$d %%</string>
     <string name="tones_one">Ton %1$d · %2$,d Hz</string>
     <string name="percent">%1$d %%</string>
+
+    <!-- Breath -->
+    <string name="word_in">Inspirez</string>
+    <string name="word_top">Encore</string>
+    <string name="word_hold">Retenez</string>
+    <string name="word_out">Expirez</string>
+    <string name="word_hum">Bourdonnez</string>
+    <string name="word_empty">Restez</string>
+    <string name="breath_seconds">%1$s secondes</string>
+    <string name="breath_sigh_line">deux inspirations</string>
+    <string name="breath_hum_line">bouche fermée</string>
+    <string name="breath_box_line">quatre temps</string>
+    <string name="breath_478_line">quatre cycles</string>
+    <string name="med_breath_line">se poser sur le souffle</string>
+    <string name="med_body_line">des pieds au visage</string>
+    <string name="med_sounds_line">proches et lointains</string>
+    <string name="med_timer_line">une cloche, sans guide</string>
+    <string name="breath_off">Respirer et Méditer sont désactivés.</string>
+    <string name="module_turn_on">Réactiver</string>
+    <string name="voice_breath_line">Quelques mots, puis le silence</string>
+    <string name="voice_med_line">Dite par le téléphone, hors ligne</string>
+    <string name="breath_dizzy">Si la tête tourne, respirez normalement.</string>
+    <string name="breath_sound_goes_on">Le son continue.</string>
+    <string name="breath_sound_goes_on_for">Le son continue, encore %1$s.</string>
+    <string name="med_timer_note">Une cloche douce au début et à la fin. L\'écran s\'assombrit, les yeux peuvent se fermer.</string>
+    <string name="med_dim_note">L\'écran s\'assombrit. Touchez pour le rallumer.</string>
 </resources>
