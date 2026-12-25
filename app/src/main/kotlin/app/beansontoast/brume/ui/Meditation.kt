@@ -1,44 +1,30 @@
 package app.beansontoast.brume.ui
 
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.Color
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import app.beansontoast.brume.core.calm.GUIDED_MINUTES
-import app.beansontoast.brume.core.calm.Part
-import app.beansontoast.brume.core.calm.Ring
-import app.beansontoast.brume.core.calm.guided
-import app.beansontoast.brume.core.guide.Line
-import app.beansontoast.brume.core.guide.MeditationGuide
-import app.beansontoast.brume.voice.Voice
-import app.beansontoast.design.calmAlpha
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import android.os.SystemClock
 import androidx.annotation.StringRes
 import androidx.compose.animation.Crossfade
-import androidx.compose.ui.semantics.heading
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.draw.clip
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import app.beansontoast.design.OutlinedButton
@@ -49,10 +35,17 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -60,30 +53,38 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.beansontoast.brume.Modules
 import app.beansontoast.brume.R
+import app.beansontoast.brume.core.calm.GUIDED_MINUTES
 import app.beansontoast.brume.core.calm.Guided
+import app.beansontoast.brume.core.calm.Part
+import app.beansontoast.brume.core.calm.Ring
 import app.beansontoast.brume.core.calm.SIT_MINUTES
 import app.beansontoast.brume.core.calm.Timeline
+import app.beansontoast.brume.core.calm.guided
 import app.beansontoast.brume.core.calm.sit
+import app.beansontoast.brume.core.guide.Line
+import app.beansontoast.brume.core.guide.MeditationGuide
+import app.beansontoast.brume.voice.Voice
+import app.beansontoast.design.Motion
 import app.beansontoast.design.SelectChip
-import app.beansontoast.design.SettingsGroup
 import app.beansontoast.design.SwitchRow
 import app.beansontoast.design.rememberReducedMotion
 import app.beansontoast.design.tabular
 import kotlinx.coroutines.delay
 
 /**
- * What a meditation is: one of three guided sessions, with bells and, if chosen, a voice (Respiration, Corps, Sons), or the
- * unguided timer. Sons follows MBCT-T's "Sounds and Thoughts" (practice-research.md).
+ * What a meditation is: one of four guided practices (Respiration, Corps, Sons, Soir & relâchement),
+ * with soft singing bells and an offline guide voice, or the unguided silent timer (with optional
+ * gentle interval bells).
  */
 enum class Meditation(val guided: Guided?) {
-    BREATH(Guided.BREATH), BODY(Guided.BODY), SOUNDS(Guided.SOUNDS), TIMER(null);
+    BREATH(Guided.BREATH), BODY(Guided.BODY), SOUNDS(Guided.SOUNDS), EVENING(Guided.EVENING), TIMER(null);
 
     val lengths: List<Int> get() = if (guided != null) GUIDED_MINUTES else SIT_MINUTES
 
@@ -97,14 +98,16 @@ enum class Meditation(val guided: Guided?) {
 data class MeditationSetup(
     val meditation: Meditation = Meditation.BREATH,
     val minutes: Int = 5,
-    val haptics: Boolean = false,
+    val haptics: Boolean = true,
     val sound: Boolean = false,
-    /** A few spoken lines over a guided session (Erwann, 2026-11-01); the bells stay either way. */
+    /** A few spoken lines over a guided session; the bells stay either way. */
     val voice: Boolean = true,
+    /** Optional gentle interval bell (minutes) for unguided sits; null means start & end only. */
+    val intervalMinutes: Int? = null,
 ) {
     /** The chosen minutes if this meditation offers them, else the nearest it does. */
     val length: Int get() = meditation.lengths.minBy { kotlin.math.abs(it - minutes) }
-    fun timeline(): Timeline = if (meditation.guided != null) guided(length) else sit(length)
+    fun timeline(): Timeline = if (meditation.guided != null) guided(length) else sit(length, intervalMinutes)
 
     /** What is said, and when; none for the unguided timer. */
     fun guide(): MeditationGuide? = meditation.guided?.let { MeditationGuide(it, length) }
@@ -122,6 +125,8 @@ data class MeditationSetup(
     Line.BREATH_WANDER_3 -> R.string.med_say_breath_wander_3
     Line.BREATH_WANDER_4 -> R.string.med_say_breath_wander_4
     Line.BREATH_WANDER_5 -> R.string.med_say_breath_wander_5
+    Line.BREATH_WANDER_6 -> R.string.med_say_breath_w6
+    Line.BREATH_WANDER_7 -> R.string.med_say_breath_w7
     Line.BODY_ANCHOR -> R.string.med_say_body_anchor
     Line.BODY_NOTICE -> R.string.med_say_body_notice
     Line.BODY_LOWER -> R.string.med_say_body_lower
@@ -133,6 +138,8 @@ data class MeditationSetup(
     Line.BODY_CHEST -> R.string.med_say_body_chest
     Line.BODY_ARMS -> R.string.med_say_body_arms
     Line.BODY_FACE -> R.string.med_say_body_face
+    Line.BODY_FEET -> R.string.med_say_body_feet
+    Line.BODY_WHOLE -> R.string.med_say_body_whole
     Line.SOUNDS_ANCHOR -> R.string.med_say_sounds_anchor
     Line.SOUNDS_NOTICE -> R.string.med_say_sounds_notice
     Line.SOUNDS_WANDER_1 -> R.string.med_say_sounds_wander_1
@@ -140,6 +147,17 @@ data class MeditationSetup(
     Line.SOUNDS_WANDER_3 -> R.string.med_say_sounds_wander_3
     Line.SOUNDS_WANDER_4 -> R.string.med_say_sounds_wander_4
     Line.SOUNDS_WANDER_5 -> R.string.med_say_sounds_wander_5
+    Line.SOUNDS_WANDER_6 -> R.string.med_say_sounds_w6
+    Line.SOUNDS_WANDER_7 -> R.string.med_say_sounds_w7
+    Line.EVENING_ANCHOR -> R.string.med_say_evening_anchor
+    Line.EVENING_NOTICE -> R.string.med_say_evening_notice
+    Line.EVENING_WANDER_1 -> R.string.med_say_evening_w1
+    Line.EVENING_WANDER_2 -> R.string.med_say_evening_w2
+    Line.EVENING_WANDER_3 -> R.string.med_say_evening_w3
+    Line.EVENING_WANDER_4 -> R.string.med_say_evening_w4
+    Line.EVENING_WANDER_5 -> R.string.med_say_evening_w5
+    Line.EVENING_WANDER_6 -> R.string.med_say_evening_w6
+    Line.EVENING_WANDER_7 -> R.string.med_say_evening_w7
     Line.CLOSE_RETURN -> R.string.med_say_close_return
     Line.CLOSE_OPEN -> R.string.med_say_close_open
 }
@@ -148,6 +166,7 @@ data class MeditationSetup(
     Meditation.BREATH -> R.string.med_breath
     Meditation.BODY -> R.string.med_body
     Meditation.SOUNDS -> R.string.med_sounds
+    Meditation.EVENING -> R.string.med_evening
     Meditation.TIMER -> R.string.med_timer
 }
 
@@ -155,13 +174,19 @@ data class MeditationSetup(
     Meditation.BREATH -> R.string.med_breath_hint
     Meditation.BODY -> R.string.med_body_hint
     Meditation.SOUNDS -> R.string.med_sounds_hint
+    Meditation.EVENING -> R.string.med_evening_line
     Meditation.TIMER -> R.string.med_timer_hint
 }
 
 /** The one word a dimmed session shows, if any: read before the eyes close, never needed after. */
 @StringRes private fun Part.word(m: Meditation): Int? = when (this) {
     Part.ARRIVE -> R.string.med_part_arrive
-    Part.ANCHOR -> when (m) { Meditation.BODY -> R.string.med_part_body; Meditation.SOUNDS -> R.string.med_part_sounds; else -> R.string.med_part_breath }
+    Part.ANCHOR -> when (m) {
+        Meditation.BODY -> R.string.med_part_body
+        Meditation.SOUNDS -> R.string.med_part_sounds
+        Meditation.EVENING -> R.string.med_evening_word
+        else -> R.string.med_part_breath
+    }
     Part.WANDER -> R.string.med_part_wander
     Part.CLOSE -> R.string.med_part_close
     Part.SETTLE -> R.string.sit_settle
@@ -170,9 +195,8 @@ data class MeditationSetup(
 }
 
 /**
- * The resting orb for Méditer (Iris, 2026-11-01, phase 3): Respirer's orb, but nothing paces it. It
- * swells a few percent over sixteen seconds and its edge drifts at half speed, as in a hold, so the
- * eye has somewhere soft to land without being asked to follow. Reduced motion: still, half size.
+ * The resting orb for Méditer: swells a few percent over sixteen seconds and drifts at half speed,
+ * so the eye has somewhere soft to land without being asked to follow. Reduced motion: still.
  */
 @Composable
 internal fun RestingOrb(seconds: Double, still: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit = {}) {
@@ -182,109 +206,188 @@ internal fun RestingOrb(seconds: Double, still: Boolean, modifier: Modifier = Mo
 }
 
 /**
- * Méditer's own screen, one frame, no scroll (Iris, phase 3; the shape of Respirer's): the resting
- * orb with the length at its centre, the four meditations as light rows (ground, hairline and a
- * check on the chosen one, never colour alone), the chosen one's line in a reserved three-line
- * place, the lengths, a link to what happens during the session (voice, vibrations, sound, in a
- * sheet), and Start. [previewAt] fixes the orb's clock for renders.
+ * Méditer's own screen, one frame, zero scroll:
+ *  - Resting orb cradling the living ZenPebblesAlcove and session length.
+ *  - Framed Vélin practice card listing all 5 practices (4 guided + silent timer).
+ *  - Reserved 2-line practice description, duration chips, options link (voice picker, interval
+ *    bells, haptics, background sound), and Start.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MeditateScreen(
-    setup: MeditationSetup, soundName: String?, voice: Voice.State, onChange: (MeditationSetup) -> Unit, onStart: () -> Unit,
-    previewAt: Double? = null, options: Boolean = false,
+    setup: MeditationSetup,
+    soundName: String?,
+    voice: Voice.State,
+    onChange: (MeditationSetup) -> Unit,
+    onStart: () -> Unit,
+    previewAt: Double? = null,
+    options: Boolean = false,
+    voicePicker: VoicePickerState? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val reduced = rememberReducedMotion()
-    val clock = rememberSeconds(previewAt != null || reduced)
-    var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(options) }
+    val still = previewAt != null || reduced
+    val clock = rememberSeconds(still)
+    var open by rememberSaveable { mutableStateOf(options) }
+    var voiceOpen by rememberSaveable { mutableStateOf(false) }
+
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(bottom = LocalChromeBottom.current + 12.dp)) {
-            RestingOrb(previewAt ?: clock, still = reduced && previewAt == null, modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 32.dp)) {
-                Text(stringResource(R.string.breath_minutes, setup.length), style = MaterialTheme.typography.titleLarge.tabular(), textAlign = TextAlign.Center)
-            }
-            Text(stringResource(R.string.med_choose), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 4.dp).semantics { heading() })
-            Column(Modifier.fillMaxWidth().selectableGroup()) {
-                Meditation.entries.forEach { m ->
-                    RhythmRow(stringResource(m.title()), null, setup.meditation == m) { onChange(setup.copy(meditation = m)) }
+        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(bottom = LocalChromeBottom.current + 10.dp)) {
+            RestingOrb(previewAt ?: clock, still = reduced && previewAt == null, modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 28.dp)) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    ZenPebblesAlcove(Modifier.size(width = 72.dp, height = 32.dp), still = still)
+                    Text(stringResource(R.string.breath_minutes, setup.length), style = MaterialTheme.typography.titleLarge.tabular(), textAlign = TextAlign.Center)
                 }
             }
-            // The chosen one's line keeps three lines whichever it is, so nothing under it moves.
-            Crossfade(setup.meditation, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-                animationSpec = app.beansontoast.design.Motion.tween(app.beansontoast.design.Motion.QUICK), label = "hint") { m ->
-                Text(stringResource(m.hint()), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, minLines = 3, maxLines = 3,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            val blockShape = RoundedCornerShape(16.dp)
+            Column(
+                Modifier.fillMaxWidth().padding(top = 4.dp).clip(blockShape)
+                    .background(scheme.surfaceContainerLow.copy(alpha = 0.86f))
+                    .border(1.dp, scheme.outlineVariant, blockShape)
+                    .padding(horizontal = 4.dp, vertical = 4.dp),
+            ) {
+                Text(
+                    stringResource(R.string.med_choose),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 10.dp, top = 2.dp, bottom = 2.dp).semantics { heading() },
+                )
+                Column(Modifier.fillMaxWidth().selectableGroup()) {
+                    Meditation.entries.forEach { m ->
+                        RhythmRow(stringResource(m.title()), null, setup.meditation == m, compact = true) {
+                            onChange(setup.copy(meditation = m))
+                        }
+                    }
+                }
             }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.breath_length), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant, maxLines = 1)
-                Spacer(Modifier.weight(1f))
-                setup.meditation.lengths.forEach { m -> SelectChip(stringResource(R.string.breath_minutes, m), setup.length == m, { onChange(setup.copy(minutes = m)) }) }
+            Crossfade(
+                setup.meditation,
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                animationSpec = Motion.tween(Motion.QUICK),
+                label = "hint",
+            ) { m ->
+                Text(
+                    stringResource(m.hint()),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    minLines = 2,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-                .clickable(role = Role.Button) { open = true }.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.breath_length),
+                style = MaterialTheme.typography.labelMedium,
+                color = scheme.onSurfaceVariant,
+                maxLines = 1,
+                modifier = Modifier.padding(start = 8.dp, bottom = 4.dp),
+            )
+            FlowRow(
+                Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                setup.meditation.lengths.forEach { m ->
+                    SelectChip(stringResource(R.string.breath_minutes, m), setup.length == m, { onChange(setup.copy(minutes = m)) })
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp))
+                    .clickable(role = Role.Button) { open = true }.padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(stringResource(R.string.med_options), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                 Text("›", style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant)
             }
-            androidx.compose.material3.Button(onStart, Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 52.dp),
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)) {
+            Button(
+                onStart,
+                Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 50.dp),
+                shape = RoundedCornerShape(16.dp),
+            ) {
                 Icon(painterResource(R.drawable.ic_play), null, modifier = Modifier.size(20.dp))
                 Text(stringResource(R.string.scene_start), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 8.dp))
             }
         }
+
         QuietSheet(open, { open = false }, stringResource(R.string.med_options)) {
-            // The unguided timer has no words: the row keeps its place, faded and out of reach.
             val guided = setup.meditation.guided != null
-            Box(Modifier.alpha(calmAlpha(guided)).then(if (guided) Modifier else Modifier.clearAndSetSemantics { })) {
-                VoiceRow(setup.voice, voice, R.string.voice_med_summary) { if (guided) onChange(setup.copy(voice = it)) }
+            if (guided) {
+                VoiceRow(setup.voice, voice, R.string.voice_med_summary) { onChange(setup.copy(voice = it)) }
+                if (voicePicker != null) {
+                    HorizontalDivider(color = scheme.outlineVariant)
+                    NavRow(stringResource(R.string.voice_configure), trailing = voiceSummaryLabel(voicePicker)) {
+                        open = false
+                        voiceOpen = true
+                    }
+                }
+            } else {
+                // Silent timer: offer optional gentle interval bell (none / every 5 min).
+                Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.med_interval_title), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SelectChip(stringResource(R.string.med_interval_none), setup.intervalMinutes == null, { onChange(setup.copy(intervalMinutes = null)) }, Modifier.weight(1f))
+                        SelectChip(stringResource(R.string.med_interval_every, 5), setup.intervalMinutes == 5, { onChange(setup.copy(intervalMinutes = 5)) }, Modifier.weight(1f))
+                    }
+                }
             }
             SwitchRow(stringResource(R.string.med_haptics_guided), stringResource(R.string.med_haptics_guided_summary), setup.haptics) { onChange(setup.copy(haptics = it)) }
             if (soundName != null) SwitchRow(stringResource(R.string.breath_sound), stringResource(R.string.breath_sound_summary, soundName), setup.sound) {
                 onChange(setup.copy(sound = it))
-            } else Column(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 8.dp)) {
+            } else Column(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(vertical = 6.dp)) {
                 Text(stringResource(R.string.breath_sound), style = MaterialTheme.typography.bodyLarge)
                 Text(stringResource(R.string.breath_sound_none), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
             }
-            Text(stringResource(R.string.med_bells_note) + " " + stringResource(R.string.med_stop_note), style = MaterialTheme.typography.bodySmall,
-                color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+            Text(
+                stringResource(R.string.med_bells_note) + " " + stringResource(R.string.med_stop_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
+
+        if (voicePicker != null) {
+            QuietSheet(voiceOpen, { voiceOpen = false }, stringResource(R.string.voice_settings_title)) {
+                VoiceLines(voicePicker)
+            }
         }
     }
 }
 
 /**
- * A meditation, full screen, eyes closed (Erwann, 2026-10-31: « la méditation, c'est pas vraiment
- * la méditation »). A bell at the start, at each step (guided) and at the end, at the session's
- * level and never above it. A guided session is also spoken, sparsely ([speak], from
- * `MeditationGuide`; Erwann, 2026-11-01), and each line is written under the part's word for a
- * few seconds, so a phone without a voice still guides; the timer says nothing. The screen is bright for a few seconds so the
- * start is seen, then dims nearly to black and stays there; it lifts again just before the end.
- * One quiet word names the part, for a glance; nothing needs reading. End and the time left stay
- * at the top, dimmed with the rest.
- *  - Haptics, if chosen: one light tap with each bell.
- *  - Reduced motion: the word changes without a fade.
- *  - The screen stays on, dimmed.
+ * A meditation, full screen, eyes closed: soft bells, sparse offline spoken lines with gentle
+ * on-screen captions, monotonic elapsed clock (immune to NTP jumps), and [active] guard so an
+ * exiting crossfade never rings a bell or speaks after End.
  */
 @Composable
 fun MeditationSession(
-    setup: MeditationSetup, startedAt: Long, night: Boolean, onEnd: () -> Unit,
-    elapsed: Double? = null, still: Boolean? = null, onBell: (Ring) -> Unit = {}, speak: ((Line) -> Unit)? = null,
+    setup: MeditationSetup,
+    startedAt: Long,
+    night: Boolean,
+    onEnd: () -> Unit,
+    elapsed: Double? = null,
+    still: Boolean? = null,
+    onBell: (Ring) -> Unit = {},
+    speak: ((Line) -> Unit)? = null,
+    active: Boolean = true,
 ) {
     val context = LocalContext.current
     val reduced = still ?: rememberReducedMotion()
     val timeline = remember(setup) { setup.timeline() }
     val guide = remember(setup) { setup.guide() }
     val say by rememberUpdatedState(speak)
-    var clock by remember { mutableDoubleStateOf(((System.currentTimeMillis() - startedAt) / 1000.0).coerceAtLeast(0.0)) }
-    val tapper = remember { if (elapsed == null && setup.haptics) Tapper(context) else null }
     val bell by rememberUpdatedState(onBell)
-    LaunchedEffect(startedAt, elapsed) {
-        if (elapsed != null) return@LaunchedEffect
+    val isActive by rememberUpdatedState(active)
+    var clock by remember { mutableDoubleStateOf(((SystemClock.elapsedRealtime() - startedAt) / 1000.0).coerceAtLeast(0.0)) }
+    val tapper = remember { if (elapsed == null && setup.haptics) Tapper(context) else null }
+
+    LaunchedEffect(startedAt, elapsed, active) {
+        if (elapsed != null || !active) return@LaunchedEffect
         // Bells already rung before a rotation are not rung again.
         var heard = if (clock < 0.5) -1.0 else clock
-        while (true) {
-            clock = (System.currentTimeMillis() - startedAt) / 1000.0
-            timeline.bellsBetween(heard, clock).forEach { bell(it); tapper?.tap() }
-            guide?.between(heard, clock)?.lastOrNull()?.let { say?.invoke(it.what) }
+        while (isActive) {
+            clock = ((SystemClock.elapsedRealtime() - startedAt) / 1000.0).coerceAtLeast(0.0)
+            timeline.bellsBetween(heard, clock).forEach { if (isActive) { bell(it); tapper?.tap() } }
+            guide?.between(heard, clock)?.lastOrNull()?.let { if (isActive) say?.invoke(it.what) }
             heard = clock
             if (clock >= timeline.totalSeconds) break
             delay(250)
@@ -299,9 +402,11 @@ fun MeditationSession(
     val muted = scheme.onSurfaceVariant
     val fade = if (night) 0.7f else 1f
     val dim = if (place.done) 0f else 0.86f * (1f - place.light(timeline))
-    Column(Modifier.fillMaxSize().background(scheme.background)
-        .drawWithContent { drawContent(); if (dim > 0f) drawRect(Color.Black, alpha = dim) }
-        .safeDrawingPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
+    Column(
+        Modifier.fillMaxSize().background(scheme.background)
+            .drawWithContent { drawContent(); if (dim > 0f) drawRect(Color.Black, alpha = dim) }
+            .safeDrawingPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             val end = stringResource(R.string.breath_end)
             TextButton(onClick = onEnd, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = end }) {
@@ -310,19 +415,34 @@ fun MeditationSession(
             }
             if (!place.done) {
                 val left = kotlin.math.ceil(place.totalLeft).toInt()
-                Text(stringResource(R.string.breath_left, left / 60, left % 60), style = MaterialTheme.typography.bodyMedium.tabular(), color = muted,
-                    textAlign = TextAlign.End, modifier = Modifier.weight(1f).padding(end = 8.dp))
+                Text(
+                    stringResource(R.string.breath_left, left / 60, left % 60),
+                    style = MaterialTheme.typography.bodyMedium.tabular(),
+                    color = muted,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                )
             }
         }
-        // The resting orb from the setup carries on, slower than any breath; nothing to follow.
         val orbClock = rememberSeconds(reduced || elapsed != null)
         val orbAt = elapsed ?: orbClock
         if (place.done) {
-            RestingOrb(orbAt, still = true, modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 40.dp).alpha(fade))
-            Text(stringResource(R.string.breath_done), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite })
-            Text(stringResource(R.string.breath_done_body), style = MaterialTheme.typography.bodyLarge, color = muted, textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+            RestingOrb(orbAt, still = true, modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 40.dp).alpha(fade)) {
+                ZenPebblesAlcove(Modifier.size(width = 76.dp, height = 34.dp), still = true)
+            }
+            Text(
+                stringResource(R.string.breath_done),
+                style = MaterialTheme.typography.headlineMedium,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            Text(
+                stringResource(R.string.breath_done_body),
+                style = MaterialTheme.typography.bodyLarge,
+                color = muted,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            )
             OutlinedButton(onEnd, Modifier.align(Alignment.CenterHorizontally).padding(top = 24.dp, bottom = 32.dp).heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.breath_back))
             }
@@ -330,15 +450,28 @@ fun MeditationSession(
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 RestingOrb(orbAt, still = reduced, modifier = Modifier.fillMaxSize().padding(horizontal = 40.dp, vertical = 24.dp).alpha(fade))
                 Crossfade(place.part.word(setup.meditation), Modifier.align(Alignment.Center), animationSpec = tween(if (reduced) 0 else 1500), label = "part") { id ->
-                    if (id != null) Text(stringResource(id), style = MaterialTheme.typography.titleMedium, color = muted, textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth())
+                    if (id != null) Text(
+                        stringResource(id),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = muted,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
-                // The line being said, written below the word for a while, then gone; it never moves the word.
                 val line = guide?.current(elapsed ?: clock, CAPTION_SECONDS)?.what
-                Crossfade(line, Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp, start = 8.dp, end = 8.dp),
-                    animationSpec = tween(if (reduced) 0 else 1500), label = "line") { l ->
-                    if (l != null) Text(stringResource(l.text()), style = MaterialTheme.typography.bodyLarge, color = muted, textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite })
+                Crossfade(
+                    line,
+                    Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp, start = 8.dp, end = 8.dp),
+                    animationSpec = tween(if (reduced) 0 else 1500),
+                    label = "line",
+                ) { l ->
+                    if (l != null) Text(
+                        stringResource(l.text()),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = muted,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                    )
                 }
             }
             Spacer(Modifier.height(56.dp))

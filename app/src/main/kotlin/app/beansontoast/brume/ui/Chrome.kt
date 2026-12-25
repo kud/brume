@@ -41,16 +41,14 @@ import androidx.compose.ui.unit.dp
 import app.beansontoast.brume.R
 
 /*
- * The frame (Iris, 2026-11-01, from Erwann: « des second screens pour chaque fonction… on revient
- * vers la home grâce à une croix »). No dock, no tabs: home lists every function, each opens full
- * screen over its landscape, and a ✕ top-left (the same place on every screen) or system back
- * returns home. Screens give way to each other by the slow cross-fade (docs/motion.md).
+ * The frame: each function opens full screen over its topographic horizon, with a crisp hairline
+ * ✕ (or ‹ back) top-left and the serif screen name centred on the same 56 dp row.
  */
 
 /** The room the navigation bar takes at the bottom: pages pad by it so nothing ends under it. */
 val LocalChromeBottom = compositionLocalOf { 0.dp }
 
-/** Bottom padding inside a scrolling page, so its end clears the navigation bar. */
+/** Bottom padding inside a page, so its end clears the navigation bar. */
 @Composable
 fun Modifier.underChrome(): Modifier = padding(bottom = LocalChromeBottom.current + 8.dp)
 
@@ -76,8 +74,6 @@ fun FnFrame(
         Landscape(land)
         CompositionLocalProvider(LocalChromeBottom provides nav, LocalInnerBack provides inner) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
-                // A view inside the screen that has claimed the frame's corner turns ✕ into ‹ back to it
-                // (or keeps a ✕ that leaves that view, on its first step).
                 val claimed = inner.value
                 if (claimed != null) CloseBar(title, claimed.onBack, back = !claimed.close)
                 else if (onClose != null) CloseBar(title, onClose)
@@ -89,44 +85,78 @@ fun FnFrame(
 }
 
 /**
- * The ✕ home (or ‹ back, for a page inside a function), top-left, a 48 dp target, with the screen's
- * name centred on the same row. That name is the screen's only title (Iris, 2026-11-01, phase 2).
+ * The ✕ home (or ‹ back, for a page inside a function), top-left, a 48 dp target inside a quiet
+ * engraved circle, with the screen's serif name centred on the same row.
  */
 @Composable
 fun CloseBar(title: String?, onClose: () -> Unit, back: Boolean = false) {
+    val scheme = MaterialTheme.colorScheme
     val close = stringResource(if (back) R.string.learn_back else R.string.home_close)
-    Box(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp)) {
-        Box(Modifier.align(Alignment.CenterStart).size(48.dp).clip(CircleShape)
-            .clickable(role = Role.Button, onClickLabel = close, onClick = onClose).semantics { contentDescription = close },
-            contentAlignment = Alignment.Center) {
-            Icon(painterResource(if (back) R.drawable.ic_back else R.drawable.ic_close), null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp))
+    Box(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 10.dp)) {
+        Box(
+            Modifier.align(Alignment.CenterStart).size(48.dp).clip(CircleShape)
+                .clickable(role = Role.Button, onClickLabel = close, onClick = onClose)
+                .semantics { contentDescription = close },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                Modifier.size(36.dp).clip(CircleShape)
+                    .background(scheme.surfaceContainerLowest.copy(alpha = 0.85f))
+                    .border(1.dp, scheme.outlineVariant, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(painterResource(if (back) R.drawable.ic_back else R.drawable.ic_close), null, tint = scheme.onSurface, modifier = Modifier.size(18.dp))
+            }
         }
-        if (title != null) Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, maxLines = 1,
-            overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.Center).padding(horizontal = 56.dp).semantics { heading() })
+        if (title != null) Text(
+            title,
+            style = MaterialTheme.typography.titleLarge,
+            color = scheme.onSurface,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.align(Alignment.Center).padding(horizontal = 58.dp).semantics { heading() },
+        )
     }
 }
 
 /**
- * The sound playing, on home (Erwann, 2026-10-31, kept for the new home): what it is and Pause.
- * A light row with a hairline, not a slab; tapping the name opens its screen.
+ * The sound playing, on Home: warm paper bar with a crisp hairline, brass indicator dot,
+ * mix title, and an outlined Pause pill. Tapping the title reopens its scene.
  */
 @Composable
 fun MiniPlayer(name: String, onPause: () -> Unit, onOpen: () -> Unit = {}) {
     val scheme = MaterialTheme.colorScheme
     val pause = stringResource(R.string.action_pause)
     val shape = RoundedCornerShape(16.dp)
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(shape).background(scheme.surfaceContainerLowest.copy(alpha = 0.82f))
-        .border(1.dp, scheme.outlineVariant, shape), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onOpen).padding(start = 16.dp, end = 8.dp),
-            verticalArrangement = Arrangement.Center) {
-            Text(stringResource(R.string.home_playing), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
-            // A mix of three names takes a second line at large text rather than losing its last one (Iris, 2026-11-01).
-            Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    val pill = RoundedCornerShape(999.dp)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(shape)
+            .background(scheme.surfaceContainerLowest)
+            .border(1.dp, scheme.outline, shape),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            Modifier.weight(1f).heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onOpen)
+                .padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(Modifier.size(6.dp).clip(CircleShape).background(scheme.primary))
+                Text(stringResource(R.string.home_playing), style = MaterialTheme.typography.labelSmall, color = scheme.primary)
+            }
+            Text(name, style = MaterialTheme.typography.titleSmall, color = scheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        Row(Modifier.heightIn(min = 48.dp).padding(end = 6.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onPause)
-            .padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(R.drawable.ic_pause), null, modifier = Modifier.size(20.dp))
-            Text(pause, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 6.dp))
+        Row(
+            Modifier.padding(end = 8.dp).heightIn(min = 40.dp).clip(pill)
+                .background(scheme.surfaceContainerLow)
+                .border(1.dp, scheme.outlineVariant, pill)
+                .clickable(role = Role.Button, onClick = onPause)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(painterResource(R.drawable.ic_pause), null, tint = scheme.onSurface, modifier = Modifier.size(16.dp))
+            Text(pause, style = MaterialTheme.typography.labelLarge, color = scheme.onSurface, modifier = Modifier.padding(start = 6.dp))
         }
     }
 }
@@ -137,12 +167,6 @@ internal class InnerClaim(val onBack: () -> Unit, val close: Boolean)
 /** Where a view inside a screen puts its own back, so the frame's corner can carry it. */
 internal val LocalInnerBack = compositionLocalOf<androidx.compose.runtime.MutableState<InnerClaim?>?> { null }
 
-/**
- * A view one step inside a screen (a saved profile, a step of Mon acouphène's search): while it
- * shows, the frame's corner and system Back return to [onBack] rather than leaving for home (Iris,
- * phase 3), so the view needs no back row of its own. The corner reads ‹, or ✕ when [close] (the
- * first step of a journey, where going back means leaving it; Iris, phase 4).
- */
 @Composable
 internal fun InnerBack(onBack: () -> Unit, close: Boolean = false) {
     val slot = LocalInnerBack.current

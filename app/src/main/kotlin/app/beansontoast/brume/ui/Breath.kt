@@ -2,6 +2,7 @@ package app.beansontoast.brume.ui
 
 import android.content.Context
 import android.os.Build
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -194,19 +195,24 @@ internal fun VoiceRow(on: Boolean, state: Voice.State, @StringRes summary: Int, 
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ColumnScope.BreathOptions(setup: BreathSetup, soundName: String?, voice: Voice.State, onChange: (BreathSetup) -> Unit, startPage: Int = 0) {
+internal fun ColumnScope.BreathOptions(
+    setup: BreathSetup,
+    soundName: String?,
+    voice: Voice.State,
+    onChange: (BreathSetup) -> Unit,
+    startPage: Int = 0,
+    voicePicker: VoicePickerState? = null,
+    onOpenVoice: (() -> Unit)? = null,
+) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    // Two pages, the rhythm and the session, so at font scale 1.3 every line keeps all its words
-    // and every row its summary, with nothing cut or scrolled (Iris, 2026-11-01).
     var page by rememberSaveable { mutableStateOf(startPage.coerceIn(0, 1)) }
     Row(Modifier.padding(bottom = 8.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SelectChip(stringResource(R.string.breath_page_rhythm), page == 0, { page = 0 })
         SelectChip(stringResource(R.string.breath_page_session), page == 1, { page = 1 })
     }
-    if (page == 1) { BreathSessionOptions(setup, soundName, voice, onChange); return }
+    if (page == 1) { BreathSessionOptions(setup, soundName, voice, onChange, voicePicker, onOpenVoice); return }
     Text(stringResource(R.string.breath_intro) + " " + stringResource(setup.technique.hint()), style = MaterialTheme.typography.bodySmall, color = muted,
         minLines = 3)
-    // Wraps at large text rather than clipping the last pace's name (« Standa… » at 1.3).
     FlowRow(Modifier.padding(top = 8.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.breath_variant), style = MaterialTheme.typography.labelLarge, color = muted, modifier = Modifier.align(Alignment.CenterVertically).padding(end = 4.dp))
         setup.technique.offered.forEach { v ->
@@ -214,7 +220,6 @@ internal fun ColumnScope.BreathOptions(setup: BreathSetup, soundName: String?, v
         }
     }
     Text(setup.pattern.phasesText(), style = MaterialTheme.typography.bodyMedium.tabular(), modifier = Modifier.padding(top = 4.dp))
-    // Always laid out, so nothing below moves when a technique without holds is chosen.
     Text(stringResource(R.string.breath_hold_easy), style = MaterialTheme.typography.bodySmall, color = muted, minLines = 2,
         modifier = Modifier.alpha(calmAlpha(setup.pattern.holds)).then(if (setup.pattern.holds) Modifier else Modifier.clearAndSetSemantics { }))
     Text(stringResource(if (setup.byRounds) R.string.breath_rounds_title else R.string.breath_length), style = MaterialTheme.typography.labelLarge,
@@ -229,9 +234,20 @@ internal fun ColumnScope.BreathOptions(setup: BreathSetup, soundName: String?, v
 
 /** The sheet's second page: what happens while you breathe. */
 @Composable
-private fun BreathSessionOptions(setup: BreathSetup, soundName: String?, voice: Voice.State, onChange: (BreathSetup) -> Unit) {
+private fun BreathSessionOptions(
+    setup: BreathSetup,
+    soundName: String?,
+    voice: Voice.State,
+    onChange: (BreathSetup) -> Unit,
+    voicePicker: VoicePickerState? = null,
+    onOpenVoice: (() -> Unit)? = null,
+) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     VoiceRow(setup.voice, voice, R.string.voice_breath_summary) { onChange(setup.copy(voice = it)) }
+    if (voicePicker != null && onOpenVoice != null) {
+        androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        NavRow(stringResource(R.string.voice_configure), trailing = voiceSummaryLabel(voicePicker), onClick = onOpenVoice)
+    }
     SwitchRow(stringResource(R.string.breath_haptics), stringResource(R.string.breath_haptics_summary), setup.haptics) { onChange(setup.copy(haptics = it)) }
     if (soundName != null) SwitchRow(stringResource(R.string.breath_sound), stringResource(R.string.breath_sound_summary, soundName), setup.sound) {
         onChange(setup.copy(sound = it))
@@ -312,21 +328,29 @@ fun BreathPrelude(setup: BreathSetup, safety: Boolean, onStart: () -> Unit, onBa
  */
 @Composable
 fun BreathSession(
-    plan: BreathPlan, startedAt: Long, night: Boolean, haptics: Boolean, onEnd: () -> Unit,
-    elapsed: Double? = null, still: Boolean? = null, speak: ((Cue) -> Unit)? = null,
+    plan: BreathPlan,
+    startedAt: Long,
+    night: Boolean,
+    haptics: Boolean,
+    onEnd: () -> Unit,
+    elapsed: Double? = null,
+    still: Boolean? = null,
+    speak: ((Cue) -> Unit)? = null,
+    active: Boolean = true,
 ) {
     val context = LocalContext.current
     val reduced = still ?: rememberReducedMotion()
     val guide = remember(plan) { BreathGuide(plan) }
     val say by rememberUpdatedState(speak)
-    var clock by remember { mutableDoubleStateOf(((System.currentTimeMillis() - startedAt) / 1000.0).coerceAtLeast(0.0)) }
-    LaunchedEffect(startedAt, elapsed) {
-        if (elapsed != null) return@LaunchedEffect
+    val isActive by rememberUpdatedState(active)
+    var clock by remember { mutableDoubleStateOf(((SystemClock.elapsedRealtime() - startedAt) / 1000.0).coerceAtLeast(0.0)) }
+    LaunchedEffect(startedAt, elapsed, active) {
+        if (elapsed != null || !active) return@LaunchedEffect
         // Cues already said before a rotation are not said again.
         var heard = if (clock < 0.5) -1.0 else clock
-        while (true) {
-            clock = (System.currentTimeMillis() - startedAt) / 1000.0
-            guide.between(heard, clock).lastOrNull()?.let { say?.invoke(it.what) }
+        while (isActive) {
+            clock = ((SystemClock.elapsedRealtime() - startedAt) / 1000.0).coerceAtLeast(0.0)
+            guide.between(heard, clock).lastOrNull()?.let { if (isActive) say?.invoke(it.what) }
             heard = clock
             if (clock >= plan.totalSeconds) break
             delay(if (reduced) 100 else 33)
@@ -337,7 +361,14 @@ fun BreathSession(
     val view = LocalView.current
     if (elapsed == null) DisposableEffect(view) { view.keepScreenOn = true; onDispose { view.keepScreenOn = false } }
     val tapper = remember { if (elapsed == null && haptics) Tapper(context) else null }
-    LaunchedEffect(moment.breath, moment.step, moment.done) { if (clock > 0.5 || moment.done) tapper?.tap() }
+    var lastHapticKey by remember { mutableStateOf(Triple(moment.breath, moment.step, moment.done)) }
+    LaunchedEffect(moment.breath, moment.step, moment.done, active) {
+        val key = Triple(moment.breath, moment.step, moment.done)
+        if (active && key != lastHapticKey) {
+            lastHapticKey = key
+            tapper?.tap()
+        }
+    }
 
     val scheme = MaterialTheme.colorScheme
     val muted = scheme.onSurfaceVariant
@@ -404,31 +435,33 @@ fun BreathSession(
 @Composable
 fun BreathOrb(fullness: Float, holding: Boolean, seconds: Double, modifier: Modifier = Modifier, content: @Composable () -> Unit = {}) {
     val night = duskTheme()
-    val inner = if (night) Color(0xFF6470A6) else Color(0xFFFDFEFF)
-    val edge = if (night) Color(0xFF39416B) else Color(0xFFBCD0EE)
-    val back = if (night) Color(0xFF4B4574) else Color(0xFFD6DCF2)
-    val glow = if (night) Color(0xFF8E9BD6) else Color(0xFFE9F0FF)
-    val light = Color.White.copy(alpha = if (night) 0.32f else 0.85f)
+    val scheme = MaterialTheme.colorScheme
+    val inner = if (night) Color(0xFF28221B) else Color(0xFFFDFBF7)
+    val edge = if (night) Color(0xFF1D1914) else Color(0xFFE6DCCB)
+    val back = if (night) Color(0xFF30261D) else Color(0xFFEBE2D3)
+    val glow = if (night) Color(0xFF5A422B) else Color(0xFFF3E9D8)
+    val light = if (night) Color(0xFFE5C8A3).copy(alpha = 0.20f) else Color(0xFFFFFFFF).copy(alpha = 0.85f)
+    val rim = if (night) scheme.primary.copy(alpha = 0.34f) else scheme.primary.copy(alpha = 0.24f)
     Box(modifier, contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val r = size.minDimension / 2 * 0.86f * (0.64f + 0.36f * fullness)
             val t = seconds.toFloat()
             val wob = if (holding) 0.35f else 1f
-            drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = if (night) 0.35f else 0.9f), glow.copy(alpha = 0f)), center, r * 1.32f), r * 1.32f)
-            drawPath(blob(center + Offset(r * 0.08f, r * 0.06f), r * 1.0f, t + 2.3f, wob), back.copy(alpha = 0.55f))
+            drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = if (night) 0.28f else 0.85f), glow.copy(alpha = 0f)), center, r * 1.32f), r * 1.32f)
+            drawPath(blob(center + Offset(r * 0.07f, r * 0.05f), r * 1.0f, t + 2.3f, wob), back.copy(alpha = if (night) 0.45f else 0.62f))
             val main = blob(center, r, t, wob)
-            drawPath(main, Brush.radialGradient(listOf(inner.copy(alpha = 0.95f), edge.copy(alpha = 0.78f)), center = center - Offset(r * 0.25f, r * 0.3f), radius = r * 1.35f))
+            drawPath(main, Brush.radialGradient(listOf(inner.copy(alpha = 0.96f), edge.copy(alpha = 0.86f)), center = center - Offset(r * 0.24f, r * 0.28f), radius = r * 1.35f))
             clipPath(main) {
-                // Mist settled in the glass: two soft banks low down.
-                drawOval(Brush.radialGradient(listOf(light.copy(alpha = light.alpha * 0.7f), light.copy(alpha = 0f)), center + Offset(-r * 0.25f, r * 0.62f), r * 0.7f),
+                // Soft warm mist banks settled low inside the glass.
+                drawOval(Brush.radialGradient(listOf(light.copy(alpha = light.alpha * 0.65f), light.copy(alpha = 0f)), center + Offset(-r * 0.25f, r * 0.62f), r * 0.7f),
                     center + Offset(-r * 0.95f, r * 0.32f), Size(r * 1.4f, r * 0.62f))
-                drawOval(Brush.radialGradient(listOf(light.copy(alpha = light.alpha * 0.55f), light.copy(alpha = 0f)), center + Offset(r * 0.45f, r * 0.72f), r * 0.6f),
+                drawOval(Brush.radialGradient(listOf(light.copy(alpha = light.alpha * 0.50f), light.copy(alpha = 0f)), center + Offset(r * 0.45f, r * 0.72f), r * 0.6f),
                     center + Offset(-r * 0.15f, r * 0.48f), Size(r * 1.25f, r * 0.55f))
-                // The highlight: a thin bright arc just inside the upper left.
+                // Fine specular highlight inside the upper left rim.
                 drawArc(light, 200f, 70f, false, center - Offset(r * 0.8f, r * 0.8f), Size(r * 1.6f, r * 1.6f),
-                    style = Stroke(r * 0.045f, cap = StrokeCap.Round))
+                    style = Stroke(r * 0.04f, cap = StrokeCap.Round))
             }
-            drawPath(main, Color.White.copy(alpha = if (night) 0.22f else 0.75f), style = Stroke(1.5.dp.toPx()))
+            drawPath(main, rim, style = Stroke(1.35.dp.toPx()))
         }
         content()
     }
@@ -477,8 +510,15 @@ internal fun rememberSeconds(still: Boolean): Double {
  */
 @Composable
 fun BreatheScreen(
-    setup: BreathSetup, onChange: (BreathSetup) -> Unit, onStart: () -> Unit,
-    soundName: String? = null, voice: Voice.State = Voice.State.IDLE, previewAt: Double? = null, options: Boolean = false, optionsPage: Int = 0,
+    setup: BreathSetup,
+    onChange: (BreathSetup) -> Unit,
+    onStart: () -> Unit,
+    soundName: String? = null,
+    voice: Voice.State = Voice.State.IDLE,
+    previewAt: Double? = null,
+    options: Boolean = false,
+    optionsPage: Int = 0,
+    voicePicker: VoicePickerState? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val still = previewAt != null || rememberReducedMotion()
@@ -488,56 +528,90 @@ fun BreatheScreen(
     val t = previewAt ?: clock
     val moment = plan.at(t % cycle)
     var open by rememberSaveable { mutableStateOf(options) }
+    var voiceOpen by rememberSaveable { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(bottom = LocalChromeBottom.current + 12.dp)) {
-        BreathOrb(if (still && previewAt == null) 0.5f else moment.fullness, moment.phase == Phase.HOLD, if (still && previewAt == null) 0.0 else t,
-            Modifier.weight(1f).fillMaxWidth()) {
-            val length = if (setup.byRounds) stringResource(R.string.breath_cycles, setup.length) else stringResource(R.string.scene_minutes, setup.length)
-            Text(length, style = MaterialTheme.typography.titleLarge.tabular(), textAlign = TextAlign.Center)
-        }
-        // The rhythms as one titled block of frosted mist (phase 9, Sacha's « Breathing pattern » card).
-        Column(Modifier.fillMaxWidth().padding(top = 8.dp).frosted().padding(horizontal = 4.dp, vertical = 6.dp)) {
-            Text(stringResource(R.string.breathe_rhythm), style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.padding(start = 12.dp, top = 4.dp, bottom = 2.dp).semantics { heading() })
-            Column(Modifier.fillMaxWidth().selectableGroup()) {
-                Technique.entries.forEach { tech ->
-                    RhythmRow(stringResource(tech.title()), setup.copy(technique = tech).pattern.phasesText(), tech == setup.technique) {
-                        onChange(setup.copy(technique = tech))
+        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(bottom = LocalChromeBottom.current + 12.dp)) {
+            BreathOrb(
+                if (still && previewAt == null) 0.5f else moment.fullness,
+                moment.phase == Phase.HOLD,
+                if (still && previewAt == null) 0.0 else t,
+                Modifier.weight(1f).fillMaxWidth(),
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    BloomingLotusAlcove(Modifier.size(width = 56.dp, height = 34.dp), still = still)
+                    val length = if (setup.byRounds) stringResource(R.string.breath_cycles, setup.length) else stringResource(R.string.scene_minutes, setup.length)
+                    Text(length, style = MaterialTheme.typography.titleLarge.tabular(), textAlign = TextAlign.Center)
+                }
+            }
+            Column(Modifier.fillMaxWidth().padding(top = 8.dp).frosted().padding(horizontal = 4.dp, vertical = 6.dp)) {
+                Text(
+                    stringResource(R.string.breathe_rhythm),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(start = 12.dp, top = 4.dp, bottom = 2.dp).semantics { heading() },
+                )
+                Column(Modifier.fillMaxWidth().selectableGroup()) {
+                    Technique.entries.forEach { tech ->
+                        RhythmRow(stringResource(tech.title()), setup.copy(technique = tech).pattern.phasesText(), tech == setup.technique) {
+                            onChange(setup.copy(technique = tech))
+                        }
                     }
                 }
             }
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { open = true }
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.breathe_more), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                Text("›", style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant)
+            }
+            Button(onStart, Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 52.dp), shape = RoundedCornerShape(16.dp)) {
+                Icon(painterResource(R.drawable.ic_play), null, modifier = Modifier.size(20.dp))
+                Text(stringResource(R.string.scene_start), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 8.dp))
+            }
         }
-        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { open = true }
-            .padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.breathe_more), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-            Text("›", style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant)
+        QuietSheet(open, { open = false }, stringResource(R.string.breathe_more)) {
+            BreathOptions(
+                setup = setup,
+                soundName = soundName,
+                voice = voice,
+                onChange = onChange,
+                startPage = optionsPage,
+                voicePicker = voicePicker,
+                onOpenVoice = if (voicePicker != null) ({ open = false; voiceOpen = true }) else null,
+            )
         }
-        Button(onStart, Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 52.dp), shape = RoundedCornerShape(16.dp)) {
-            Icon(painterResource(R.drawable.ic_play), null, modifier = Modifier.size(20.dp))
-            Text(stringResource(R.string.scene_start), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 8.dp))
+        if (voicePicker != null) {
+            QuietSheet(voiceOpen, { voiceOpen = false }, stringResource(R.string.voice_settings_title)) {
+                VoiceLines(voicePicker)
+            }
         }
-    }
-    QuietSheet(open, { open = false }, stringResource(R.string.breathe_more)) { BreathOptions(setup, soundName, voice, onChange, optionsPage) }
     }
 }
 
 /** One rhythm: its name and phases; chosen, it gains a light ground, a hairline and a check. Both weights laid out at once. */
 @Composable
-internal fun RhythmRow(name: String, phases: String?, on: Boolean, onClick: () -> Unit) {
+internal fun RhythmRow(name: String, phases: String?, on: Boolean, compact: Boolean = false, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(14.dp)
-    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(shape)
-        .background(scheme.surfaceContainerLowest.copy(alpha = if (on) 0.85f else 0f))
-        .border(1.dp, if (on) scheme.outline.copy(alpha = 0.6f) else Color.Transparent, shape)
-        .selectable(on, role = Role.RadioButton, onClick = onClick).padding(horizontal = 12.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = if (compact) 46.dp else 52.dp).clip(shape)
+            .background(scheme.surfaceContainerLowest.copy(alpha = if (on) 0.92f else 0f))
+            .border(1.dp, if (on) scheme.outline else Color.Transparent, shape)
+            .selectable(on, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = if (compact) 3.dp else 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Column(Modifier.weight(1f)) {
             WeightSwap(name, on, onStyle = MaterialTheme.typography.titleMedium, onColor = scheme.onSurface, offColor = scheme.onSurface)
-            // Two lines at most: at large text a four-phase rhythm wraps rather than losing its last phase.
             if (phases != null) Text(phases, style = MaterialTheme.typography.bodySmall.tabular(), color = scheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        Icon(painterResource(app.beansontoast.design.R.drawable.ic_check), null, tint = scheme.onSurface,
-            modifier = Modifier.size(20.dp).alpha(calmAlpha(on, Motion.QUICK)))
+        Icon(
+            painterResource(app.beansontoast.design.R.drawable.ic_check),
+            null,
+            tint = scheme.primary,
+            modifier = Modifier.size(20.dp).alpha(calmAlpha(on, Motion.QUICK)),
+        )
     }
 }
 

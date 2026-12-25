@@ -198,9 +198,17 @@ fun DecibelExplorer(initial: Int = 60, still: Boolean? = null, onCard: (String) 
             }
         }
 
-        // The everyday sound at about this level, second to the ear.
+        // The everyday sound at about this level, paired with a living haiga vignette.
         Row(Modifier.fillMaxWidth().padding(top = gap).heightIn(min = 56.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(56.dp)) { if (sound != null) ScaleArt(sound.id, Modifier.size(56.dp)) }
+            val vignetteShape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+            Box(
+                Modifier.size(52.dp)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, vignetteShape)
+                    .padding(4.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                DecibelAlcove(db = db, still = reduced, modifier = Modifier.size(44.dp))
+            }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 if (sound == null) Text(stringResource(R.string.db_silence), style = MaterialTheme.typography.bodyLarge)

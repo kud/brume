@@ -267,7 +267,12 @@ private fun ScenePage(
                 }
             }
             } }
-            Spacer(Modifier.height(16.dp))
+            if (scene == Scene.SLEEP) {
+                SleepingCatAlcove(Modifier.padding(top = 8.dp).size(width = 104.dp, height = 40.dp))
+            } else if (scene == Scene.SETTLE) {
+                SteamingTeacupAlcove(Modifier.padding(top = 8.dp).size(width = 80.dp, height = 40.dp))
+            }
+            Spacer(Modifier.height(10.dp))
         }
     }
 }
