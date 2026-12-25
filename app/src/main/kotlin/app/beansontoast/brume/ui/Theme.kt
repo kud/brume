@@ -33,7 +33,7 @@ import kotlin.math.sin
  * Brume's identity (Iris, 2026-11-01, the misty-landscape direction that replaces karesansui):
  * soft neutrals with a breath of lavender, dusty blue for the one action, peach and lavender in
  * the sky and the symbols only. Night is the same family at dusk, deep blue-lavender, never black.
- * Meaning never rests on hue: every pair here was checked in greyscale (Erwann is colourblind).
+ * Meaning never rests on hue: every pair here was checked in greyscale.
  * One typeface, Instrument Sans (OFL, res/font/instrument_sans.ttf, a variable font).
  */
 private val dusk = darkColorScheme(
