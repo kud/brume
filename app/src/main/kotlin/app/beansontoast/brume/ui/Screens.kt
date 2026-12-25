@@ -779,6 +779,8 @@ fun SettingsScreen(
     onModules: (Modules) -> Unit = {},
     onOutput: () -> Unit = {},
     sheet: SettingsSheet? = null,
+    /** The github build's row to its updater (src/github); the fdroid build has none. */
+    updates: @Composable () -> Unit = {},
 ) {
     var open by remember { mutableStateOf(sheet) }
     val line = MaterialTheme.colorScheme.outlineVariant
@@ -802,6 +804,7 @@ fun SettingsScreen(
             NavRow(stringResource(R.string.import_title)) { open = SettingsSheet.IMPORT }
             HorizontalDivider(color = line)
             NavRow(stringResource(R.string.settings_output), onClick = onOutput)
+            updates()
         }
         QuietSheet(open == SettingsSheet.MODULES, { open = null }, stringResource(R.string.modules_title)) { ModuleLines(modules, onModules) }
         if (language != null) QuietSheet(open == SettingsSheet.LANGUAGE, { open = null }, stringResource(R.string.language_title)) { LanguageChips(language) }

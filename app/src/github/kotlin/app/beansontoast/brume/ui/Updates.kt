@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import app.beansontoast.design.OutlinedButton
@@ -86,6 +87,28 @@ internal fun UpdatesOnOpen(canAnnounce: () -> Boolean, onFound: () -> Unit) {
 }
 
 private const val ANNOUNCE_DELAY_MS = 3_000L
+
+/** Settings › Updates: where things stand in one line, and the way to try again, always there. */
+@Composable
+internal fun UpdatesRow(onOpen: () -> Unit) {
+    val context = LocalContext.current
+    val updater = remember { Updater.forContext(context) }
+    val state by updater.state.collectAsStateWithLifecycle()
+    val found by updater.found.collectAsStateWithLifecycle()
+    val cue by updater.cue.collectAsStateWithLifecycle()
+    UpdatesRowContent(updater.current.toString(), state, found?.takeIf { cue != UpdateCue.NONE }?.toString(), onOpen)
+}
+
+@Composable
+internal fun UpdatesRowContent(installed: String, state: UpdateState, newer: String?, onOpen: () -> Unit) {
+    val line = when {
+        state != UpdateState.Idle -> statusText(LocalContext.current, state)
+        newer != null -> stringResource(R.string.about_updates_found, newer)
+        else -> stringResource(R.string.update_installed, installed)
+    }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    NavRow(stringResource(R.string.about_updates_title), line, onClick = onOpen)
+}
 
 /** About › Updates: what the updater knows, in a sentence, and one button that opens the sheet. */
 @Composable

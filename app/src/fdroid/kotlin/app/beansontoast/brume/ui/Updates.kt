@@ -12,4 +12,7 @@ internal fun UpdatesOnOpen(canAnnounce: () -> Boolean, onFound: () -> Unit) = Un
 internal fun UpdatesAbout(onOpen: () -> Unit) = Unit
 
 @Composable
+internal fun UpdatesRow(onOpen: () -> Unit) = Unit
+
+@Composable
 internal fun UpdateSheet(open: Boolean, onDismiss: () -> Unit) = Unit

@@ -21,7 +21,7 @@ Copied from pastille's updater (kud/pastille, `app/src/github`, at 49975a8; its 
   - Coming back from Android's confirmation without an answer offers the build again. Only the newest install session is listened to; older ones are given up.
   - A file already downloaded is checked again and used, also after a restart. One Android turned down is deleted, so the next try downloads afresh.
   - After a failed download GitHub is asked anew, in case the release was replaced. Opening the sheet by hand asks again unless a build was found within the last minute.
-- **UI:** a build found for the first time opens the update sheet by itself, once (Later sets it aside; About still offers it). The sheet asks nothing until Download. About › Updates says where things stand and opens the sheet. Every state is a sentence, every step a word, never a colour alone; EN and FR.
+- **UI:** a build found for the first time opens the update sheet by itself, once (Later sets it aside; About still offers it). The sheet asks nothing until Download. Settings › Updates and About › Updates say where things stand and open the sheet. Every state is a sentence, every step a word, never a colour alone; EN and FR.
 
 ## versionCode
 
