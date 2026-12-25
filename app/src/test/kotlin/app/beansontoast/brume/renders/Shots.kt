@@ -63,11 +63,12 @@ class Shot(val name: String, val sounding: Boolean, val content: @Composable () 
 /** Every screen of the app in the states worth looking at, on invented data: drawn by MotifsRenders, walked by ReachTest. */
 class Shots(private val fr: Boolean, private val night: Boolean, private val scale: Float) {
     val all: List<Shot> = listOf(
-        Shot("home", false) { Framed(Tab.SOUNDS) { Home(silent) } },
-        Shot("home-playing", true) { Framed(Tab.SOUNDS, playing = true) { Home(mix) } },
-        Shot("home-paused", false) { Framed(Tab.SOUNDS) { Home(mix.copy(playing = false, held = true, status = Status.TOO_LOUD, timerRemainingMinutes = null)) } },
-        Shot("home-timer-over", false) { Framed(Tab.SOUNDS) { Home(silent.copy(status = Status.TIMER)) } },
-        Shot("sounds", true) { Framed(Tab.SOUNDS, playing = true) { AllSounds(mix, {}, {}) } },
+        Shot("home", false) { Framed(Tab.SOUNDS, tiles = true) { Home(silent) } },
+        Shot("home-playing", true) { Framed(Tab.SOUNDS, playing = true, tiles = true) { Home(mix) } },
+        Shot("home-paused", false) { Framed(Tab.SOUNDS, tiles = true) { Home(mix.copy(playing = false, held = true, status = Status.TOO_LOUD, timerRemainingMinutes = null)) } },
+        Shot("home-timer-over", false) { Framed(Tab.SOUNDS, tiles = true) { Home(silent.copy(status = Status.TIMER)) } },
+        Shot("sounds-silent", false) { Framed(Tab.SOUNDS, tiles = true) { AllSounds(silent, {}, {}) } },
+        Shot("sounds", true) { Framed(Tab.SOUNDS, playing = true, tiles = true) { AllSounds(mix, {}, {}) } },
         Shot("sounds-every", true) { Framed(Tab.SOUNDS, playing = true) { AllSounds(every, {}, {}) } },
         Shot("sounds-three", true) { Framed(Tab.SOUNDS, playing = true) { Home(three) } },
         Shot("kit-tiles", false) { Tiles() },
@@ -82,7 +83,7 @@ class Shots(private val fr: Boolean, private val night: Boolean, private val sca
     private val house = if (night) House.SLEEP else House.SETTLE
 
     /** A page as the app frames it, with the bar and the tabs. */
-    @Composable private fun Framed(tab: Tab?, playing: Boolean = false, content: @Composable () -> Unit) = Shell(tab, {}, playing, {}, {}, content)
+    @Composable private fun Framed(tab: Tab?, playing: Boolean = false, tiles: Boolean = false, content: @Composable () -> Unit) = Shell(tab, {}, playing, {}, {}, tiles, content)
 
     @Composable private fun Home(ui: PlayerUi) = SoundsHome(ui, house, house.first, SoundsNav(mixes = {}, tones = {}))
 
