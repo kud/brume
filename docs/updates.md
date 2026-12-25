@@ -32,6 +32,10 @@ Copied from pastille's updater (kud/pastille, `app/src/github`, at 49975a8; its 
 
 The debug build, which every dev release ships, is signed with `app/debug.keystore`, committed and public by design: every CI run signs with the same key, so a newer debug APK installs over the last (`v0.1.0-dev.20` is signed by SHA-256 `ef2449e1…b74e`, that key). The release build will carry Erwann's release key: moving from the `.debug` app to the release one is a separate app (`app.beansontoast.brume` beside `app.beansontoast.brume.debug`), so it is one install by hand, carrying data over through the sync folder or an export, then the `.debug` app uninstalled.
 
+## Trying a build before it is released
+
+A pull request's `debug-apk` artifact is not a release: it has no version code of its own, and it installs as `app.beansontoast.brume.trial`, named "Brume (essai)", beside the Brume in use. It has its own empty journal and can't replace the other or read its data. Its updater sees the releases but refuses to install one, since they are another app. Choosing the same sync folder in both would mix their journals.
+
 ## Drift from pastille, until Gamme's `kit/updates`
 
 `update/Updates.kt` is pastille's file unchanged but for its header and package; the rest is meant to move to `kit/updates` as one piece. Where Brume differs today:

@@ -62,7 +62,12 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".debug"
+            // A dev release is the `.debug` app people have, with their journal in it. Any other build, a
+            // pull request's or one made by hand, is an app of its own: it installs beside that one, can't
+            // replace it, and its updater refuses files made for it (they name another package).
+            val released = providers.environmentVariable("BRUME_VERSION_CODE").isPresent
+            applicationIdSuffix = if (released) ".debug" else ".trial"
+            if (!released) resValue("string", "app_name", "$appLabel (essai)")
             signingConfig = signingConfigs.getByName("debug")
         }
         release {
