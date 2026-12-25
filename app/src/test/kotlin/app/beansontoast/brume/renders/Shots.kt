@@ -97,6 +97,7 @@ class Shots(private val fr: Boolean, private val night: Boolean, private val sca
         Shot("timer", true) { Framed(Tab.SOUNDS, playing = true) { TimerPage(mix.copy(timerMinutes = 75, timerRemainingMinutes = 75), {}, { _, _ -> }, now = late) } },
         Shot("timer-morning", false) { Framed(Tab.SOUNDS) { TimerPage(silent.copy(timerMinutes = null, timerUntil = 420), {}, { _, _ -> }, now = late) } },
         Shot("timer-hour", false) { Framed(Tab.SOUNDS) { TimerPage(silent.copy(timerMinutes = null, timerUntil = 420), {}, { _, _ -> }, now = late, choosing = true) } },
+        Shot("timer-fade", false) { Framed(Tab.SOUNDS) { TimerPage(silent.copy(timerMinutes = null, timerUntil = 420), {}, { _, _ -> }, now = late, fading = true) } },
         Shot("output", true) { Framed(Tab.SOUNDS, playing = true) { OutputPage(mix.copy(balance = -0.2f), ListenActions(), {}) } },
         Shot("mixes", false) { Framed(Tab.SOUNDS) { MixesPage(houses, kept, null, MixActions(), {}) } },
         Shot("mixes-playing", true) { Framed(Tab.SOUNDS, playing = true) { MixesPage(houses, kept.drop(1), "m2", MixActions(on = true), {}, removed = kept[0]) } },

@@ -56,6 +56,8 @@ data class PlayerUi(
     val output: Output? = null,
     /** Playing, or paused and ready to go on: the mix is on screen. False once a timer has run out, or long after a pause. */
     val held: Boolean = playing,
+    /** How long the end of the timer takes to fade, in minutes. */
+    val fade: Int = SleepTimer.FADE,
 ) {
     /** The two-layer form the renders and older screens were written against. */
     constructor(
@@ -273,6 +275,12 @@ class Player(private val context: Context, private val journal: Journal, private
         if (_ui.value.playing) engine.post(Command.Timer(length(_ui.value)))
     }
 
+    /** How long the end of the timer takes to fade, in minutes. */
+    fun setFade(minutes: Int) {
+        change { it.copy(fade = minutes) }
+        engine.post(Command.TimerFade(minutes))
+    }
+
     /** How long the timer runs if it starts now; null without one. */
     private fun length(ui: PlayerUi): Int? = ui.timerUntil?.let { SleepTimer.minutesTo(it, java.time.LocalTime.now()) } ?: ui.timerMinutes
 
@@ -282,6 +290,7 @@ class Player(private val context: Context, private val journal: Journal, private
         val ui = _ui.value
         if (!ui.hasSound) return
         pendingEnd = null
+        engine.post(Command.TimerFade(ui.fade))
         engine.post(Command.Timer(length(ui)))
         engine.post(Command.Start)
         if (!ui.playing) { sessionStartedAt = System.currentTimeMillis(); sessionStartFrames = engine.playedFrames }
@@ -365,7 +374,7 @@ class Player(private val context: Context, private val journal: Journal, private
         val edit = prefs.edit()
         ui.levels.forEach { (s, l) -> edit.putFloat(LEVEL + s.key, l) }
         edit.putString(MIX, Mix(ui.mix).encode())
-        edit.putInt(TIMER, ui.timerMinutes ?: 0).putInt(TIMER_UNTIL, ui.timerUntil ?: -1)
+        edit.putInt(TIMER, ui.timerMinutes ?: 0).putInt(TIMER_UNTIL, ui.timerUntil ?: -1).putInt(TIMER_FADE, ui.fade)
             .putString(MODE, ui.mode.name).putFloat(TONE_LEVEL, ui.toneLevel).putInt(PITCH, ui.tones.pitch)
             .putString(TRIMS, ui.tones.trims.joinToString(","))
             .putFloat(BALANCE, ui.balance)
@@ -389,6 +398,7 @@ class Player(private val context: Context, private val journal: Journal, private
             levels = mix.associate { it.sound to LevelRules.clampLevel(prefs.getFloat(LEVEL + it.sound.key, legacy(it.sound))) },
             timerMinutes = prefs.getInt(TIMER, 0).takeIf { it > 0 },
             timerUntil = prefs.getInt(TIMER_UNTIL, -1).takeIf { it >= 0 },
+            fade = prefs.getInt(TIMER_FADE, SleepTimer.FADE).takeIf { it in SleepTimer.FADES } ?: SleepTimer.FADE,
             mode = Mode.entries.firstOrNull { it.name == prefs.getString(MODE, null) } ?: defaults.mode,
             toneLevel = prefs.getFloat(TONE_LEVEL, defaults.toneLevel),
             balance = Balance.snap(prefs.getFloat(BALANCE, defaults.balance)),
@@ -406,7 +416,7 @@ class Player(private val context: Context, private val journal: Journal, private
         const val NOISE = "noise"; const val AMBIENCE = "ambience"
         const val MIX = "mix"; const val LEVEL = "level|"
         const val NOISE_LEVEL = "noise_level"; const val AMBIENCE_LEVEL = "ambience_level"
-        const val TIMER = "timer"; const val TIMER_UNTIL = "timer_until"
+        const val TIMER = "timer"; const val TIMER_UNTIL = "timer_until"; const val TIMER_FADE = "timer_fade"
         const val MODE = "mode"; const val TONE_LEVEL = "tone_level"; const val PITCH = "tone_pitch"; const val TRIMS = "tone_trims"; const val TONES_AT = "tones_at"
         const val BALANCE = "balance"
         const val TONE_PATTERN = "TONE_PATTERN"

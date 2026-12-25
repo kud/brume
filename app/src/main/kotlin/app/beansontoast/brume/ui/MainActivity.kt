@@ -383,7 +383,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                                         keep = { scope.launch { listening.keepAs(names) } }, rename = { renaming = true }), keptAs = kept?.name)
                                     if (renaming && kept != null) MixSheet(kept, mixActions) { renaming = false }
                                 }
-                                "timer" -> TimerPage(player, ::pop, ::setTimer, morning = graph.settings.morning)
+                                "timer" -> TimerPage(player, ::pop, ::setTimer, morning = graph.settings.morning, onFade = graph.player::setFade)
                                 "output" -> OutputPage(player, actions, ::pop)
                                 "mixes" -> {
                                     MixesPage(House.entries.map { it to listening.mixOf(it) }, saved, current.takeIf { player.playing }, mixActions, ::pop, removed)

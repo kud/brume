@@ -752,7 +752,14 @@
     <string name="timer_later">Cinq minutes plus tard</string>
     <string name="timer_ends">Le son s\'arrête à %1$s.</string>
     <string name="timer_never">Le son ne s\'arrête pas tout seul.</string>
-    <string name="timer_note">Il baisse tout seul pendant les cinq dernières minutes. − et + avancent de cinq minutes.</string>
+    <string name="timer_note">− et + avancent de cinq minutes.</string>
+    <string name="timer_fade">Une fin en douceur</string>
+    <plurals name="timer_fade_last">
+        <item quantity="one">Baisse sur la dernière minute</item>
+        <item quantity="many">Baisse sur les %1$d dernières minutes</item>
+        <item quantity="other">Baisse sur les %1$d dernières minutes</item>
+    </plurals>
+    <string name="timer_fade_note">Avec une minuterie courte, la baisse en prend la moitié au plus. Une baisse déjà commencée reste telle quelle.</string>
     <string name="timer_hour_note">− et + avancent de cinq minutes. Restez appuyé pour aller plus vite.</string>
     <string name="output_here">Le son sort ici</string>
     <string name="output_whole">Volume du mélange</string>

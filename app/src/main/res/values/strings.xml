@@ -753,7 +753,13 @@
     <string name="timer_later">Five minutes later</string>
     <string name="timer_ends">The sound stops at %1$s.</string>
     <string name="timer_never">The sound doesn\'t stop by itself.</string>
-    <string name="timer_note">It fades by itself over the last five minutes. − and + move by five minutes.</string>
+    <string name="timer_note">− and + move by five minutes.</string>
+    <string name="timer_fade">A gentle end</string>
+    <plurals name="timer_fade_last">
+        <item quantity="one">Fades over the last minute</item>
+        <item quantity="other">Fades over the last %1$d minutes</item>
+    </plurals>
+    <string name="timer_fade_note">With a short timer, the fade takes half of it at most. A fade already under way is left as it is.</string>
     <string name="timer_hour_note">− and + move by five minutes. Hold to go faster.</string>
     <string name="output_here">The sound comes out here</string>
     <string name="output_whole">Volume of the mix</string>
