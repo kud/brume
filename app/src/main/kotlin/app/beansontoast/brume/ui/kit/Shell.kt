@@ -217,7 +217,7 @@ fun Shell(
 }
 
 /** Takes its room and nothing more: not drawn, not touched, not read out. */
-fun Modifier.unseen() = layout { m, c -> val p = m.measure(c); layout(p.width, p.height) {} }
+fun Modifier.unseen() = clearAndSetSemantics { }.layout { m, c -> val p = m.measure(c); layout(p.width, p.height) {} }
 
 /** The height a [ScreenBody]'s content can take before it scrolls. */
 val LocalRoom = compositionLocalOf { 0.dp }
