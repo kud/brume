@@ -56,6 +56,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.beansontoast.design.tabular
@@ -207,8 +208,8 @@ fun NamedSlider(name: String, word: String, value: Float, onValue: (Float) -> Un
 
 /** A heading and what it stands at, on one line. */
 @Composable
-fun Between(name: String, word: String) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-    Text(name, Modifier.weight(1f), style = Type.heading)
+fun Between(name: String, word: String, style: TextStyle = Type.heading) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+    Text(name, Modifier.weight(1f), style = style)
     Text(word, style = Type.row.tabular())
 }
 

@@ -42,6 +42,11 @@ import app.beansontoast.brume.ui.Meditation
 import app.beansontoast.brume.ui.MeditationSession
 import app.beansontoast.brume.ui.MeditationSettings
 import app.beansontoast.brume.ui.MeditationSetup
+import app.beansontoast.brume.core.journal.CheckIn
+import app.beansontoast.brume.ui.DayPage
+import app.beansontoast.brume.ui.JournalActions
+import app.beansontoast.brume.ui.MonthPage
+import app.beansontoast.brume.ui.ReminderPage
 import app.beansontoast.brume.ui.ListenActions
 import app.beansontoast.brume.ui.MixActions
 import app.beansontoast.brume.ui.MixesPage
@@ -82,6 +87,7 @@ import app.beansontoast.brume.ui.kit.Type
 import app.beansontoast.brume.ui.kit.capped
 import app.beansontoast.brume.ui.shortLabel
 import androidx.compose.ui.res.stringResource
+import java.time.LocalDate
 import java.time.LocalTime
 import java.util.Locale
 
@@ -131,6 +137,14 @@ class Shots(private val fr: Boolean, private val night: Boolean, private val sca
         Shot("meditating", true) { Framed(Tab.BREATH, playing = true) { MeditationSession(MeditationSetup(Meditation.BODY), 0, {}, elapsed = 2.0) } },
         Shot("meditating-dim", true) { Framed(Tab.BREATH, playing = true) { MeditationSession(MeditationSetup(Meditation.BODY), 0, {}, elapsed = 156.0) } },
         Shot("meditating-over", false) { Framed(Tab.BREATH) { MeditationSession(MeditationSetup(Meditation.BODY), 0, {}, elapsed = 400.0) } },
+        Shot("journal", true) { Framed(Tab.JOURNAL, playing = true) { DayPage(today, today, days, JournalActions()) } },
+        Shot("journal-new", false) { Framed(Tab.JOURNAL) { DayPage(today, today, days.filter { it.day != today.toString() }, JournalActions()) } },
+        Shot("journal-past", false) { Framed(Tab.JOURNAL) { DayPage(today.minusDays(3), today, days, JournalActions(), onBack = {}) } },
+        Shot("journal-note", false) { Framed(Tab.JOURNAL) { DayPage(today, today, days, JournalActions(), writing = true) } },
+        Shot("month", false) { Framed(Tab.JOURNAL) { MonthPage(today, days, 15_600, null, JournalActions(), {}) } },
+        Shot("month-export", true) { Framed(Tab.JOURNAL, playing = true) { MonthPage(today, days, 15_600, null, JournalActions(), {}, exporting = true) } },
+        Shot("reminder", false) { Framed(Tab.SETTINGS) { ReminderPage(true, 21 * 60 + 30, false, {}, {}, {}, {}) } },
+        Shot("reminder-blocked", false) { Framed(Tab.SETTINGS) { ReminderPage(true, 21 * 60 + 30, true, {}, {}, {}, {}) } },
         Shot("kit-tiles", false) { Tiles() },
         Shot("kit-controls", false) { Controls() },
     )
@@ -149,6 +163,11 @@ class Shots(private val fr: Boolean, private val night: Boolean, private val sca
     private fun saved(id: String, name: String, timer: Int?, vararg a: Ambience) = SavedMix(id, name, Mix(a.map { MixLayer(Sound.Recorded(it)) }, timer))
     private val kept = listOf(saved("m1", w("Cabin", "Chalet"), null, Ambience.FIRE, Ambience.STORM, Ambience.CAFE), saved("m2", w("Journey", "Voyage"), 75, Ambience.TRAIN, Ambience.WIND),
         saved("m3", w("Quiet morning", "Matin calme"), 20, Ambience.STREAM, Ambience.BIRDS))
+    private val today = LocalDate.of(2026, 1, 20)
+    /** Thirty invented days, a few left empty. */
+    private val days = listOf(5, 3, 4, 6, 0, 3, 4, 5, 5, 6, 4, 3, 0, 4, 6, 7, 5, 4, 4, 3, 0, 5, 4, 4, 3, 5, 0, 3, 5, 4).mapIndexedNotNull { i, v ->
+        if (v == 0) null else CheckIn(today.minusDays(29L - i).toString(), (v + i % 3 - 1).coerceIn(0, 10), v, if (i == 29) w("Quiet evening, soft rain.", "Soirée calme, pluie basse.") + "\n#poor-sleep" else "")
+    }
     private val names = w("Brown + Rain", "Brun + Pluie")
     private val house = if (night) House.SLEEP else House.SETTLE
 

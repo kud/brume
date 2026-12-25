@@ -144,7 +144,6 @@
     <string name="import_title">Importer un fichier</string>
     <string name="import_body">Ajoute les saisies, les écoutes et les réglages de tons d\'un export ou d\'un fichier de synchronisation Brume. Rien n\'est retiré de ce téléphone ; pour un jour présent des deux côtés, la saisie la plus récente est gardée.</string>
     <string name="import_action">Importer un fichier</string>
-    <string name="import_done">Importé. Jours ajoutés ou mis à jour : %1$d. Écoutes ajoutées : %2$d.</string>
     <string name="import_nothing">Rien de nouveau dans ce fichier.</string>
     <string name="import_failed">Ce fichier n\'a pas pu être lu. Rien n\'a changé.</string>
     <string name="import_newer">Ce fichier vient d\'une version plus récente de Brume. Rien n\'a changé.</string>
@@ -800,4 +799,66 @@
     <string name="breath_sound_goes_on_for">Le son continue, encore %1$s.</string>
     <string name="med_timer_note">Une cloche douce au début et à la fin. L\'écran s\'assombrit, les yeux peuvent se fermer.</string>
     <string name="med_dim_note">L\'écran s\'assombrit. Touchez pour le rallumer.</string>
+
+    <!-- The journal, thirty days, files, the reminder -->
+    <string name="journal_tab_ear">Acouphène</string>
+    <string name="month_title">30 jours</string>
+    <string name="scale_room">La place prise par le son</string>
+    <string name="scale_loud">Son volume</string>
+    <string name="scale_unset">non renseigné</string>
+    <string name="scale_of_ten">%1$d sur 10</string>
+    <string name="scale_less">%1$s, un de moins</string>
+    <string name="scale_more">%1$s, un de plus</string>
+    <string name="journal_both">Choisissez les deux échelles pour enregistrer.</string>
+    <string name="note_write">Écrire une note</string>
+    <string name="note_yours">Votre note</string>
+    <string name="note_title">Note</string>
+    <string name="note_done">Terminé</string>
+    <string name="day_nothing">rien de noté</string>
+    <string name="day_spoken">place %1$d sur 10, volume %2$d sur 10</string>
+    <string name="month_room">La place prise</string>
+    <string name="month_loud">Son volume</string>
+    <string name="month_note">Touchez un jour pour l\'ouvrir ou le remplir. « – » : rien de noté.</string>
+    <string name="month_listened">Écouté cette semaine</string>
+    <string name="month_export">Exporter</string>
+    <string name="month_export_line">JSON ou tableau CSV</string>
+    <string name="export_all">Exporter tout</string>
+    <string name="export_all_line">Un fichier JSON, pour revenir ici</string>
+    <string name="export_csv">Exporter le journal</string>
+    <string name="export_csv_line">Un tableau CSV, à lire ailleurs</string>
+    <string name="csv_day">Jour</string>
+    <string name="csv_tags">Tags</string>
+    <string name="csv_note">Note</string>
+    <string name="reminder_title">Rappel du journal</string>
+    <string name="reminder_on">Me le rappeler</string>
+    <string name="reminder_on_line">Une notification par jour, sans son</string>
+    <string name="reminder_when">À quelle heure</string>
+    <string name="reminder_words">Un mot pour votre journal ?</string>
+    <string name="reminder_quote">« %1$s »</string>
+    <string name="reminder_note">Désactivé au départ. Rien les jours déjà notés. Sur l\'écran verrouillé, seul le nom de Brume s\'affiche.</string>
+    <string name="reminder_off">Désactivé</string>
+    <string name="reminder_blocked">Android bloque les notifications de Brume</string>
+    <string name="reminder_blocked_line">Touchez pour les autoriser.</string>
+    <string name="import_brought">Importé : %1$s.</string>
+    <string name="import_settings">réglages</string>
+    <plurals name="import_days">
+        <item quantity="one">%1$d jour</item>
+        <item quantity="many">%1$d jours</item>
+        <item quantity="other">%1$d jours</item>
+    </plurals>
+    <plurals name="import_sessions">
+        <item quantity="one">%1$d écoute</item>
+        <item quantity="many">%1$d écoutes</item>
+        <item quantity="other">%1$d écoutes</item>
+    </plurals>
+    <plurals name="import_profiles">
+        <item quantity="one">%1$d profil d\'acouphène</item>
+        <item quantity="many">%1$d profils d\'acouphène</item>
+        <item quantity="other">%1$d profils d\'acouphène</item>
+    </plurals>
+    <plurals name="import_mixes">
+        <item quantity="one">%1$d mélange</item>
+        <item quantity="many">%1$d mélanges</item>
+        <item quantity="other">%1$d mélanges</item>
+    </plurals>
 </resources>

@@ -181,16 +181,17 @@ fun Link(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, lead:
 
 private val CHOICE = 16.dp
 
-/** One of a few: the chosen one is solid, ticked and heavier. */
+/** One of a few, or, with [many], one of several that can be on together. Chosen, it is solid, ticked and heavier. */
 @Composable
-fun Choice(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, spoken: String? = null) {
+fun Choice(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, spoken: String? = null, many: Boolean = false) {
     val t = LocalTokens.current
     val source = remember { MutableInteractionSource() }
     val on by eased(if (selected) 1f else 0f, Pace.SELECT)
     val ink = if (enabled) lerp(t.text, t.onSolid, on) else t.muted
     Row(modifier.heightIn(min = 52.dp).pressed(source).focusRing(source, CHOICE).clip(RoundedCornerShape(CHOICE)).background(lerp(t.ground, t.solid, on))
         .then(if (enabled) Modifier.border(1.5.dp, lerp(t.line, t.solid, on), RoundedCornerShape(CHOICE)) else Modifier.dashed(t.line, 1.5.dp, CHOICE))
-        .selectable(selected, source, indication = null, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+        .then(if (many) Modifier.toggleable(selected, source, indication = null, enabled = enabled, role = Role.Checkbox) { onClick() }
+            else Modifier.selectable(selected, source, indication = null, enabled = enabled, role = Role.RadioButton, onClick = onClick))
         .then(if (spoken != null) Modifier.semantics { contentDescription = spoken } else Modifier)
         .padding(horizontal = 8.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {

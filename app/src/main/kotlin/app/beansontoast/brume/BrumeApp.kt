@@ -140,6 +140,14 @@ class Settings(context: Context) {
         get() = prefs.getString(SCENE, null)
         set(v) = prefs.edit().putString(SCENE, v).apply()
 
+    /** The journal's daily reminder, off until asked for, and its minute of the day. This phone only. */
+    var reminder: Boolean
+        get() = prefs.getBoolean("reminder", false)
+        set(v) = prefs.edit().putBoolean("reminder", v).apply()
+    var reminderAt: Int
+        get() = prefs.getInt("reminder_at", app.beansontoast.brume.core.journal.Reminder.DEFAULT)
+        set(v) = prefs.edit().putInt("reminder_at", v).apply()
+
     /** The hour « until morning » last stopped at, as a minute of the day. This phone only. */
     var morning: Int
         get() = prefs.getInt(MORNING, app.beansontoast.brume.core.sound.SleepTimer.MORNING)

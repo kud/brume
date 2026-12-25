@@ -47,7 +47,9 @@ data class SyncState(
 
 /** What an import did: rows taken, or why nothing changed. */
 sealed interface ImportResult {
-    data class Done(val days: Int, val sessions: Int) : ImportResult
+    data class Done(val days: Int = 0, val sessions: Int = 0, val profiles: Int = 0, val mixes: Int = 0, val settings: Boolean = false) : ImportResult {
+        val nothing get() = this == Done()
+    }
     data class Failed(val problem: SyncProblem) : ImportResult
 }
 
@@ -127,8 +129,7 @@ class Sync(
     suspend fun import(uri: Uri): ImportResult = mutex.withLock {
         val result = try {
             val incoming = ExportFormat.read(withContext(Dispatchers.IO) { SyncFolder.read(app, uri) })
-            val counts = mergeIn(local(), incoming)
-            ImportResult.Done(counts.first, counts.second)
+            mergeIn(local(), incoming)
         } catch (error: Exception) {
             ImportResult.Failed(classify(error))
         }
@@ -167,11 +168,11 @@ class Sync(
         )
     }
 
-    /** Takes what [merged] has that this phone hasn't. Returns (days, sessions) taken. */
-    private suspend fun mergeIn(local: ExportFile, other: ExportFile): Pair<Int, Int> {
+    /** Takes what [other] has that this phone hasn't, and says what that was. A removal it brings is not counted. */
+    private suspend fun mergeIn(local: ExportFile, other: ExportFile): ImportResult.Done {
         val merged = SyncMerge.merge(local, other, Instant.now().toString(), BuildConfig.VERSION_NAME)
         val changes = SyncMerge.changesFor(local, merged)
-        if (changes.isEmpty) return 0 to 0
+        if (changes.isEmpty) return ImportResult.Done()
         val counts = database.withTransaction {
             journal.takeProfiles(changes.profiles)
             journal.takeMixes(changes.mixes)
@@ -182,7 +183,8 @@ class Sync(
             changes.tones?.let { (pitch, trims, at) -> player.applySyncedTones(pitch, trims, at) }
             changes.modules?.let { (map, at) -> settings.applyModules(Modules.fromWire(map), at) }
         }
-        return counts
+        return ImportResult.Done(counts.first, counts.second, changes.profiles.count { !it.deleted }, changes.mixes.count { !it.deleted },
+            changes.nightHours != null || changes.tones != null || changes.modules != null)
     }
 
     private fun classify(error: Exception) = when (error) {
