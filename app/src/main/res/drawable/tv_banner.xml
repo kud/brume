@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Brume Google TV launcher banner (320x180): flat sumi-ink Japanese woodblock horizon,
+     circular moon-and-mist medallion, sleeping cat resting on the horizon line, and calm balance. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+
+    <!-- Deep sumi-ink flat ground -->
+    <path
+        android:fillColor="#FF141210"
+        android:pathData="M0,0 H320 V180 H0 Z" />
+
+    <!-- Subtle flat distant hills & mist bands -->
+    <path
+        android:fillColor="#FF1D1A16"
+        android:pathData="M0,126 C58,112 118,108 178,118 C234,127 280,114 320,108 V180 H0 Z" />
+    <path
+        android:fillColor="#FF26221C"
+        android:pathData="M0,144 C64,134 128,144 196,138 C248,133 288,142 320,137 V180 H0 Z" />
+    <path
+        android:fillColor="#FF2F2A22"
+        android:pathData="M0,160 C72,154 148,164 224,158 C264,155 296,161 320,158 V180 H0 Z" />
+
+    <!-- Fine brass framing border inset -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF8E7354"
+        android:strokeAlpha="0.35"
+        android:strokeWidth="1"
+        android:pathData="M14,14 H306 V166 H14 Z" />
+
+    <!-- Circular Brume moon & mist medallion on the left -->
+    <group>
+        <clip-path android:pathData="M96,48 A42,42 0 1,1 96,132 A42,42 0 1,1 96,48 Z" />
+        <path
+            android:fillColor="#FF1E1A15"
+            android:pathData="M54,48 H138 V132 H54 Z" />
+        <path
+            android:fillColor="#FFDFAF7C"
+            android:fillAlpha="0.16"
+            android:pathData="M110,59 A16,16 0 1,1 110,91 A16,16 0 1,1 110,59 Z" />
+        <path
+            android:fillColor="#FFDFAF7C"
+            android:pathData="M110,66 A9,9 0 1,1 110,84 A9,9 0 1,1 110,66 Z" />
+        <path
+            android:fillColor="#FF6B5D4D"
+            android:fillAlpha="0.72"
+            android:pathData="M54,97 C68,92 82,90 96,94 C110,98 124,93 138,90 V132 H54 Z" />
+        <path
+            android:fillColor="#FFC7B9A5"
+            android:fillAlpha="0.88"
+            android:pathData="M54,107 C68,102 83,106 98,104 C112,102 126,105 138,103 V132 H54 Z" />
+        <path
+            android:fillColor="#FFF4F0E8"
+            android:pathData="M54,117 C69,114 84,118 99,116 C113,114 126,117 138,115 V132 H54 Z" />
+    </group>
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFC99A6B"
+        android:strokeAlpha="0.8"
+        android:strokeWidth="1.6"
+        android:pathData="M96,48 A42,42 0 1,1 96,132 A42,42 0 1,1 96,48 Z" />
+
+    <!-- Clean geometric flat "brume" wordmark on the right -->
+    <!-- b -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFF4F0E8"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M164,62 V94 M164,81 C164,74 170,71 176,71 C182,71 186,76 186,82.5 C186,89 182,94 176,94 C170,94 164,90 164,84" />
+    <!-- r -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFF4F0E8"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M196,71 V94 M196,79 C196,74 201,71 207,71" />
+    <!-- u -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFF4F0E8"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M214,71 V85 C214,90.5 218,94 224,94 C229.5,94 234,90 234,84 V71 M234,84 V94" />
+    <!-- m -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFF4F0E8"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M244,71 V94 M244,78 C244,73.5 248,71 252.5,71 C257,71 260,74 260,78.5 V94 M260,78.5 C260,73.5 264,71 268.5,71 C273,71 276,74 276,78.5 V94" />
+    <!-- e -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFF4F0E8"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M286,82 H305 C305,75.5 301,71 295.5,71 C289.5,71 285.5,76 285.5,82.5 C285.5,89 290,94 296.5,94 C300.5,94 303.5,92.5 305,90.5" />
+
+    <!-- Delicate brass horizon rule under wordmark + curled sleeping cat silhouette -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFC99A6B"
+        android:strokeAlpha="0.65"
+        android:strokeWidth="1.2"
+        android:strokeLineCap="round"
+        android:pathData="M164,126 H298" />
+
+    <!-- Minimal sleeping cat resting on the brass horizon -->
+    <path
+        android:fillColor="#FF141210"
+        android:strokeColor="#FFE7DCCB"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M214,126 C210,126 207,123 207,119 C207,115.5 209.8,112.5 213.8,112 L215.4,107.6 L218.8,110.6 C220.6,110 222.8,110 224.6,110.6 L228,107.6 L229.6,112 C234.8,112.4 240.8,115 242.8,119.8 C244.2,123.2 242.2,126 238.4,126 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFE7DCCB"
+        android:strokeWidth="1.2"
+        android:strokeLineCap="round"
+        android:pathData="M242.4,126 C246.2,126 249.4,124.2 249.4,121.6 C249.4,119.5 247.4,118.4 245.4,118.8" />
+    <!-- Closed serene eyes -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFE7DCCB"
+        android:strokeWidth="1.15"
+        android:strokeLineCap="round"
+        android:pathData="M214.5,118.2 Q216.6,119.8 218.7,118.2 M222.5,118.2 Q224.6,119.8 226.7,118.2" />
+    <!-- Small brass crescent above cat -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFDFAF7C"
+        android:strokeWidth="1.2"
+        android:strokeLineCap="round"
+        android:pathData="M258,108 A4.2,4.2 0 1,0 264,113.5 A3.3,3.3 0 1,1 258,108 Z" />
+</vector>

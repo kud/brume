@@ -9,6 +9,14 @@
     <!-- Souffle: a light tap at each change of breath, optional. Normal permission, granted at install. -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!-- Optional TV support: the same APK installs on both phones and Android TV / Google TV. -->
+    <uses-feature
+        android:name="android.hardware.touchscreen"
+        android:required="false" />
+    <uses-feature
+        android:name="android.software.leanback"
+        android:required="false" />
+
     <!-- The guide's voice: lets the app see the phone's text-to-speech engine (package visibility,
          Android 11+). Not a permission; the engine is a local system service. -->
     <queries>
@@ -20,6 +28,7 @@
     <application
         android:name=".BrumeApp"
         android:allowBackup="true"
+        android:banner="@drawable/tv_banner"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
@@ -37,6 +46,18 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".ui.tv.TvActivity"
+            android:banner="@drawable/tv_banner"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:theme="@style/Theme.Brume.Starting">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
 

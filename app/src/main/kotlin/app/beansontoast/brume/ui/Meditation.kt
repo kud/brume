@@ -163,7 +163,7 @@ data class MeditationSetup(
     Line.CLOSE_OPEN -> R.string.med_say_close_open
 }
 
-@StringRes private fun Meditation.title() = when (this) {
+@StringRes internal fun Meditation.title() = when (this) {
     Meditation.BREATH -> R.string.med_breath
     Meditation.BODY -> R.string.med_body
     Meditation.SOUNDS -> R.string.med_sounds
@@ -171,7 +171,7 @@ data class MeditationSetup(
     Meditation.TIMER -> R.string.med_timer
 }
 
-@StringRes private fun Meditation.hint() = when (this) {
+@StringRes internal fun Meditation.hint() = when (this) {
     Meditation.BREATH -> R.string.med_breath_hint
     Meditation.BODY -> R.string.med_body_hint
     Meditation.SOUNDS -> R.string.med_sounds_hint

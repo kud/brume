@@ -788,5 +788,30 @@
     <string name="settings_media_controls">Contrôles média</string>
     <string name="settings_media_controls_summary">Lecteur sur l’écran verrouillé et les raccourcis</string>
     <string name="action_stop">Arrêter</string>
+
+    <!-- Expérience Google TV / Android TV -->
+    <string name="tv_oled_mode">Veille OLED</string>
+    <string name="tv_oled_short">Veille OLED</string>
+    <string name="tv_oled_hint">Noir pur · OK lecture/pause · Retour pour quitter</string>
+    <string name="tv_play">Écouter</string>
+    <string name="tv_pause">Pause</string>
+    <string name="tv_timer_label">Minuterie</string>
+    <string name="tv_timer_off">Continu</string>
+    <string name="tv_timer_min">%1$d min</string>
+    <string name="tv_presets_title">Ambiances préparées</string>
+    <string name="tv_mix_title">Composer le mélange</string>
+    <string name="tv_preset_night_rain">Pluie de nuit</string>
+    <string name="tv_preset_warm_brown">Brume brune</string>
+    <string name="tv_preset_ocean">Mer calme</string>
+    <string name="tv_preset_forest_wind">Vent dans les cèdres</string>
+    <string name="tv_preset_hearth">Feu de cheminée</string>
+    <string name="tv_preset_terrace">Pluie sur la terrasse</string>
+    <string name="tv_breath_start">Lancer la respiration</string>
+    <string name="tv_meditate_start">Lancer la méditation</string>
+    <string name="tv_remote_hint">OK valider · Retour revenir · Lecture/Pause son</string>
+    <string name="tv_nothing_playing">En silence</string>
+    <string name="tv_back">Retour</string>
+    <string name="tv_ambient_sound_on">Son de fond · Oui</string>
+    <string name="tv_ambient_sound_off">Son de fond · Non</string>
 </resources>
 
