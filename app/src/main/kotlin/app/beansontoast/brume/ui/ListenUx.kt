@@ -224,7 +224,7 @@ private fun Empty(@StringRes text: Int) =
 }
 
 /** The noises, deepest first, then the recordings, as the chips read them. */
-private val NOISES: List<Sound> = listOf(NoiseColour.BROWN, NoiseColour.PINK, NoiseColour.GREY, NoiseColour.WHITE).map { Sound.Noise(it) }
+private val NOISES: List<Sound> = listOf(NoiseColour.BROWN, NoiseColour.PINK, NoiseColour.GREY, NoiseColour.BLUE, NoiseColour.WHITE).map { Sound.Noise(it) }
 private val RECORDINGS: List<Sound> = listOf(
     Ambience.RAIN, Ambience.RAIN_TERRACE, Ambience.STORM, Ambience.SEA, Ambience.STREAM, Ambience.WIND,
     Ambience.BIRDS, Ambience.NIGHT, Ambience.FIRE, Ambience.CAFE, Ambience.TRAIN,

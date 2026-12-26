@@ -118,7 +118,42 @@ def soft_peak(x: np.ndarray, peak: float) -> np.ndarray:
     return np.sign(x) * y
 
 
+def verify_raw(raw_dir: Path) -> int:
+    """Audits every bundled sound_*.ogg for duration, DC offset, loudness, peak, and wrap seam."""
+    import tempfile
+
+    failures = 0
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        for sid in SOUNDS:
+            ogg = raw_dir / f"sound_{sid}.ogg"
+            if not ogg.exists():
+                print(f"FAIL {sid}: missing {ogg}", file=sys.stderr)
+                failures += 1
+                continue
+            x = decode(ogg)
+            dur = len(x) / RATE
+            mean = float(abs(np.mean(x)))
+            peak = float(np.max(np.abs(x)))
+            lvl = lufs(x, work)
+            steps = np.abs(np.diff(x))
+            seam = float(abs(x[0] - x[-1]))
+            p99 = float(np.percentile(steps, 99))
+            ok = dur >= 15.0 and mean < 0.01 and peak <= 0.99 and abs(lvl - TARGET_LUFS) <= 3.0
+            status = "OK" if ok else "FAIL"
+            if not ok:
+                failures += 1
+            print(
+                f"{status} {sid}: dur={dur:.1f}s lufs={lvl:.1f} peak={peak:.3f} "
+                f"dc={mean:.5f} seam={seam:.4f} p99_step={p99:.4f}",
+                flush=True,
+            )
+    return 1 if failures else 0
+
+
 def main() -> None:
+    if len(sys.argv) == 3 and sys.argv[1] == "--verify":
+        sys.exit(verify_raw(Path(sys.argv[2])))
     originals, work = Path(sys.argv[1]), Path(sys.argv[2])
     raw_dir = Path(sys.argv[3]) if len(sys.argv) > 3 else None
     work.mkdir(parents=True, exist_ok=True)

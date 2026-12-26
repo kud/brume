@@ -9,7 +9,7 @@ fun interface Source {
     fun next(): Float
 }
 
-enum class NoiseColour { WHITE, PINK, BROWN, GREY }
+enum class NoiseColour { WHITE, PINK, BROWN, GREY, BLUE }
 
 /**
  * Recorded ambiences (Erwann, 2026-11-01: « j'ai pas envie de prétendre un wind ou la pluie »): CC0
@@ -114,6 +114,14 @@ internal fun rawNoise(colour: NoiseColour, rate: Int, seed: Long): Source {
             val dip = Biquad().peaking(rate, 3500.0, -6.0, 1.0)
             val air = Biquad().highShelf(rate, 9000.0, 4.0)
             Source { air.process(dip.process(low.process(p.next().toDouble()))).toFloat() }
+        }
+        NoiseColour.BLUE -> {
+            // Soft blue: rises gently toward the treble for high-pitched tinnitus while rolling off
+            // above 8.5 kHz so it stays airy rather than sharp.
+            val tilt = Biquad().highShelf(rate, 1200.0, 9.0)
+            val softTop = Biquad().lowPass(rate, 8500.0)
+            val dc = Biquad().highPass(rate, 80.0)
+            Source { softTop.process(tilt.process(dc.process(rng.nextSigned().toDouble()))).toFloat() }
         }
     }
 }

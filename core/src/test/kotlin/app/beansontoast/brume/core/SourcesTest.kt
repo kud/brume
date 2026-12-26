@@ -1,7 +1,10 @@
 package app.beansontoast.brume.core
 
 import app.beansontoast.brume.core.sound.NoiseColour
+import app.beansontoast.brume.core.sound.Sound
+import app.beansontoast.brume.core.sound.SoundEngine
 import app.beansontoast.brume.core.sound.TARGET_RMS
+import app.beansontoast.brume.core.sound.bandSource
 import app.beansontoast.brume.core.sound.noiseSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -35,9 +38,32 @@ class SourcesTest {
         assertTrue("grey dip ${greyMid - pinkMid} dB", greyMid - pinkMid < -3)
     }
 
+    @Test fun `blue rises gently toward the treble and rolls off smoothly above 8 kHz`() {
+        val rise = slope(NoiseColour.BLUE, 300.0, 4000.0)
+        assertTrue("blue should tilt brighter than white (+4..+12 dB), got $rise dB", rise in 4.0..12.0)
+        val topRoll = slope(NoiseColour.BLUE, 4000.0, 14000.0)
+        assertTrue("blue should roll off gently above 8.5 kHz, got $topRoll dB", topRoll < -3.0)
+    }
+
     @Test fun `every sound plays at about the same loudness`() {
         val all = NoiseColour.entries.map { noiseSource(it, RATE, 5) }
         all.forEach { assertEquals(0.0, db(rms(it, seconds = 40) / TARGET_RMS), 2.0) }
+    }
+
+    @Test fun `no synthetic noise or pitched band carries a DC offset`() {
+        val sources = NoiseColour.entries.map { it.name to noiseSource(it, RATE, 17) } +
+            listOf(500, 2000, 4000, 8000).map { hz -> "band_$hz" to bandSource(hz, 10, RATE, 17) }
+        sources.forEach { (name, s) ->
+            var sum = 0.0
+            val n = RATE * 4
+            repeat(n) {
+                val x = s.next()
+                assertTrue("$name non-finite sample", x.isFinite())
+                sum += x
+            }
+            val mean = abs(sum / n)
+            assertTrue("$name DC offset $mean", mean < 0.01)
+        }
     }
 
     /** Noise peaks are bounded; the engine's limiter takes what is left above its knee. */
@@ -47,6 +73,23 @@ class SourcesTest {
             repeat(RATE * 20) { peak = maxOf(peak, abs(s.next())) }
             assertTrue("peak $peak", peak < 3f)
         }
+    }
+
+    @Test fun `stacking every noise colour at full level stays finite and strictly under clipping`() {
+        val engine = SoundEngine(RATE, seed = 42L)
+        NoiseColour.entries.forEach { engine.post(SoundEngine.Command.Add(Sound.Noise(it), level = 1f)) }
+        engine.post(SoundEngine.Command.Start)
+        val buf = FloatArray(RATE * 2) // 1 second stereo
+        var maxSample = 0f
+        repeat(4) {
+            engine.render(buf, RATE)
+            for (v in buf) {
+                assertTrue("non-finite engine sample", v.isFinite())
+                maxSample = maxOf(maxSample, abs(v))
+            }
+        }
+        assertTrue("stacked mix clipped: maxSample=$maxSample", maxSample < 0.99f)
+        assertTrue("stacked mix was unexpectedly silent: maxSample=$maxSample", maxSample > 0.05f)
     }
 
     @Test fun `the same seed gives the same sound`() {
