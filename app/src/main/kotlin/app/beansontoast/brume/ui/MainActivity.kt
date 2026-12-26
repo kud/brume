@@ -285,7 +285,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
         },
         onPreview = { next ->
             voice.configure(next, voiceLang)
-            voice.preview(context.getString(R.string.voice_preview_sample), voiceLang, volume = speechGain)
+            voice.preview(resources.getString(R.string.voice_preview_sample), voiceLang, volume = speechGain)
         },
         onHush = voice::hush,
     )

@@ -32,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -40,7 +41,6 @@ import app.beansontoast.brume.voice.Voice
 import app.beansontoast.brume.voice.VoiceConfig
 import app.beansontoast.brume.voice.VoiceOption
 import app.beansontoast.design.SelectChip
-import java.util.Locale
 import kotlin.math.abs
 
 /** Callbacks and live state for the offline guide voice picker & tuning sheet. */
@@ -58,8 +58,9 @@ data class VoicePickerState(
 fun voiceSummaryLabel(picker: VoicePickerState): String {
     if (picker.state == Voice.State.MISSING) return stringResource(R.string.voice_missing)
     val chosen = picker.config.voiceId?.let { id -> picker.voices.firstOrNull { it.id == id } }
+    val locale = LocalLocale.current.platformLocale
     return if (chosen != null) {
-        val region = chosen.locale.getDisplayCountry(Locale.getDefault()).ifBlank { chosen.locale.displayLanguage }
+        val region = chosen.locale.getDisplayCountry(locale).ifBlank { chosen.locale.getDisplayLanguage(locale) }
         stringResource(R.string.voice_option_label, chosen.index, region)
     } else {
         stringResource(R.string.voice_auto_short)
@@ -73,6 +74,7 @@ fun voiceSummaryLabel(picker: VoicePickerState): String {
 @Composable
 fun VoiceLines(picker: VoicePickerState) {
     val context = LocalContext.current
+    val locale = LocalLocale.current.platformLocale
     val scheme = MaterialTheme.colorScheme
     var tab by remember { mutableIntStateOf(0) }
     var voicePage by remember { mutableIntStateOf(0) }
@@ -96,7 +98,7 @@ fun VoiceLines(picker: VoicePickerState) {
                 val title = if (option == null) {
                     stringResource(R.string.voice_auto)
                 } else {
-                    val region = option.locale.getDisplayCountry(Locale.getDefault()).ifBlank { option.locale.displayLanguage }
+                    val region = option.locale.getDisplayCountry(locale).ifBlank { option.locale.getDisplayLanguage(locale) }
                     stringResource(if (option.highQuality) R.string.voice_option_hq else R.string.voice_option_label, option.index, region)
                 }
                 VoiceChoiceRow(title = title, selected = selected) {
