@@ -698,4 +698,56 @@
     <string name="breathe_rhythm">Rhythm</string>
     <string name="breathe_more">Pace, length and voice</string>
     <string name="intro_card_words">Listen · Breathe · Track</string>
+
+    <!-- Home editorial section labels -->
+    <string name="home_group_practices">Practices</string>
+    <string name="home_group_track">Track &amp; learn</string>
+
+    <!-- Evening unwind guided meditation & 15-min lines -->
+    <string name="med_evening">Evening unwind</string>
+    <string name="med_evening_line">Let the body settle for the night</string>
+    <string name="med_evening_word">Settle</string>
+    <string name="med_say_breath_w6">Each exhale leaves a little more room. No rush.</string>
+    <string name="med_say_breath_w7">Nothing to hold onto. Just this breath, then the next.</string>
+    <string name="med_say_body_feet">Start with your feet, heavy and warm against what holds them.</string>
+    <string name="med_say_body_whole">Feel the whole body at once, resting where it is.</string>
+    <string name="med_say_sounds_w6">Let distant sounds and near ones share the same open space.</string>
+    <string name="med_say_sounds_w7">Rest in listening, without leaning towards or away from anything.</string>
+    <string name="med_say_evening_anchor">Let your weight sink into what supports you. The day is done.</string>
+    <string name="med_say_evening_notice">Unclench your jaw and let your tongue rest lightly in your mouth.</string>
+    <string name="med_say_evening_w1">Let your shoulders drop a little further from your ears.</string>
+    <string name="med_say_evening_w2">Soften the space around your eyes and across your forehead.</string>
+    <string name="med_say_evening_w3">On each out-breath, let the bed or chair carry a little more of your weight.</string>
+    <string name="med_say_evening_w4">If thoughts from the day drift by, leave them for tomorrow.</string>
+    <string name="med_say_evening_w5">Let whatever sound is present sit quietly in the background, without fighting it.</string>
+    <string name="med_say_evening_w6">Feel your hands warm and heavy, completely at rest.</string>
+    <string name="med_say_evening_w7">Nothing to finish, nothing to force. Just quiet rest.</string>
+
+    <!-- Interval bell for silent timer -->
+    <string name="med_interval_title">Interval bell</string>
+    <string name="med_interval_none">None</string>
+    <string name="med_interval_every">Every %1$d min</string>
+
+    <!-- Offline guide voice picker & tuning -->
+    <string name="voice_settings_title">Guide voice</string>
+    <string name="voice_auto">Automatic (best local voice)</string>
+    <string name="voice_auto_short">Auto</string>
+    <string name="voice_choice_title">Installed offline voices</string>
+    <string name="voice_option_label">Voice %1$d · %2$s</string>
+    <string name="voice_option_hq">Voice %1$d · %2$s · High quality</string>
+    <string name="voice_rate_title">Pace</string>
+    <string name="voice_rate_slow">Unhurried</string>
+    <string name="voice_rate_calm">Calm</string>
+    <string name="voice_rate_natural">Natural</string>
+    <string name="voice_pitch_title">Timbre</string>
+    <string name="voice_pitch_warm">Warm</string>
+    <string name="voice_pitch_natural">Natural</string>
+    <string name="voice_pitch_bright">Light</string>
+    <string name="voice_preview">Play sample</string>
+    <string name="voice_preview_sample">Settle in quietly. Let the sounds around you stay gentle, with no rush.</string>
+    <string name="voice_install_more">More voices on Android</string>
+    <string name="voice_install_more_summary">Open system speech settings to add high-quality offline voices</string>
+    <string name="voice_configure">Choose voice &amp; tone</string>
+    <string name="voice_page_voice">Voice</string>
+    <string name="voice_page_tone">Pace &amp; timbre</string>
 </resources>

@@ -407,7 +407,14 @@ fun JournalScreen(
                 }
             }
             WeekRow(today, day, byDay, Modifier.padding(top = 12.dp)) { day = it }
-            SectionTitle((if (day == today) stringResource(R.string.journal_today) + " · " else "") + day.format(dayFormat))
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    (if (day == today) stringResource(R.string.journal_today) + " · " else "") + day.format(dayFormat),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                )
+                GinkgoHankoAlcove(Modifier.size(width = 64.dp, height = 32.dp))
+            }
             Crossfade(day == today, Modifier.weight(1f), animationSpec = Motion.tween(Motion.CALM), label = "day") { isToday ->
                 if (isToday) Column(Modifier.fillMaxSize()) {
                     Question(stringResource(R.string.journal_q_loud), stringResource(R.string.journal_loudness), loudness,
@@ -749,10 +756,15 @@ fun AboutScreen(
                         Text(stringResource(R.string.about_sounds_credits), style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
                         Spacer(Modifier.weight(1f))
-                        // The brand signs About at its foot, never as a title (Erwann, 2026-10-31).
-                        Text(stringResource(R.string.brand_word), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 16.dp))
-                        Text(stringResource(R.string.about_version, version), style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        // The brand signs About at its foot, never as a title, paired with the living hanko & ginkgo alcove.
+                        Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(stringResource(R.string.brand_word), style = MaterialTheme.typography.titleLarge)
+                                Text(stringResource(R.string.about_version, version), style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            GinkgoHankoAlcove(Modifier.size(width = 72.dp, height = 36.dp))
+                        }
                     }
                 }
             }
@@ -761,9 +773,8 @@ fun AboutScreen(
 }
 
 /**
- * Settings, one row away from Learn, in one frame (Iris, 2026-11-01): night hours as a switch, and
- * one row per setting, its current value written beside it, each opening a quiet sheet of five rows
- * at most. Where the sound plays opens the system's own switcher, so Brume never picks for you.
+ * Settings, one row away from Home/Learn, in one frame: night hours as a switch, and one row per
+ * setting, its current value written beside it, each opening a compact quiet sheet.
  */
 @Composable
 fun SettingsScreen(
@@ -779,6 +790,7 @@ fun SettingsScreen(
     onModules: (Modules) -> Unit = {},
     onOutput: () -> Unit = {},
     sheet: SettingsSheet? = null,
+    voicePicker: VoicePickerState = VoicePickerState(),
 ) {
     var open by remember { mutableStateOf(sheet) }
     val line = MaterialTheme.colorScheme.outlineVariant
@@ -788,6 +800,8 @@ fun SettingsScreen(
             HorizontalDivider(color = line)
             val on = listOf(modules.breath, modules.meditation, modules.tones).count { it } + 1
             NavRow(stringResource(R.string.modules_title), trailing = stringResource(R.string.modules_count, on, 4)) { open = SettingsSheet.MODULES }
+            HorizontalDivider(color = line)
+            NavRow(stringResource(R.string.voice_settings_title), trailing = voiceSummaryLabel(voicePicker)) { open = SettingsSheet.VOICE }
             if (language != null) {
                 HorizontalDivider(color = line)
                 NavRow(stringResource(R.string.language_title), trailing = languageName(language.tag)) { open = SettingsSheet.LANGUAGE }
@@ -804,6 +818,7 @@ fun SettingsScreen(
             NavRow(stringResource(R.string.settings_output), onClick = onOutput)
         }
         QuietSheet(open == SettingsSheet.MODULES, { open = null }, stringResource(R.string.modules_title)) { ModuleLines(modules, onModules) }
+        QuietSheet(open == SettingsSheet.VOICE, { open = null }, stringResource(R.string.voice_settings_title)) { VoiceLines(voicePicker) }
         if (language != null) QuietSheet(open == SettingsSheet.LANGUAGE, { open = null }, stringResource(R.string.language_title)) { LanguageChips(language) }
         if (country != null) QuietSheet(open == SettingsSheet.COUNTRY, { open = null }, stringResource(R.string.country_title)) { CountryChips(country) }
         QuietSheet(open == SettingsSheet.SYNC, { open = null }, stringResource(R.string.sync_title)) { SyncLines(sync, syncMessage, syncActions) }
@@ -811,7 +826,7 @@ fun SettingsScreen(
     }
 }
 
-enum class SettingsSheet { MODULES, LANGUAGE, COUNTRY, SYNC, IMPORT }
+enum class SettingsSheet { MODULES, VOICE, LANGUAGE, COUNTRY, SYNC, IMPORT }
 
 /**
  * The switchable modules. Listen is always there, said in words rather than shown as a switch

@@ -9,7 +9,7 @@ import app.beansontoast.brume.core.calm.guided
 import app.beansontoast.brume.core.calm.sit
 
 class CalmTest {
-    @Test fun `guided sessions last exactly 3, 5 and 10 minutes`() {
+    @Test fun `guided sessions last exactly 3, 5, 10 and 15 minutes`() {
         GUIDED_MINUTES.forEach { assertEquals(it * 60, guided(it).totalSeconds) }
         assertFailsWith<IllegalArgumentException> { guided(7) }
     }
@@ -31,8 +31,9 @@ class CalmTest {
         assertEquals(listOf(0 to Ring.START, 30 to Ring.STEP, 70 to Ring.STEP, 110 to Ring.STEP, 160 to Ring.STEP, 180 to Ring.END), t.bells)
     }
 
-    @Test fun `the timer rings only at the start and the end`() {
+    @Test fun `the timer rings only at the start and the end, or at chosen intervals`() {
         assertEquals(listOf(0 to Ring.START, 600 to Ring.END), sit(10).bells)
+        assertEquals(listOf(0 to Ring.START, 300 to Ring.STEP, 600 to Ring.STEP, 900 to Ring.END), sit(15, intervalMinutes = 5).bells)
         SIT_MINUTES.forEach { assertEquals(it * 60, sit(it).totalSeconds) }
     }
 

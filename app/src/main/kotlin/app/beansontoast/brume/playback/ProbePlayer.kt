@@ -19,7 +19,7 @@ class ProbePlayer(private val rate: Int = 48_000) {
     /** What to play; null goes quiet. A level above zero after silence starts with the fade-in. */
     fun set(probe: Probe?) {
         voice.set(probe)
-        if (probe == null || probe.level <= 0f) { if (probe == null) { voice.stop(); cut = true }; return }
+        if (probe == null || probe.level <= 0f) { voice.stop(); cut = true; return }
         if (cut) { cut = false; voice.start() }
         synchronized(this) { if (thread == null) pump() }
     }
@@ -42,10 +42,10 @@ class ProbePlayer(private val rate: Int = 48_000) {
                         .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
                     .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setSampleRate(rate)
                         .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build())
-                    .setBufferSizeInBytes(frames * 2 * 4 * 4)
+                    .setBufferSizeInBytes(maxOf(AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_FLOAT).coerceAtLeast(0), frames * 2 * 4 * 4))
                     .setTransferMode(AudioTrack.MODE_STREAM)
                     .build()
-            }.getOrNull()
+            }.getOrNull()?.takeIf { it.state == AudioTrack.STATE_INITIALIZED }
             if (track == null) { synchronized(this) { thread = null }; return@Thread }
             val buffer = FloatArray(frames * 2)
             runCatching {

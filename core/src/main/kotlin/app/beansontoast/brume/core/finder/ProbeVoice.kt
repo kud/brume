@@ -37,6 +37,7 @@ class ProbeVoice(val rate: Int, seed: Long = 7L) {
     private var left = 0f
     private var right = 0f
     private var fadeAt = 0L
+    @Volatile private var restartFade = false
     private val fadeFrames = (rate * FADE_IN_SECONDS).toLong()
     private val ramp = (1.0 / (rate * LevelRules.GAIN_RAMP_SECONDS)).toFloat()
     private val glide = (1.0 / (rate * GLIDE_SECONDS))
@@ -46,7 +47,7 @@ class ProbeVoice(val rate: Int, seed: Long = 7L) {
     fun set(probe: Probe?) { wanted = probe?.copy(hz = PitchLadder.clamp(probe.hz), level = LevelRules.clampLevel(probe.level)) }
 
     /** Starts again from silence, with the fade-in. */
-    fun start() { cut = false; fadeAt = 0L }
+    fun start() { restartFade = true; cut = false }
     fun stop() { cut = true }
     fun tooLoud() { cut = true }
 
@@ -54,6 +55,7 @@ class ProbeVoice(val rate: Int, seed: Long = 7L) {
 
     /** Interleaved stereo. */
     fun render(out: FloatArray, frames: Int) {
+        if (restartFade) { fadeAt = 0L; restartFade = false }
         val p = wanted
         val target = if (cut || p == null) 0f else LevelRules.gainFor(p.level) * CEILING
         val lTarget = if (p?.ear == Ear.RIGHT) 0f else 1f

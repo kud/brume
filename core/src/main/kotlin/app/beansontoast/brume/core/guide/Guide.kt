@@ -55,11 +55,13 @@ class BreathGuide(plan: BreathPlan, thinning: Thinning = Thinning()) : Guide<Cue
 enum class Line {
     ARRIVE_POSTURE, ARRIVE_EYES, ARRIVE_BREATHS,
     BREATH_ANCHOR, BREATH_NOTICE,
-    BREATH_WANDER_1, BREATH_WANDER_2, BREATH_WANDER_3, BREATH_WANDER_4, BREATH_WANDER_5,
+    BREATH_WANDER_1, BREATH_WANDER_2, BREATH_WANDER_3, BREATH_WANDER_4, BREATH_WANDER_5, BREATH_WANDER_6, BREATH_WANDER_7,
     BODY_ANCHOR, BODY_NOTICE,
-    BODY_LOWER, BODY_UPPER, BODY_LEGS, BODY_TORSO, BODY_TOP, BODY_BACK, BODY_CHEST, BODY_ARMS, BODY_FACE,
+    BODY_LOWER, BODY_UPPER, BODY_LEGS, BODY_TORSO, BODY_TOP, BODY_BACK, BODY_CHEST, BODY_ARMS, BODY_FACE, BODY_FEET, BODY_WHOLE,
     SOUNDS_ANCHOR, SOUNDS_NOTICE,
-    SOUNDS_WANDER_1, SOUNDS_WANDER_2, SOUNDS_WANDER_3, SOUNDS_WANDER_4, SOUNDS_WANDER_5,
+    SOUNDS_WANDER_1, SOUNDS_WANDER_2, SOUNDS_WANDER_3, SOUNDS_WANDER_4, SOUNDS_WANDER_5, SOUNDS_WANDER_6, SOUNDS_WANDER_7,
+    EVENING_ANCHOR, EVENING_NOTICE,
+    EVENING_WANDER_1, EVENING_WANDER_2, EVENING_WANDER_3, EVENING_WANDER_4, EVENING_WANDER_5, EVENING_WANDER_6, EVENING_WANDER_7,
     CLOSE_RETURN, CLOSE_OPEN,
 }
 
@@ -89,6 +91,7 @@ class MeditationGuide(val kind: Guided, minutes: Int) : Guide<Line> {
                         Guided.BREATH -> Line.BREATH_ANCHOR to Line.BREATH_NOTICE
                         Guided.BODY -> Line.BODY_ANCHOR to Line.BODY_NOTICE
                         Guided.SOUNDS -> Line.SOUNDS_ANCHOR to Line.SOUNDS_NOTICE
+                        Guided.EVENING -> Line.EVENING_ANCHOR to Line.EVENING_NOTICE
                     }
                     add(Spoken(start + 4, anchor))
                     add(Spoken(start + seconds / 2.0, notice))
@@ -111,19 +114,29 @@ class MeditationGuide(val kind: Guided, minutes: Int) : Guide<Line> {
                 Guided.BREATH -> when (n) {
                     2 -> listOf(Line.BREATH_WANDER_1, Line.BREATH_WANDER_3)
                     3 -> listOf(Line.BREATH_WANDER_1, Line.BREATH_WANDER_2, Line.BREATH_WANDER_3)
-                    else -> listOf(Line.BREATH_WANDER_1, Line.BREATH_WANDER_2, Line.BREATH_WANDER_3, Line.BREATH_WANDER_4, Line.BREATH_WANDER_5)
+                    5 -> listOf(Line.BREATH_WANDER_1, Line.BREATH_WANDER_2, Line.BREATH_WANDER_3, Line.BREATH_WANDER_4, Line.BREATH_WANDER_5)
+                    else -> listOf(Line.BREATH_WANDER_1, Line.BREATH_WANDER_2, Line.BREATH_WANDER_3, Line.BREATH_WANDER_4, Line.BREATH_WANDER_5, Line.BREATH_WANDER_6, Line.BREATH_WANDER_7)
                 }
-                // The body is walked from the feet to the face, in two, three or five stretches.
+                // The body is walked from the feet up, in two, three, five or seven stretches.
                 Guided.BODY -> when (n) {
                     2 -> listOf(Line.BODY_LOWER, Line.BODY_UPPER)
                     3 -> listOf(Line.BODY_LEGS, Line.BODY_TORSO, Line.BODY_TOP)
-                    else -> listOf(Line.BODY_LEGS, Line.BODY_BACK, Line.BODY_CHEST, Line.BODY_ARMS, Line.BODY_FACE)
+                    5 -> listOf(Line.BODY_LEGS, Line.BODY_BACK, Line.BODY_CHEST, Line.BODY_ARMS, Line.BODY_FACE)
+                    else -> listOf(Line.BODY_FEET, Line.BODY_LEGS, Line.BODY_BACK, Line.BODY_CHEST, Line.BODY_ARMS, Line.BODY_FACE, Line.BODY_WHOLE)
                 }
                 // Every Sons session carries the attention cue for the sound in the ears (_2).
                 Guided.SOUNDS -> when (n) {
                     2 -> listOf(Line.SOUNDS_WANDER_1, Line.SOUNDS_WANDER_2)
                     3 -> listOf(Line.SOUNDS_WANDER_1, Line.SOUNDS_WANDER_2, Line.SOUNDS_WANDER_3)
-                    else -> listOf(Line.SOUNDS_WANDER_1, Line.SOUNDS_WANDER_2, Line.SOUNDS_WANDER_3, Line.SOUNDS_WANDER_4, Line.SOUNDS_WANDER_5)
+                    5 -> listOf(Line.SOUNDS_WANDER_1, Line.SOUNDS_WANDER_2, Line.SOUNDS_WANDER_3, Line.SOUNDS_WANDER_4, Line.SOUNDS_WANDER_5)
+                    else -> listOf(Line.SOUNDS_WANDER_1, Line.SOUNDS_WANDER_2, Line.SOUNDS_WANDER_3, Line.SOUNDS_WANDER_4, Line.SOUNDS_WANDER_5, Line.SOUNDS_WANDER_6, Line.SOUNDS_WANDER_7)
+                }
+                // Bedtime settling: jaw, shoulders, weight, slow exhale, letting the day rest.
+                Guided.EVENING -> when (n) {
+                    2 -> listOf(Line.EVENING_WANDER_1, Line.EVENING_WANDER_3)
+                    3 -> listOf(Line.EVENING_WANDER_1, Line.EVENING_WANDER_2, Line.EVENING_WANDER_3)
+                    5 -> listOf(Line.EVENING_WANDER_1, Line.EVENING_WANDER_2, Line.EVENING_WANDER_3, Line.EVENING_WANDER_4, Line.EVENING_WANDER_5)
+                    else -> listOf(Line.EVENING_WANDER_1, Line.EVENING_WANDER_2, Line.EVENING_WANDER_3, Line.EVENING_WANDER_4, Line.EVENING_WANDER_5, Line.EVENING_WANDER_6, Line.EVENING_WANDER_7)
                 }
             }
             return set[i.coerceIn(0, set.lastIndex)]

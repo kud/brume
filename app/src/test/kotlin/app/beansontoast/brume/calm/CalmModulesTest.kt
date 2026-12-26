@@ -72,7 +72,20 @@ class CalmModulesTest {
     @Test fun `stored meditations from before the bells still open`() {
         assertEquals(Meditation.BODY, Meditation.fromStored("BODY_SCAN"))
         assertEquals(Meditation.BREATH, Meditation.fromStored(null))
+        assertEquals(Meditation.EVENING, Meditation.fromStored("EVENING"))
         Meditation.entries.forEach { assertEquals(it, Meditation.fromStored(it.name)) }
+    }
+
+    @Test fun `voice config persists and clamps safely, and speech gain stays intelligible`() {
+        prefs().edit().clear().commit()
+        val settings = Settings(context)
+        settings.setVoiceConfig(app.beansontoast.brume.voice.VoiceConfig("fr-local-1", rate = 0.76f, pitch = 0.90f))
+        val restored = Settings(context).voiceConfig.value
+        assertEquals("fr-local-1", restored.voiceId)
+        assertEquals(0.76f, restored.rate, 0.001f)
+        assertEquals(0.90f, restored.pitch, 0.001f)
+        assertTrue(app.beansontoast.brume.voice.Voice.speechGain(0f, soundPlaying = false) >= 0.4f)
+        assertTrue(app.beansontoast.brume.voice.Voice.speechGain(0.3f, soundPlaying = true) >= 0.35f)
     }
 
     private fun localized(tag: String): Context {

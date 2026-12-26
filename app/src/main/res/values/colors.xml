@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Brume's night: the launcher ground and the light window, matching the in-app scheme (ui/Theme.kt). -->
-    <!-- The launcher icon's ground: the cream of Sacha's logo sheet. -->
-    <color name="launcher_paper">#FFFBF5EE</color>
-    <color name="dawn_ground">#FFF3EFF3</color>
-    <!-- The splash ground and the launch intro's, the window's own colour. -->
-    <color name="splash_ground">#FFF3EFF3</color>
+    <!-- Vélin (Day): warm archival paper matching ui/Theme.kt. -->
+    <color name="launcher_paper">#FFF4F0E8</color>
+    <color name="dawn_ground">#FFF4F0E8</color>
+    <color name="splash_ground">#FFF4F0E8</color>
 </resources>

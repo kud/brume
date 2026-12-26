@@ -11,6 +11,7 @@ import app.beansontoast.brume.core.sound.Bell
 import app.beansontoast.brume.playback.openOutputSwitcher
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
@@ -32,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.DisposableEffect
 import app.beansontoast.brume.core.sound.Sound
 import app.beansontoast.brume.playback.ProbePlayer
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -57,11 +59,11 @@ import app.beansontoast.brume.core.breath.Technique
 import app.beansontoast.brume.core.guide.Line
 import app.beansontoast.brume.core.breath.Variants
 import app.beansontoast.brume.voice.Voice
-import androidx.compose.runtime.DisposableEffect
 import app.beansontoast.brume.core.sound.SoundEngine
 import app.beansontoast.brume.sync.ImportResult
 import app.beansontoast.brume.sync.SyncProblem
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -92,9 +94,10 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val nightHours by graph.settings.nightHours.collectAsStateWithLifecycle()
-    val night = nightHours && NightHours.contains(LocalTime.now().hour)
-    // Brume opens on home, the choice of every function (Erwann, 2026-11-01); each opens its own
-    // screen and the ✕ or Back comes home. Null is home.
+    val now = rememberNow()
+    val nowHour by remember { derivedStateOf { now.value.hour } }
+    val night = nightHours && NightHours.contains(nowHour)
+    // Brume opens on home, the choice of every function; each opens its own screen and ✕ or Back comes home.
     var place by rememberSaveable { mutableStateOf<String?>(null) }
     val fn = place?.let { name -> Fn.entries.firstOrNull { it.name == name } }
     val modules by graph.settings.modules.collectAsStateWithLifecycle()
@@ -102,17 +105,11 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     val guessedCountry = remember { guessCountry(context) }
     val chosen = chosenCountry?.let { name -> Country.entries.firstOrNull { it.name == name } }
     val country = chosen ?: guessedCountry
-    // Brume reopens on the scene last used (Iris, 2026-10-31): the clock never picks one for him,
-    // which is what he disliked in dev.11. The first time, Settle, the scene that assumes nothing.
     var scene by rememberSaveable { mutableStateOf(Scene.entries.firstOrNull { it.name == graph.settings.scene } ?: Scene.SETTLE) }
-    // A scene whose module was just switched off, here or on the other phone, falls back to Settle,
-    // and a function switched off while open gives way to home.
     LaunchedEffect(modules) { if (scene !in modules.scenes()) scene = Scene.SETTLE }
     LaunchedEffect(modules, fn) { if (fn != null && !modules.allows(fn)) place = null }
     var breath by remember {
         mutableStateOf(BreathSetup(
-            // The ids are the old pattern names. 5-5 left the set (2026-11-01): a stored 5-5 becomes
-            // Souffle long, and is saved so. A length from the older set finds the nearest offered.
             technique = Technique.fromStored(graph.settings.breathPattern).also { graph.settings.breathPattern = it.name },
             variants = Variants.decode(graph.settings.breathVariants),
             minutes = graph.settings.breathMinutes, rounds = graph.settings.breathRounds,
@@ -123,30 +120,27 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
         mutableStateOf(MeditationSetup(
             meditation = Meditation.fromStored(graph.settings.meditationChoice).also { graph.settings.meditationChoice = it.name },
             minutes = graph.settings.meditationMinutes, haptics = graph.settings.meditationHaptics, sound = graph.settings.meditationSound,
-            voice = graph.settings.meditationVoice,
+            voice = graph.settings.meditationVoice, intervalMinutes = graph.settings.meditationInterval,
         ))
     }
-    // A running session: when it started (wall clock), so it survives rotation. Null when none.
+    // Monotonic elapsedRealtime start timestamps: immune to NTP clock changes and preserved across rotation.
     var breathStartedAt by rememberSaveable { mutableStateOf<Long?>(null) }
     var meditationStartedAt by rememberSaveable { mutableStateOf<Long?>(null) }
     var breathStartedSound by rememberSaveable { mutableStateOf(false) }
-    // What to read before a breathing session (how to sit, the hold note the first time), shown in its place.
     var breathPrelude by rememberSaveable { mutableStateOf(false) }
-    val bells = remember { Bells() }
-    // The guide's voice: the phone's offline text-to-speech, woken only when Breathe or a session is near.
-    val voice = remember { Voice(context) }
-    DisposableEffect(voice) { onDispose { voice.shutdown() } }
+    val bells = graph.bells
+    val voice = graph.voice
+    val voiceLang = stringResource(R.string.voice_language)
     val voiceState by voice.state.collectAsStateWithLifecycle()
+    val voiceOptions by voice.voices.collectAsStateWithLifecycle()
+    val voiceConfig by graph.settings.voiceConfig.collectAsStateWithLifecycle()
     val pickerHint = remember { !graph.settings.pickerHintSeen }
     val player by graph.player.ui.collectAsStateWithLifecycle()
-    // Tones is a practice, not a background: leaving its screen pauses it. The comfort sounds play
-    // on across screens, with the mini player on home (Erwann, 2026-10-31 and 2026-11-01).
     LaunchedEffect(fn, player.playing, player.mode) {
         if (player.playing && player.mode == SoundEngine.Mode.TONES && fn != Fn.TONES) graph.player.pause(EndedBy.USER)
     }
     val checkIns by graph.journal.checkIns.collectAsStateWithLifecycle(emptyList())
     // The day on the wall, not the day Brume was opened: derived, so only a new day redraws the root.
-    val now = rememberNow()
     val today by remember { derivedStateOf { now.value.toLocalDate() } }
     val weekSeconds by remember(today) { graph.journal.weekSeconds(today) }.collectAsStateWithLifecycle(0L)
     var journalMessage by remember { mutableStateOf<String?>(null) }
@@ -249,17 +243,16 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     fun beginBreath() {
         if (breath.pattern.holds) graph.settings.holdNoteSeen = true
         breathPrelude = false
-        startUnderneath(breath.sound); breathStartedAt = System.currentTimeMillis()
+        startUnderneath(breath.sound); breathStartedAt = SystemClock.elapsedRealtime()
     }
     fun startBreath() {
-        if (breath.voice) voice.prepare()
+        if (breath.voice) voice.prepare(voiceLang, voiceConfig)
         if (breath.prelude(graph.settings.holdNoteSeen)) breathPrelude = true else beginBreath()
     }
     fun startMeditation() {
-        if (meditation.voice && meditation.meditation.guided != null) voice.prepare()
-        startUnderneath(meditation.sound); meditationStartedAt = System.currentTimeMillis()
+        if (meditation.voice && meditation.meditation.guided != null) voice.prepare(voiceLang, voiceConfig)
+        startUnderneath(meditation.sound); meditationStartedAt = SystemClock.elapsedRealtime()
     }
-    // « Respirer normalement », End or Back: the session gives way by the route's slow cross-fade, no question asked.
     fun endBreath() {
         if (breathStartedSound) graph.player.pause(EndedBy.USER)
         breathStartedSound = false
@@ -270,12 +263,32 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
         meditationStartedAt = null
     }
 
-    // Bells and voice follow the session's level: the sound under it, or the listening level when none
-    // plays, so neither is ever louder than the session.
-    val sessionLevel = player.levels.values.maxOrNull() ?: LevelRules.DEFAULT_LEVEL
-    // The voice wakes when Respirer (and its setup sheet) is in view, so its row can say if it is missing.
-    val voiceNear = stack.isEmpty() && fn == Fn.BREATHE
-    LaunchedEffect(voiceNear) { if (voiceNear) voice.prepare() }
+    // Bells follow the active session's level (never muted by an unused layer); speech uses its
+    // own intelligible gentle curve so offline TTS is never rendered inaudible at low noise levels.
+    val bellLevel = if (player.playing) player.levels.values.maxOrNull()?.takeIf { it > 0f } ?: LevelRules.DEFAULT_LEVEL else LevelRules.DEFAULT_LEVEL
+    val speechGain = Voice.speechGain(bellLevel, soundPlaying = player.playing)
+
+    // Wake offline TTS whenever Breathe, Meditate, Settings or an active session is near, and keep
+    // language/voice config synchronized across rotations and language switches.
+    val voiceNear = (stack.isEmpty() && (fn == Fn.BREATHE || fn == Fn.MEDITATE || fn == Fn.SETTINGS)) ||
+        stack.lastOrNull() == "settings" || breathStartedAt != null || meditationStartedAt != null
+    LaunchedEffect(voiceNear, voiceLang) { if (voiceNear) voice.prepare(voiceLang, voiceConfig) }
+    LaunchedEffect(voiceConfig, voiceLang) { voice.configure(voiceConfig, voiceLang) }
+
+    val voicePicker = VoicePickerState(
+        state = voiceState,
+        voices = voiceOptions,
+        config = voiceConfig,
+        onConfig = { next ->
+            graph.settings.setVoiceConfig(next)
+            voice.configure(next, voiceLang)
+        },
+        onPreview = { next ->
+            voice.configure(next, voiceLang)
+            voice.preview(resources.getString(R.string.voice_preview_sample), voiceLang, volume = speechGain)
+        },
+        onHush = voice::hush,
+    )
 
     fun keepBreath(it: BreathSetup) {
         breath = it
@@ -287,18 +300,19 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
         meditation = it
         graph.settings.meditationChoice = it.meditation.name; graph.settings.meditationMinutes = it.minutes
         graph.settings.meditationHaptics = it.haptics; graph.settings.meditationSound = it.sound
-        graph.settings.meditationVoice = it.voice
+        graph.settings.meditationVoice = it.voice; graph.settings.meditationInterval = it.intervalMinutes
     }
-    // Settings and Mon acouphène open from home, and from Learn and Tones as pages: one body each.
     val settingsPage: @Composable (() -> Unit) -> Unit = { onBack ->
-        SettingsScreen(nightHours = nightHours, onNightHours = graph.settings::setNightHours, onBack = onBack,
+        SettingsScreen(
+            nightHours = nightHours, onNightHours = graph.settings::setNightHours, onBack = onBack,
             sync = syncState, syncMessage = syncMessage, syncActions = syncActions,
             modules = modules, onModules = graph.settings::setModules, onOutput = { openOutputSwitcher(context) },
             country = CountryChoice(chosen, guessedCountry) { graph.settings.setCountry(it?.name) },
-            language = if (Build.VERSION.SDK_INT >= 33) remember { LanguageChoice(currentLanguage(context)) { applyLanguage(context, it) } } else null)
+            language = if (Build.VERSION.SDK_INT >= 33) remember { LanguageChoice(currentLanguage(context)) { applyLanguage(context, it) } } else null,
+            voicePicker = voicePicker,
+        )
     }
     val finderPage: @Composable (() -> Unit) -> Unit = { onBack ->
-        // The search plays on its own track; the mixer goes quiet first (start from silence).
         val probe = remember { ProbePlayer() }
         DisposableEffect(Unit) { onDispose { probe.close() } }
         val profiles by graph.journal.profiles.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -307,7 +321,6 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
             tooLoud = probe::tooLoud,
             save = { scope.launch { graph.journal.saveProfile(it) } },
             delete = { scope.launch { graph.journal.deleteProfile(it) } },
-            // The comfort sound joins the mix as one more layer, in a sound scene, at the level in words he sets.
             comfort = { band ->
                 open(Fn.SLEEP)
                 graph.player.add(Sound.Band(band.centre, band.widthTenths)); keepMix()
@@ -318,8 +331,6 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     BrumeTheme(dark = isSystemInDarkTheme(), night = night) {
         CompositionLocalProvider(LocalCountry provides country) {
             Box(Modifier.fillMaxSize()) {
-                // Introduction, a session and home give way to each other by a slow cross-fade, each
-                // drawn from its own key so the one leaving keeps its state (docs/motion.md).
                 val route = when {
                     showIntro -> Route(Route.INTRO)
                     breathStartedAt != null -> Route(Route.BREATH, breathStartedAt)
@@ -332,8 +343,6 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                     Onboarding(onFinish = { setPitch ->
                         graph.settings.setIntroSeen()
                         showIntro = false
-                        // Replayed from About Brume, Later returns there; on first launch, home.
-                        // Setting the pitch from the intro turns Tones back on if it was off.
                         if (setPitch) { if (!modules.tones) graph.settings.setModules(modules.copy(tones = true)); open(Fn.TONES); pages = "tones" }
                     })
                 } else if (r.kind == Route.PRELUDE) {
@@ -341,19 +350,20 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                     BreathPrelude(breath, safety = breath.pattern.holds && !graph.settings.holdNoteSeen, onStart = ::beginBreath, onBack = ::endBreath)
                 } else if (r.kind == Route.BREATH) {
                     BackHandler { endBreath() }
-                    val gain = Bell.gain(sessionLevel, 1f)
-                    BreathSession(breath.plan(), r.at!!, night, breath.haptics, onEnd = ::endBreath,
-                        speak = { cue: Cue -> voice.say(resources.getString(cue.spoken()), gain, flush = true) }.takeIf { breath.voice })
+                    BreathSession(
+                        breath.plan(), r.at!!, night, breath.haptics, onEnd = ::endBreath,
+                        speak = { cue: Cue -> voice.say(resources.getString(cue.spoken()), speechGain, flush = true, lang = voiceLang) }.takeIf { breath.voice },
+                        active = route.kind == Route.BREATH && route.at == r.at,
+                    )
                 } else if (r.kind == Route.MEDITATION) {
                     BackHandler { endBreath() }
-                    val gain = Bell.gain(sessionLevel, 1f)
-                    MeditationSession(meditation, r.at!!, night, onEnd = ::endBreath, onBell = { bells.ring(Bell.gain(sessionLevel, it.strength)) },
-                        speak = { line: Line -> voice.say(resources.getString(line.text()), gain, flush = false) }.takeIf { meditation.voice })
+                    MeditationSession(
+                        meditation, r.at!!, night, onEnd = ::endBreath,
+                        onBell = { bells.ring(Bell.gain(bellLevel, it.strength)) },
+                        speak = { line: Line -> voice.say(resources.getString(line.text()), speechGain, flush = false, lang = voiceLang) }.takeIf { meditation.voice },
+                        active = route.kind == Route.MEDITATION && route.at == r.at,
+                    )
                 } else {
-                    // Home, a function's own screen, or a page inside it: the next one slides in from the
-                    // right over the last, which moves a quarter left; ✕, ‹ and Back slide it out to the
-                    // right (Erwann, 2026-11-01: « je préfère un slide »; docs/motion.md). Reduced
-                    // motion cross-fades. Back pops a page, then comes home.
                     val reducedNav = app.beansontoast.design.rememberReducedMotion()
                     AnimatedContent(Place(fn, stack.lastOrNull(), stack.size), Modifier.fillMaxSize(), label = "place",
                         transitionSpec = { Motion.push(reducedNav, forward = targetState.depth >= initialState.depth) }) { (shownFn, page, _) ->
@@ -366,8 +376,6 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                         return@AnimatedContent
                     }
                     BackHandler { if (page != null) pop() else home() }
-                    // The frame owns the title (Iris, phase 2): ✕ at a function's root, ‹ on a page inside it,
-                    // the name centred on the same row and never repeated by the screen.
                     val title = when {
                         page == null -> stringResource(shownFn.title)
                         page.startsWith("topic:") -> topicName(context, page.removePrefix("topic:").toInt())
@@ -381,7 +389,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                         else -> stringResource(shownFn.title)
                     }
                     FnFrame(onClose = if (page == null) ::home else null, onBack = if (page != null) ::pop else null, title = title,
-                        land = if (shownFn == Fn.BREATHE || shownFn == Fn.SLEEP || shownFn == Fn.SETTLE) Land.QUIET else Land.SKY) {
+                        land = if (shownFn == Fn.BREATHE || shownFn == Fn.MEDITATE || shownFn == Fn.SLEEP || shownFn == Fn.SETTLE) Land.QUIET else Land.SKY) {
                     when {
                         page?.startsWith("topic:") == true -> LearnTopicScreen(page.removePrefix("topic:").toInt(), onBack = ::pop, onCard = { push("card:$it") })
                         page == "about" -> AboutScreen(version = BuildConfig.VERSION_NAME, onIntro = { showIntro = true }, onBack = ::pop,
@@ -392,7 +400,6 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                         page == "settings" -> settingsPage(::pop)
                         page == "finder" -> finderPage(::pop)
                         page?.startsWith("card:") == true -> {
-                            // "card:c3_1" from the library or a Journal tag; Next walks the reading order in place.
                             val card = Learn.card(page.removePrefix("card:"))
                             if (card == null) LaunchedEffect(page) { pop() }
                             else LearnCardScreen(card, backLabel = stringResource(R.string.learn_back), onBack = ::pop,
@@ -402,16 +409,21 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                         Fn.SLEEP, Fn.SETTLE, Fn.TONES -> SoloScene(
                             scene = Scene.valueOf(shownFn.name), ui = player, actions = actions,
                             onSounds = { push("sounds") }, onTonesSetup = { push("tones") },
-                            // An empty scene's suggestion, on his tap: its sounds and timer become the scene's mix, then it starts, fading in.
                             onSuggest = { mix ->
                                 graph.player.setMix(mix.layers); graph.player.setTimer(mix.timer)
                                 keepMix(); graph.player.play()
                             },
                         )
-                        Fn.BREATHE -> BreatheScreen(breath, onChange = ::keepBreath, onStart = ::startBreath,
-                            soundName = chosenSound(context, player).ifEmpty { null }, voice = voiceState)
-                        Fn.MEDITATE -> MeditateScreen(meditation, chosenSound(context, player).ifEmpty { null }, voiceState,
-                            onChange = ::keepMeditation, onStart = ::startMeditation)
+                        Fn.BREATHE -> BreatheScreen(
+                            breath, onChange = ::keepBreath, onStart = ::startBreath,
+                            soundName = chosenSound(context, player).ifEmpty { null }, voice = voiceState,
+                            voicePicker = voicePicker,
+                        )
+                        Fn.MEDITATE -> MeditateScreen(
+                            meditation, chosenSound(context, player).ifEmpty { null }, voiceState,
+                            onChange = ::keepMeditation, onStart = ::startMeditation,
+                            voicePicker = voicePicker,
+                        )
                         Fn.EAR -> finderPage(::home)
                         Fn.JOURNAL -> JournalScreen(
                             checkIns = checkIns,
@@ -424,7 +436,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                                     journalMessage = resources.getString(R.string.journal_saved)
                                 }
                             },
-                            onExport = { export.launch("brume-export-${LocalDate.now()}.json") },
+                            onExport = { export.launch("brume-export-$today.json") },
                             onCard = { push("card:$it") },
                         )
                         Fn.LEARN -> LearnScreen(onFinder = { open(Fn.EAR) }, onTopic = { push("topic:$it") }, onSettings = { open(Fn.SETTINGS) }, onAbout = { push("about") }, onCard = { push("card:$it") })
