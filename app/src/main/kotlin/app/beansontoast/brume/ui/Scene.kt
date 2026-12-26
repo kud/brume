@@ -340,58 +340,132 @@ private fun Modifier.volumeSlide(levels: List<Float>, set: (List<Float>) -> Unit
         onDragStopped = { base.clear() })
 }
 
-/** The play disc's face: lighter than the old stone, still a 120 dp target. */
-private val DISC = 120.dp
+/** The play disc's face: sculpted tactile core inside the radial timepiece dial. */
+private val DISC = 114.dp
 
-/** The disc: play or pause, in a ring that empties as the timer runs. The ring is shape, never a colour. */
+/**
+ * The Swiss-Japanese radial timepiece dial: 48 fine graduated ticks, an ambient halo that glows
+ * warmly while playing, a brushed-brass timer progress arc with a leading bead, and a solid
+ * high-contrast tactile disc at the centre.
+ */
 @Composable
 private fun Disc(ui: PlayerUi, ring: Float?, @StringRes word: Int?, onClick: () -> Unit, always: Boolean = false) {
     val scheme = MaterialTheme.colorScheme
+    val night = duskTheme()
     val has = always || ui.hasSound
     val label = stringResource(word ?: when {
         !has -> R.string.action_pick
         ui.playing -> R.string.action_pause
         else -> R.string.action_play
     })
-    Box(Modifier.size(196.dp), contentAlignment = Alignment.Center) {
-        // The timer is the one firmer line around the disc, emptying (weight, not colour).
-        val ink = scheme.onSurface.copy(alpha = 0.8f)
+    val discBg = when {
+        !has -> scheme.surfaceContainerLowest.copy(alpha = 0.72f)
+        ui.playing -> scheme.primary
+        night -> Color(0xFFEDE5D8)
+        else -> Color(0xFF231E1A)
+    }
+    val iconTint = when {
+        !has -> scheme.onSurface
+        ui.playing -> scheme.onPrimary
+        night -> Color(0xFF171310)
+        else -> Color(0xFFF8F3EA)
+    }
+    val tickColor = if (night) scheme.primary else scheme.onSurface
+    Box(Modifier.size(204.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
-            val stroke = 2.dp.toPx()
-            val inset = stroke / 2
-            val box = Size(size.width - stroke, size.height - stroke)
-            if (ring != null) drawArc(ink, -90f, 360f * ring, false, Offset(inset, inset), box, style = Stroke(stroke, cap = StrokeCap.Round))
-        }
-        // With a sound, a crisp elevated disc with a brass or hairline border; without, an outline and a +.
-        Box(
-            Modifier.size(DISC).clip(CircleShape)
-                .then(
-                    if (has) Modifier.background(scheme.surfaceContainerLowest)
-                        .border(if (ui.playing) 2.dp else 1.5.dp, if (ui.playing) scheme.primary else scheme.outline, CircleShape)
-                    else Modifier.background(scheme.surfaceContainerLowest.copy(alpha = 0.6f)).border(1.5.dp, scheme.outline, CircleShape),
+            val cx = size.width / 2f
+            val cy = size.height / 2f
+            val outerR = size.minDimension / 2f - 2.dp.toPx()
+
+            // Soft warm ambient halo behind the dial.
+            drawCircle(
+                brush = androidx.compose.ui.graphics.Brush.radialGradient(
+                    colors = listOf(
+                        scheme.primary.copy(alpha = if (ui.playing) (if (night) 0.30f else 0.22f) else (if (night) 0.14f else 0.11f)),
+                        Color.Transparent,
+                    ),
+                    center = Offset(cx, cy),
+                    radius = outerR,
+                ),
+                radius = outerR,
+                center = Offset(cx, cy),
+            )
+
+            // 48 precision radial timepiece ticks (every 4th is a longer brass cardinal tick).
+            val count = 48
+            for (i in 0 until count) {
+                val angle = Math.toRadians((i * (360.0 / count)) - 90.0)
+                val major = i % 4 == 0
+                val r1 = outerR - (if (major) 13.dp.toPx() else 7.5.dp.toPx())
+                val r2 = outerR - 1.dp.toPx()
+                val cosA = kotlin.math.cos(angle).toFloat()
+                val sinA = kotlin.math.sin(angle).toFloat()
+                drawLine(
+                    color = if (major) scheme.primary.copy(alpha = if (night) 0.72f else 0.62f) else tickColor.copy(alpha = if (night) 0.26f else 0.20f),
+                    start = Offset(cx + r1 * cosA, cy + r1 * sinA),
+                    end = Offset(cx + r2 * cosA, cy + r2 * sinA),
+                    strokeWidth = (if (major) 1.6f else 1.0f).dp.toPx(),
+                    cap = StrokeCap.Round,
                 )
-                .clickable(role = Role.Button, onClickLabel = label, onClick = onClick).semantics { contentDescription = label },
+            }
+
+            // Quiet inner track ring and luminous brushed-brass timer arc.
+            val arcR = outerR - 22.dp.toPx()
+            val arcStroke = 2.8.dp.toPx()
+            val arcBox = Size(arcR * 2f, arcR * 2f)
+            val arcTopLeft = Offset(cx - arcR, cy - arcR)
+            drawCircle(
+                color = tickColor.copy(alpha = 0.10f),
+                radius = arcR,
+                center = Offset(cx, cy),
+                style = Stroke(1.2.dp.toPx()),
+            )
+            if (ring != null) {
+                val sweep = 360f * ring
+                drawArc(
+                    color = scheme.primary,
+                    startAngle = -90f,
+                    sweepAngle = sweep,
+                    useCenter = false,
+                    topLeft = arcTopLeft,
+                    size = arcBox,
+                    style = Stroke(arcStroke, cap = StrokeCap.Round),
+                )
+                val endRad = Math.toRadians((-90f + sweep).toDouble())
+                val tip = Offset(cx + arcR * kotlin.math.cos(endRad).toFloat(), cy + arcR * kotlin.math.sin(endRad).toFloat())
+                drawCircle(scheme.primary, 4.dp.toPx(), tip)
+            }
+        }
+    val feedback = app.beansontoast.brume.playback.LocalFeedback.current
+    Box(
+            Modifier.size(DISC).clip(CircleShape)
+                .background(discBg)
+                .then(
+                    if (!has) Modifier.border(1.25.dp, scheme.outline, CircleShape)
+                    else Modifier.border(1.dp, scheme.primary.copy(alpha = if (ui.playing) 0.6f else 0.25f), CircleShape),
+                )
+                .clickable(role = Role.Button, onClickLabel = label) { feedback?.confirm(); onClick() }.semantics { contentDescription = label },
             contentAlignment = Alignment.Center,
         ) {
             when {
-                !has -> Icon(painterResource(R.drawable.ic_plus), null, tint = scheme.onSurface, modifier = Modifier.size(32.dp))
-                ui.playing -> Icon(painterResource(R.drawable.ic_pause), null, tint = scheme.primary, modifier = Modifier.size(36.dp))
-                else -> Icon(painterResource(R.drawable.ic_play), null, tint = scheme.onSurface, modifier = Modifier.size(40.dp))
+                !has -> Icon(painterResource(R.drawable.ic_plus), null, tint = iconTint, modifier = Modifier.size(30.dp))
+                ui.playing -> Icon(painterResource(R.drawable.ic_pause), null, tint = iconTint, modifier = Modifier.size(34.dp))
+                else -> Icon(painterResource(R.drawable.ic_play), null, tint = iconTint, modifier = Modifier.size(38.dp))
             }
         }
     }
 }
 
 /**
- * Where the volume stands: "loud" above, "soft" below, a thin bar between. For TalkBack it is a
- * named control with Louder and Softer, one step each, since a slide is not reachable there.
+ * Where the volume stands: "loud" above, "soft" below, a sculpted vertical pill fader between with
+ * a warm brass fill and floating ceramic knob. TalkBack exposes Louder and Softer actions.
  */
 @Composable
 private fun VolumeTrack(levels: List<Float>, set: (List<Float>) -> Unit, word: String, modifier: Modifier) {
     if (levels.isEmpty()) { Spacer(modifier); return }
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val ink = MaterialTheme.colorScheme.onSurface
-    val loudest = levels.max()
+    val scheme = MaterialTheme.colorScheme
+    val muted = scheme.onSurfaceVariant
+    val loudest = levels.max().coerceIn(0f, 1f)
     val name = stringResource(R.string.volume_label)
     val up = stringResource(R.string.volume_up)
     val down = stringResource(R.string.volume_down)
@@ -406,33 +480,44 @@ private fun VolumeTrack(levels: List<Float>, set: (List<Float>) -> Unit, word: S
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(stringResource(R.string.volume_3), style = MaterialTheme.typography.labelMedium, color = muted)
-        Canvas(Modifier.padding(vertical = 6.dp).width(8.dp).height(120.dp)) {
-            val x = size.width / 2; val w = 3.5.dp.toPx()
-            drawLine(muted.copy(alpha = 0.4f), Offset(x, 0f), Offset(x, size.height), w, StrokeCap.Round)
-            drawLine(ink, Offset(x, size.height * (1 - loudest)), Offset(x, size.height), w, StrokeCap.Round)
+        Canvas(Modifier.padding(vertical = 8.dp).width(22.dp).height(124.dp)) {
+            val x = size.width / 2f
+            val pad = 7.dp.toPx()
+            val topY = pad
+            val botY = size.height - pad
+            val trackW = 6.dp.toPx()
+            val levelY = botY - (botY - topY) * loudest
+            // Recessed groove track.
+            drawLine(scheme.surfaceContainerHighest, Offset(x, topY), Offset(x, botY), trackW, StrokeCap.Round)
+            // Warm brass active fill.
+            drawLine(scheme.primary, Offset(x, levelY), Offset(x, botY), trackW, StrokeCap.Round)
+            // Tactile floating ceramic-brass bead thumb.
+            drawCircle(scheme.surfaceContainerLowest, 7.dp.toPx(), Offset(x, levelY))
+            drawCircle(scheme.primary, 7.dp.toPx(), Offset(x, levelY), style = Stroke(2.dp.toPx()))
         }
         Text(stringResource(R.string.volume_1), style = MaterialTheme.typography.labelMedium, color = muted)
     }
 }
 
-/** A sound in the mix: its thumbnail, a check and its name. Tapping opens the sounds. */
+/** A sound in the mix: its textured pigment seal, a check and its name. Tapping opens the sounds. */
 @Composable
 private fun Pill(
     name: String, on: Boolean, thumb: (androidx.compose.ui.graphics.drawscope.DrawScope.(Color) -> Unit)?,
     label: String?, role: Role = Role.Button, enabled: Boolean = true, onClick: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val pigments = brumePigments()
     val ink = scheme.onSurface
     Row(
         Modifier.heightIn(min = 52.dp).clip(CircleShape)
-            .background(scheme.surfaceContainerLowest)
-            .border(if (on) 1.5.dp else 1.dp, if (on) scheme.primary else scheme.outline, CircleShape)
+            .background(if (on) scheme.surfaceContainerLowest else scheme.surfaceContainerLow)
+            .border(if (on) 1.25.dp else 0.75.dp, if (on) scheme.primary.copy(alpha = 0.75f) else pigments.cardBorder, CircleShape)
             .then(if (role == Role.RadioButton) Modifier.selectable(on, enabled = enabled, role = role, onClick = onClick) else Modifier.clickable(enabled = enabled, role = role, onClick = onClick))
             .then(if (label != null) Modifier.semantics(mergeDescendants = true) { contentDescription = label } else Modifier)
             .padding(start = if (thumb != null) 6.dp else 16.dp, end = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (thumb != null) Canvas(Modifier.size(40.dp).clip(CircleShape).background(scheme.surfaceContainer)) { thumb(ink.copy(alpha = 0.85f)) }
+        if (thumb != null) Canvas(Modifier.size(40.dp).clip(CircleShape).background(scheme.primaryContainer.copy(alpha = 0.55f))) { thumb(ink.copy(alpha = 0.85f)) }
         // The check keeps its room when off and the name is laid out in both weights, so choosing a
         // rhythm never changes a pill's width and the row never reflows.
         Icon(painterResource(app.beansontoast.design.R.drawable.ic_check), null, tint = scheme.primary,
@@ -441,18 +526,21 @@ private fun Pill(
     }
 }
 
-/** A quiet way on: words and a chevron in the muted ink, 48 dp tall. */
+/** A quiet way on: words and a brass arrow, 48 dp tall. */
 @Composable
 private fun QuietMore(text: String, onClick: () -> Unit) {
-    Row(Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp),
+    val scheme = MaterialTheme.colorScheme
+    Row(Modifier.heightIn(min = 48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Text("$text  ›", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("$text  →", style = MaterialTheme.typography.labelLarge, color = scheme.primary)
     }
 }
 
-/** The timer in a word: the hourglass and its value; one tap steps Off, 20, 45, 90, Off. */
+/** The timer in a soft ceramic pill: the hourglass and its value; one tap steps Off, 20, 45, 90, Off. */
 @Composable
 private fun TimerWord(ui: PlayerUi, onTimer: (Int?) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val pigments = brumePigments()
     val options = listOf<Int?>(null) + LevelRules.SLEEP_MINUTES
     val next = options[(options.indexOf(ui.timerMinutes) + 1) % options.size]
     val value = when {
@@ -463,25 +551,33 @@ private fun TimerWord(ui: PlayerUi, onTimer: (Int?) -> Unit) {
     val title = stringResource(R.string.listen_timer)
     Row(
         Modifier.heightIn(min = 48.dp).clip(CircleShape)
+            .background(scheme.surfaceContainerLowest.copy(alpha = 0.88f))
+            .border(0.75.dp, pigments.cardBorder, CircleShape)
             .clickable(role = Role.Button, onClickLabel = stringResource(R.string.timer_change)) { onTimer(next) }
             .semantics(mergeDescendants = true) { contentDescription = title; stateDescription = value }
-            .padding(horizontal = 8.dp),
+            .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(painterResource(R.drawable.ic_timer), null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-        Text(value, style = MaterialTheme.typography.labelLarge.tabular(), modifier = Modifier.padding(start = 8.dp))
+        Icon(painterResource(R.drawable.ic_timer), null, tint = scheme.primary, modifier = Modifier.size(18.dp))
+        Text(value, style = MaterialTheme.typography.labelLarge.tabular(), color = scheme.onSurface, modifier = Modifier.padding(start = 8.dp))
     }
 }
 
-/** Always on screen, playing or not: it cuts to silence and lowers the next start. */
+/** Always on screen, playing or not: soft terracotta-tinted pill that cuts to silence and lowers the next start. */
 @Composable
 private fun TooLoudWord(onTooLoud: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
     Row(
-        Modifier.heightIn(min = 48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onTooLoud).padding(horizontal = 8.dp),
+        Modifier.heightIn(min = 48.dp).clip(CircleShape)
+            .background(scheme.tertiaryContainer.copy(alpha = 0.78f))
+            .border(0.75.dp, scheme.tertiary.copy(alpha = 0.35f), CircleShape)
+            .clickable(role = Role.Button, onClick = onTooLoud)
+            .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(painterResource(R.drawable.ic_too_loud), null, modifier = Modifier.size(20.dp))
+        Icon(painterResource(R.drawable.ic_too_loud), null, tint = scheme.onTertiaryContainer, modifier = Modifier.size(18.dp))
         Text(stringResource(R.string.action_too_loud), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(start = 8.dp))
+            color = scheme.onTertiaryContainer, modifier = Modifier.padding(start = 8.dp))
     }
 }
+

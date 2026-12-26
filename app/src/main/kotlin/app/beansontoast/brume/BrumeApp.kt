@@ -5,8 +5,11 @@ import android.content.Context
 import android.media.AudioManager
 import app.beansontoast.brume.data.BrumeDatabase
 import app.beansontoast.brume.data.Journal
+import app.beansontoast.brume.diagnostic.BrumeLog
 import app.beansontoast.brume.playback.Bells
 import app.beansontoast.brume.playback.Player
+import app.beansontoast.brume.playback.UiFeedback
+import app.beansontoast.brume.playback.ZenMusicPlayer
 import app.beansontoast.brume.playback.watchOutputs
 import app.beansontoast.brume.sync.Sync
 import app.beansontoast.brume.voice.Voice
@@ -24,13 +27,20 @@ class BrumeApp : Application() {
 /** The whole object graph, by hand (pastille's way): small enough that DI would cost more than it saves. */
 class AppGraph(app: Application) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    val sampleRate = nativeSampleRate(app)
     val database = BrumeDatabase.open(app)
     val journal = Journal(database.journal())
     val settings = Settings(app)
     val player = Player(app, journal, scope).also { p -> watchOutputs(app, p::onOutput) }
     val sync = Sync(app, database, journal, settings, player, scope).also { it.start() }
-    val bells = Bells(nativeSampleRate(app))
+    val bells = Bells(sampleRate)
+    val feedback = UiFeedback(app, sampleRate) { settings.uiFeedback.value }
+    val zenMusic = ZenMusicPlayer(sampleRate)
     val voice = Voice(app)
+
+    init {
+        BrumeLog.record("app", "started ${BuildConfig.VERSION_NAME} (${BuildConfig.FLAVOR}) rate=$sampleRate")
+    }
 }
 
 private fun nativeSampleRate(context: Context): Int {
@@ -178,6 +188,31 @@ class Settings(context: Context) {
         get() = prefs.getString(SCENE, null)
         set(v) = prefs.edit().putString(SCENE, v).apply()
 
+    private val _uiFeedback = MutableStateFlow(prefs.getBoolean(UI_FEEDBACK, true))
+    /** Quiet micro-chimes and gentle haptics on interactive controls across the app. */
+    val uiFeedback: StateFlow<Boolean> = _uiFeedback
+    fun setUiFeedback(on: Boolean) {
+        prefs.edit().putBoolean(UI_FEEDBACK, on).apply()
+        _uiFeedback.value = on
+        BrumeLog.record("settings", "ui_feedback=$on")
+    }
+
+    private val _developerMode = MutableStateFlow(prefs.getBoolean(DEVELOPER_MODE, false))
+    /** Shows live audio, build and event telemetry in Settings › Diagnostic & developer. */
+    val developerMode: StateFlow<Boolean> = _developerMode
+    fun setDeveloperMode(on: Boolean) {
+        prefs.edit().putBoolean(DEVELOPER_MODE, on).apply()
+        _developerMode.value = on
+        BrumeLog.record("settings", "developer_mode=$on")
+    }
+
+    var breathMusic: Boolean
+        get() = prefs.getBoolean(BREATH_MUSIC, false)
+        set(v) = prefs.edit().putBoolean(BREATH_MUSIC, v).apply()
+    var meditationMusic: Boolean
+        get() = prefs.getBoolean(MEDITATION_MUSIC, false)
+        set(v) = prefs.edit().putBoolean(MEDITATION_MUSIC, v).apply()
+
     /**
      * A sound scene's own mix, "noise|nature|timer" ("-" for none); null until the scene is first
      * left with a mix, so on the first run of scenes each one starts from the mix already chosen.
@@ -196,6 +231,7 @@ class Settings(context: Context) {
         const val MEDITATION_MINUTES = "meditation_minutes"
         const val MEDITATION_HAPTICS = "meditation_haptics"
         const val MEDITATION_SOUND = "meditation_sound"
+        const val MEDITATION_MUSIC = "meditation_music"
         const val MEDITATION_INTERVAL = "meditation_interval"
         const val VOICE_ID = "voice_id"
         const val VOICE_RATE = "voice_rate"
@@ -205,10 +241,13 @@ class Settings(context: Context) {
         const val BREATH_MINUTES = "breath_minutes"
         const val BREATH_HAPTICS = "breath_haptics"
         const val BREATH_SOUND = "breath_sound"
+        const val BREATH_MUSIC = "breath_music"
         const val BREATH_VARIANTS = "breath_variants"
         const val BREATH_ROUNDS = "breath_rounds"
         const val BREATH_VOICE = "breath_voice"
         const val MEDITATION_VOICE = "meditation_voice"
+        const val UI_FEEDBACK = "ui_feedback"
+        const val DEVELOPER_MODE = "developer_mode"
         const val HOLD_NOTE_SEEN = "hold_note_seen"
         const val NIGHT_HOURS = "night_hours"
         const val NIGHT_HOURS_AT = "night_hours_at"

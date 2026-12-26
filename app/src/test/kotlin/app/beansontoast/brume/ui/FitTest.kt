@@ -147,7 +147,8 @@ class FitTest(private val case: String) {
             shot {
                 Framed(stringResource(Fn.SETTINGS.title)) {
                     SettingsScreen(true, {}, {}, sync = SyncState(folderName = "Brume", hasFolder = true, auto = true, lastSyncedAt = 1_768_900_000_000),
-                        language = LanguageChoice("fr") {}, country = CountryChoice(null, app.beansontoast.brume.core.region.Regions.supported.first()) {}, sheet = sheet)
+                        language = LanguageChoice("fr") {}, country = CountryChoice(null, app.beansontoast.brume.core.region.Regions.supported.first()) {}, sheet = sheet,
+                        onUpdates = {}, onAbout = {})
                 }
             }
         }

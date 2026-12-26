@@ -750,4 +750,24 @@
     <string name="voice_configure">Choose voice &amp; tone</string>
     <string name="voice_page_voice">Voice</string>
     <string name="voice_page_tone">Pace &amp; timbre</string>
+
+    <!-- Tactile feedback, Zen music, and Settings diagnostic / developer tools -->
+    <string name="settings_feedback">Soft sounds &amp; haptics</string>
+    <string name="settings_feedback_summary">Quiet micro-tones and gentle taps across the app</string>
+    <string name="settings_updates">Updates</string>
+    <string name="settings_about">About</string>
+    <string name="settings_developer_row">Diagnostic &amp; developer</string>
+    <string name="settings_developer_pill">Diagnostics</string>
+    <string name="settings_developer_mode">Developer mode</string>
+    <string name="settings_developer_summary">Show live audio, build and event telemetry</string>
+    <string name="settings_copy_logs">Copy diagnostic &amp; logs</string>
+    <string name="settings_copy_logs_summary">Technical state and recent events only, never journal notes</string>
+    <string name="settings_logs_copied">Diagnostic copied to clipboard</string>
+    <string name="settings_dev_events">Recent events</string>
+    <string name="settings_dev_empty">No events recorded yet.</string>
+    <string name="zen_music_title">Zen music</string>
+    <string name="zen_music_summary">Gentle ambient harmonic bed during the session</string>
+    <string name="zen_music_on">Zen music: On</string>
+    <string name="zen_music_off">Zen music: Off</string>
 </resources>
+
