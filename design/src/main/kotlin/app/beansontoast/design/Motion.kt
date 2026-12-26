@@ -130,6 +130,16 @@ object Motion {
             (slideOutHorizontally(glide(CALM)) { it / 9 } + fadeOut(tween(180)))
     }
 
+    /**
+     * Gentle handoff for shared-element / container-transform stories (Launch -> Home, Home <-> Sanctuary,
+     * Setup <-> Session): non-shared elements exhale smoothly while hero elements fly continuously.
+     */
+    fun story(reduced: Boolean, ms: Int = 420): ContentTransform = when {
+        reduced -> crossfade(CALM)
+        else -> (fadeIn(tween(ms * 3 / 4)) + scaleIn(glide(ms), initialScale = 0.985f)) togetherWith
+            (fadeOut(tween(ms / 2)) + scaleOut(glide(ms), targetScale = 0.99f))
+    }
+
     /** A cross-fade, the same with reduced motion: it is opacity alone. */
     fun crossfade(ms: Int = CALM): ContentTransform = fadeIn(tween(ms)) togetherWith fadeOut(tween(ms))
 

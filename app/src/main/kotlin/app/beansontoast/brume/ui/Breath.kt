@@ -334,6 +334,7 @@ fun BreathSession(
     still: Boolean? = null,
     speak: ((Cue) -> Unit)? = null,
     active: Boolean = true,
+    drawBackdrop: Boolean = true,
 ) {
     val context = LocalContext.current
     val reduced = still ?: rememberReducedMotion()
@@ -371,8 +372,8 @@ fun BreathSession(
     val muted = scheme.onSurfaceVariant
     val fade = if (night) 0.55f else 1f
     // The session stands on the quiet landscape, sky and haze, the orb at its centre (Iris, 2026-11-01).
-    Box(Modifier.fillMaxSize().background(scheme.background)) {
-    Landscape(Land.QUIET)
+    Box(Modifier.fillMaxSize().then(if (drawBackdrop) Modifier.background(scheme.background) else Modifier)) {
+    if (drawBackdrop) Landscape(Land.QUIET)
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             val stop = stringResource(R.string.breath_stop)
@@ -390,7 +391,12 @@ fun BreathSession(
         val holding = !moment.done && moment.phase == Phase.HOLD
         // The orb carries the breath: it swells with the in-breath, rests still in a hold, settles with the out-breath.
         // The cue and its count sit inside, at the orb's centre, so nothing moves as it breathes.
-        BreathOrb(fullness, holding, if (reduced) 0.0 else elapsed ?: clock, Modifier.weight(1f).fillMaxWidth()) {
+        BreathOrb(
+            fullness,
+            holding,
+            if (reduced) 0.0 else elapsed ?: clock,
+            Modifier.brumeSharedElement("breath_orb", durationMs = 500, zIndex = 2f).weight(1f).fillMaxWidth(),
+        ) {
             if (!moment.done) Column(Modifier.padding(horizontal = 72.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 // Two lines kept for the cue, so a short one and a long one sit at the same height.
                 Text(stringResource(moment.cue.text()), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, minLines = 2,
@@ -581,7 +587,7 @@ fun BreatheScreen(
                 if (still && previewAt == null) 0.5f else moment.fullness,
                 moment.phase == Phase.HOLD,
                 if (still && previewAt == null) 0.0 else t,
-                Modifier.weight(1f).fillMaxWidth(),
+                Modifier.brumeSharedElement("breath_orb", durationMs = 500, zIndex = 2f).weight(1f).fillMaxWidth(),
                 accent = pigments.breathAccent,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {

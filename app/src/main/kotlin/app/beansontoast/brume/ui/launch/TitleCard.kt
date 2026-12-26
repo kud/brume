@@ -28,10 +28,12 @@ import app.beansontoast.brume.ui.Land
 import app.beansontoast.brume.ui.LandMood
 import app.beansontoast.brume.ui.Landscape
 import app.beansontoast.brume.ui.SleepingCatAlcove
+import app.beansontoast.brume.ui.brumeSharedBounds
+import app.beansontoast.brume.ui.brumeSharedElement
 
 /**
- * Normalised choreography state for [TitleCard], driven by [LaunchIntroOverlay]:
- * 1) Brume emblem + wordmark + tagline, 2) ink horizon + sleeping cat, 3) serene dissolve into Home.
+ * Normalised choreography state for [TitleCard], driven by [LaunchIntroOverlay] or [LaunchIntroStage]:
+ * 1) Brume emblem + wordmark + tagline, 2) ink horizon + sleeping cat, 3) shared-element flight into Home.
  * [Settled] draws the complete composed frame (used by static design renders and reduced motion).
  */
 data class TitleStage(
@@ -59,16 +61,22 @@ data class TitleStage(
  * active flat style and Light/Dark theme seamlessly from the system SplashScreen into Home.
  */
 @Composable
-fun TitleCard(modifier: Modifier = Modifier, stage: TitleStage = TitleStage.Settled) {
+fun TitleCard(
+    modifier: Modifier = Modifier,
+    stage: TitleStage = TitleStage.Settled,
+    drawBackdrop: Boolean = true,
+) {
     val scheme = MaterialTheme.colorScheme
     Box(
         modifier
             .fillMaxSize()
             .graphicsLayer { alpha = stage.groundAlpha }
-            .background(scheme.background),
+            .then(if (drawBackdrop) Modifier.background(scheme.background) else Modifier),
     ) {
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = stage.landscapeAlpha }) {
-            Landscape(Land.HOME, mood = LandMood.DEFAULT)
+        if (drawBackdrop) {
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = stage.landscapeAlpha }) {
+                Landscape(Land.HOME, mood = LandMood.DEFAULT)
+            }
         }
         Column(
             Modifier.fillMaxSize().padding(horizontal = 32.dp),
@@ -78,6 +86,7 @@ fun TitleCard(modifier: Modifier = Modifier, stage: TitleStage = TitleStage.Sett
             Spacer(Modifier.weight(1.05f))
             BrumeMark(
                 Modifier
+                    .brumeSharedElement("launch_mark", durationMs = 540, zIndex = 3f)
                     .size(58.dp)
                     .graphicsLayer {
                         alpha = stage.emblemAlpha
@@ -93,6 +102,7 @@ fun TitleCard(modifier: Modifier = Modifier, stage: TitleStage = TitleStage.Sett
                 color = scheme.onBackground,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
+                    .brumeSharedBounds("launch_wordmark", durationMs = 540, zIndex = 3f)
                     .graphicsLayer {
                         alpha = stage.brandAlpha
                         translationY = stage.brandOffsetDp.dp.toPx()
@@ -120,7 +130,7 @@ fun TitleCard(modifier: Modifier = Modifier, stage: TitleStage = TitleStage.Sett
                 },
             )
             Spacer(Modifier.weight(0.75f))
-            // Living sleeping cat perched calmly above the mist strata, arriving in Act 2.
+            // Living sleeping cat perched calmly above the mist strata, arriving in Act 2 and flying to Home in Act 3.
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
                 HorizontalDivider(
                     modifier = Modifier
@@ -133,12 +143,14 @@ fun TitleCard(modifier: Modifier = Modifier, stage: TitleStage = TitleStage.Sett
                     color = scheme.onSurface.copy(alpha = 0.24f),
                 )
                 Box(
-                    Modifier.graphicsLayer {
-                        alpha = stage.catAlpha
-                        scaleX = stage.catScale
-                        scaleY = stage.catScale
-                        translationY = stage.catOffsetDp.dp.toPx()
-                    },
+                    Modifier
+                        .brumeSharedElement("launch_cat", durationMs = 540, zIndex = 3f)
+                        .graphicsLayer {
+                            alpha = stage.catAlpha
+                            scaleX = stage.catScale
+                            scaleY = stage.catScale
+                            translationY = stage.catOffsetDp.dp.toPx()
+                        },
                 ) {
                     SleepingCatAlcove(Modifier.size(width = 196.dp, height = 78.dp), showFloor = false)
                 }
