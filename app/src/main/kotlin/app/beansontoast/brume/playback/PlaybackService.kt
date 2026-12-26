@@ -10,6 +10,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.drawable.Icon
 import android.media.AudioAttributes
 import android.media.AudioDeviceCallback
@@ -32,21 +36,34 @@ import app.beansontoast.brume.core.journal.EndedBy
 import app.beansontoast.brume.core.sound.SoundEngine
 import app.beansontoast.brume.ui.MainActivity
 import app.beansontoast.brume.ui.soundLabel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import kotlin.concurrent.thread
 
 /**
  * Pumps the engine into an AudioTrack from a foreground mediaPlayback service, so it keeps playing
- * with the screen off. Platform MediaSession for the lock screen and Bluetooth buttons (not Media3:
- * see CLAUDE.md). Pauses on any change of output route and on focus loss.
+ * with the screen off. Platform MediaSession for the lock screen, quick settings media control and
+ * Bluetooth buttons (not Media3: see CLAUDE.md), controllable from Settings › Media controls.
+ * Pauses on any change of output route and on focus loss.
  */
 class PlaybackService : Service() {
-    private val player by lazy { (application as BrumeApp).graph.player }
+    private val graph by lazy { (application as BrumeApp).graph }
+    private val player by lazy { graph.player }
+    private val settings by lazy { graph.settings }
     private val main = Handler(Looper.getMainLooper())
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private lateinit var audio: AudioManager
     private lateinit var session: MediaSession
     private var focus: AudioFocusRequest? = null
+    private val artwork: Bitmap by lazy { renderArtwork() }
     @Volatile private var running = false
     @Volatile private var destroyed = false
+    @Volatile private var stoppedByDismiss = false
     private val pumpGen = java.util.concurrent.atomic.AtomicInteger(0)
 
     private val attributes: AudioAttributes = AudioAttributes.Builder()
@@ -86,20 +103,40 @@ class PlaybackService : Service() {
             setCallback(object : MediaSession.Callback() {
                 override fun onPlay() = player.play()
                 override fun onPause() = player.pause(EndedBy.USER)
-                override fun onStop() = player.pause(EndedBy.USER)
+                override fun onStop() = dismissPlayback()
             })
-            isActive = true
+            isActive = settings.mediaControls.value
         }
         registerReceiver(noisy, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
         audio.registerAudioDeviceCallback(devices, main)
+        // Keep system Media Control metadata & visibility live whenever sounds, timer or setting change.
+        serviceScope.launch {
+            combine(player.ui, settings.mediaControls) { ui, controls ->
+                Triple(ui.playing, soundLabel(this@PlaybackService, ui), controls)
+            }.drop(1).collect { (playing, _, _) ->
+                if (!destroyed && !stoppedByDismiss) applyMediaPresentation(playing)
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_PLAY -> player.play()
+            ACTION_PLAY -> {
+                stoppedByDismiss = false
+                player.play()
+            }
             ACTION_PAUSE -> player.pause(EndedBy.USER)
+            ACTION_STOP -> {
+                dismissPlayback()
+                return START_NOT_STICKY
+            }
+            ACTION_REFRESH -> {
+                applyMediaPresentation(player.ui.value.playing)
+                return START_NOT_STICKY
+            }
         }
         if (player.ui.value.playing) {
+            stoppedByDismiss = false
             startForeground(NOTIFICATION_ID, notification(playing = true), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
             publish(playing = true)
             // Refused (a call is on): the pause goes in before the pump starts, so the engine takes both
@@ -112,9 +149,38 @@ class PlaybackService : Service() {
             // before onStartCommand ran: satisfy startForegroundService() contract cleanly.
             startForeground(NOTIFICATION_ID, notification(playing = false), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
             publish(playing = false)
-            stopForeground(STOP_FOREGROUND_DETACH)
+            if (settings.mediaControls.value) {
+                stopForeground(STOP_FOREGROUND_DETACH)
+            } else {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
+            }
         }
         return START_NOT_STICKY
+    }
+
+    private fun dismissPlayback() {
+        stoppedByDismiss = true
+        player.pause(EndedBy.USER)
+        session.isActive = false
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
+        if (!running) stopSelf()
+    }
+
+    private fun applyMediaPresentation(playing: Boolean) {
+        val controls = settings.mediaControls.value
+        session.isActive = controls && (playing || !stoppedByDismiss)
+        if (controls) {
+            publish(playing)
+            getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(playing))
+        } else if (playing) {
+            getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(playing = true))
+        } else {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
+            stopSelf()
+        }
     }
 
     private fun requestFocus(): Boolean {
@@ -180,6 +246,13 @@ class PlaybackService : Service() {
         if (player.engine.state != SoundEngine.State.STOPPED) { startPump(); return }
         player.onEngineStopped()
         focus?.let { audio.abandonAudioFocusRequest(it) }
+        if (stoppedByDismiss || !settings.mediaControls.value) {
+            session.isActive = false
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
+            stopSelf()
+            return
+        }
         publish(playing = false)
         stopForeground(STOP_FOREGROUND_DETACH)
         getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(playing = false))
@@ -187,48 +260,99 @@ class PlaybackService : Service() {
 
     private fun publish(playing: Boolean) {
         if (destroyed) return
+        val controls = settings.mediaControls.value
+        session.isActive = controls
+        if (!controls) return
+        val ui = player.ui.value
+        val subtitle = ui.timerMinutes?.let { "${getString(R.string.app_name)} · $it min" } ?: getString(R.string.app_name)
         session.setPlaybackState(
             PlaybackState.Builder()
                 .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_STOP)
-                .setState(if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
+                .setState(if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, if (playing) 1f else 0f)
                 .build(),
         )
         session.setMetadata(
             MediaMetadata.Builder()
-                .putString(MediaMetadata.METADATA_KEY_TITLE, soundLabel(this, player.ui.value))
-                .putString(MediaMetadata.METADATA_KEY_ARTIST, getString(R.string.app_name))
+                .putString(MediaMetadata.METADATA_KEY_TITLE, soundLabel(this, ui))
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, subtitle)
+                .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, artwork)
+                .putBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON, artwork)
                 .build(),
         )
     }
 
     private fun notification(playing: Boolean): Notification {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        val toggle = if (playing) {
-            PendingIntent.getService(this, 1, Intent(this, PlaybackService::class.java).setAction(ACTION_PAUSE), PendingIntent.FLAG_IMMUTABLE)
-        } else {
-            PendingIntent.getForegroundService(this, 2, Intent(this, PlaybackService::class.java).setAction(ACTION_PLAY), PendingIntent.FLAG_IMMUTABLE)
-        }
-        val action = Notification.Action.Builder(
-            Icon.createWithResource(this, if (playing) R.drawable.ic_pause else R.drawable.ic_play),
-            getString(if (playing) R.string.action_pause else R.string.action_play),
-            toggle,
-        ).build()
-        return Notification.Builder(this, CHANNEL)
+        val controls = settings.mediaControls.value
+        val builder = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_brume_mark)
             .setContentTitle(soundLabel(this, player.ui.value))
             .setContentText(getString(if (playing) R.string.notification_playing else R.string.notification_paused))
             .setContentIntent(open)
             .setOngoing(playing)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
-            .addAction(action)
-            .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken).setShowActionsInCompactView(0))
+        if (!controls) return builder.build()
+        val toggle = if (playing) {
+            PendingIntent.getService(this, 1, Intent(this, PlaybackService::class.java).setAction(ACTION_PAUSE), PendingIntent.FLAG_IMMUTABLE)
+        } else {
+            PendingIntent.getForegroundService(this, 2, Intent(this, PlaybackService::class.java).setAction(ACTION_PLAY), PendingIntent.FLAG_IMMUTABLE)
+        }
+        val stop = PendingIntent.getService(this, 3, Intent(this, PlaybackService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
+        val toggleAction = Notification.Action.Builder(
+            Icon.createWithResource(this, if (playing) R.drawable.ic_pause else R.drawable.ic_play),
+            getString(if (playing) R.string.action_pause else R.string.action_play),
+            toggle,
+        ).build()
+        val stopAction = Notification.Action.Builder(
+            Icon.createWithResource(this, R.drawable.ic_close),
+            getString(R.string.action_stop),
+            stop,
+        ).build()
+        return builder
+            .setLargeIcon(artwork)
+            .addAction(toggleAction)
+            .addAction(stopAction)
+            .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken).setShowActionsInCompactView(0, 1))
             .build()
+    }
+
+    /** Flat 256×256 Brume emblem bitmap (sumi-ink ground, warm brass moon, layered mist waves) for Media Controls. */
+    private fun renderArtwork(): Bitmap {
+        val size = 256
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val w = size.toFloat()
+        val h = size.toFloat()
+        c.drawColor(0xFF191714.toInt())
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.color = 0xFFD4B083.toInt()
+        c.drawCircle(w * 0.66f, h * 0.34f, w * 0.125f, paint)
+        paint.color = 0xFF6E665C.toInt()
+        val back = Path().apply {
+            moveTo(0f, h * 0.62f)
+            cubicTo(w * 0.28f, h * 0.54f, w * 0.62f, h * 0.66f, w, h * 0.57f)
+            lineTo(w, h)
+            lineTo(0f, h)
+            close()
+        }
+        c.drawPath(back, paint)
+        paint.color = 0xFFEDE7DC.toInt()
+        val front = Path().apply {
+            moveTo(0f, h * 0.77f)
+            cubicTo(w * 0.30f, h * 0.72f, w * 0.65f, h * 0.81f, w, h * 0.74f)
+            lineTo(w, h)
+            lineTo(0f, h)
+            close()
+        }
+        c.drawPath(front, paint)
+        return bmp
     }
 
     override fun onDestroy() {
         destroyed = true
         running = false
         pumpGen.incrementAndGet()
+        serviceScope.cancel()
         runCatching { unregisterReceiver(noisy) }
         runCatching { audio.unregisterAudioDeviceCallback(devices) }
         focus?.let { runCatching { audio.abandonAudioFocusRequest(it) } }
@@ -241,5 +365,7 @@ class PlaybackService : Service() {
         const val NOTIFICATION_ID = 1
         const val ACTION_PLAY = "app.beansontoast.brume.PLAY"
         const val ACTION_PAUSE = "app.beansontoast.brume.PAUSE"
+        const val ACTION_STOP = "app.beansontoast.brume.STOP"
+        const val ACTION_REFRESH = "app.beansontoast.brume.REFRESH"
     }
 }
