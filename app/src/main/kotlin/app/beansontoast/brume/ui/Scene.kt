@@ -207,8 +207,13 @@ private fun ScenePage(
             title = mixName(context, PlayerUi(mix = suggestion.layers)) ?: ""
             line = suggestion.timer?.let { stringResource(R.string.scene_suggest_timer, it) } ?: stringResource(R.string.scene_suggest_open)
         } else {
-            title = mixName(context, ui) ?: stringResource(R.string.scene_no_sound)
-            line = statusLine(stateWords(ui) + word)
+            title = when (ui.sounds.size) {
+                0 -> stringResource(R.string.scene_no_sound)
+                1 -> stringResource(ui.sounds[0].label())
+                else -> stringResource(if (scene == Scene.SLEEP) R.string.scene_sleep_mix else R.string.scene_settle_mix)
+            }
+            val countWord = if (ui.sounds.size >= 2) listOf(stringResource(R.string.scene_layers_count, ui.sounds.size)) else emptyList()
+            line = statusLine(stateWords(ui) + word + countWord)
         }
     }
     Box(Modifier.fillMaxSize()) {
@@ -217,12 +222,11 @@ private fun ScenePage(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.weight(0.5f))
-            // The title keeps room for two lines and sits on their foot, so a one-line name and a
-            // two-line mix put the disc in the same place; both words cross-fade (Iris, 2026-11-01).
+            // Keep one steady editorial title line so multi-sound mixes never truncate with awkward ellipses.
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
-                Text(" ", style = MaterialTheme.typography.displaySmall, minLines = 2, modifier = Modifier.clearAndSetSemantics { })
+                Text(" ", style = MaterialTheme.typography.displaySmall, minLines = 1, maxLines = 1, modifier = Modifier.clearAndSetSemantics { })
                 Crossfade(title, animationSpec = Motion.tween(Motion.CALM), label = "title") { t ->
-                    Text(t, style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center, maxLines = 2,
+                    Text(t, style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center, maxLines = 1,
                         overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().semantics { heading() })
                 }
             }
@@ -231,7 +235,7 @@ private fun ScenePage(
                 Text(l, style = MaterialTheme.typography.bodyLarge.tabular(), color = muted, textAlign = TextAlign.Center, minLines = 2, maxLines = 2,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite })
             }
-            Row(Modifier.fillMaxWidth().padding(top = 28.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(top = 22.dp), verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f).height(1.dp))
                 Spacer(Modifier.width(56.dp))
                 Box {
@@ -244,29 +248,17 @@ private fun ScenePage(
             }
             // Always laid out, faded in once there is something to slide, so the disc never rises.
             Text(stringResource(R.string.scene_volume_hint), style = MaterialTheme.typography.bodySmall, color = muted,
-                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 20.dp).alpha(calmAlpha(levels.isNotEmpty()))
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 16.dp).alpha(calmAlpha(levels.isNotEmpty()))
                     .then(if (levels.isNotEmpty()) Modifier else Modifier.clearAndSetSemantics { }))
             Spacer(Modifier.weight(1f))
-            // The foot keeps one height whatever it holds (a suggestion link or the mix's pills).
-            Box(Modifier.fillMaxWidth().heightIn(min = 56.dp), contentAlignment = Alignment.Center) { Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            when (scene) {
-                Scene.TONES -> QuietMore(stringResource(R.string.scene_tones_setup), onTonesSetup)
-                else -> if (suggestion != null) QuietMore(stringResource(R.string.scene_choose_other), onSounds)
-                else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    ui.noise?.let { n -> val name = stringResource(n.label())
-                        Pill(name, on = true, thumb = { texture(n, null, it) }, label = stringResource(R.string.scene_in_mix, name), onClick = onSounds) }
-                    ui.ambience?.let { a -> val name = stringResource(a.label())
-                        Pill(name, on = true, thumb = { texture(null, a, it) }, label = stringResource(R.string.scene_in_mix, name), onClick = onSounds) }
-                    val add = stringResource(R.string.scene_add)
-                    Box(Modifier.size(52.dp).clip(CircleShape).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
-                        .clickable(role = Role.Button, onClickLabel = add, onClick = onSounds).semantics { contentDescription = add },
-                        contentAlignment = Alignment.Center) {
-                        Icon(painterResource(R.drawable.ic_plus), null, modifier = Modifier.size(22.dp))
-                    }
+            // All active layers in the mix (up to 4 pills + overflow count) alongside +, never just the first sound.
+            Box(Modifier.fillMaxWidth().heightIn(min = 52.dp), contentAlignment = Alignment.Center) {
+                when (scene) {
+                    Scene.TONES -> QuietMore(stringResource(R.string.scene_tones_setup), onTonesSetup)
+                    else -> if (suggestion != null) QuietMore(stringResource(R.string.scene_choose_other), onSounds)
+                    else MixPillsRow(ui.sounds, onSounds)
                 }
             }
-            } }
             if (scene != Scene.TONES) {
                 val dioramaLayers = suggestion?.layers ?: ui.mix
                 SoundscapeDiorama(
@@ -277,10 +269,65 @@ private fun ScenePage(
                     modifier = Modifier.padding(top = 6.dp).size(width = 216.dp, height = 56.dp),
                 )
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
         }
     }
 }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MixPillsRow(sounds: List<Sound>, onSounds: () -> Unit) {
+    val compact = sounds.size >= 3
+    val shown = sounds.take(MAX_SCENE_PILLS)
+    val overflow = (sounds.size - shown.size).coerceAtLeast(0)
+    val add = stringResource(R.string.scene_add)
+    val btnSize = if (compact) 38.dp else 48.dp
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        shown.forEach { sound ->
+            val name = stringResource(sound.label())
+            val thumb: androidx.compose.ui.graphics.drawscope.DrawScope.(Color) -> Unit = when (sound) {
+                is Sound.Noise -> { c -> texture(sound.colour, null, c) }
+                is Sound.Recorded -> { c -> texture(null, sound.ambience, c) }
+                is Sound.Band -> { c -> texture(NoiseColour.GREY, null, c) }
+            }
+            Pill(
+                name = name,
+                on = true,
+                thumb = thumb,
+                label = stringResource(R.string.scene_in_mix, name),
+                compact = compact,
+                onClick = onSounds,
+            )
+        }
+        if (overflow > 0) {
+            val scheme = MaterialTheme.colorScheme
+            val pigments = brumePigments()
+            Box(
+                Modifier.heightIn(min = btnSize).clip(CircleShape)
+                    .background(scheme.surfaceContainerLow)
+                    .border(0.75.dp, pigments.cardBorder, CircleShape)
+                    .clickable(role = Role.Button, onClickLabel = add, onClick = onSounds)
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(stringResource(R.string.scene_more_layers, overflow), style = MaterialTheme.typography.labelMedium.tabular(), color = scheme.onSurfaceVariant)
+            }
+        }
+        Box(
+            Modifier.size(btnSize).clip(CircleShape).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                .clickable(role = Role.Button, onClickLabel = add, onClick = onSounds).semantics { contentDescription = add },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(painterResource(R.drawable.ic_plus), null, modifier = Modifier.size(if (compact) 18.dp else 22.dp))
+        }
+    }
+}
+
+private const val MAX_SCENE_PILLS = 4
 
 /** « Brun + Pluie »: both rows of the picker, background first. */
 internal fun mixName(context: android.content.Context, ui: PlayerUi): String? {
@@ -487,30 +534,48 @@ private fun VolumeTrack(levels: List<Float>, set: (List<Float>) -> Unit, word: S
     }
 }
 
-/** A sound in the mix: its textured pigment seal, a check and its name. Tapping opens the sounds. */
+/** A sound in the mix: its textured pigment seal and its name. Tapping opens the sounds. */
 @Composable
 private fun Pill(
     name: String, on: Boolean, thumb: (androidx.compose.ui.graphics.drawscope.DrawScope.(Color) -> Unit)?,
-    label: String?, role: Role = Role.Button, enabled: Boolean = true, onClick: () -> Unit,
+    label: String?, role: Role = Role.Button, enabled: Boolean = true, compact: Boolean = false, onClick: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val pigments = brumePigments()
     val ink = scheme.onSurface
+    val minH = if (compact) 38.dp else 48.dp
+    val thumbSize = if (compact) 24.dp else 36.dp
     Row(
-        Modifier.heightIn(min = 52.dp).clip(CircleShape)
+        Modifier.heightIn(min = minH).clip(CircleShape)
             .background(if (on) scheme.surfaceContainerLowest else scheme.surfaceContainerLow)
             .border(if (on) 1.25.dp else 0.75.dp, if (on) scheme.primary.copy(alpha = 0.75f) else pigments.cardBorder, CircleShape)
             .then(if (role == Role.RadioButton) Modifier.selectable(on, enabled = enabled, role = role, onClick = onClick) else Modifier.clickable(enabled = enabled, role = role, onClick = onClick))
             .then(if (label != null) Modifier.semantics(mergeDescendants = true) { contentDescription = label } else Modifier)
-            .padding(start = if (thumb != null) 6.dp else 16.dp, end = 16.dp),
+            .padding(
+                start = if (thumb != null) (if (compact) 6.dp else 6.dp) else 14.dp,
+                end = if (compact) 12.dp else 16.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (thumb != null) Canvas(Modifier.size(40.dp).clip(CircleShape).background(scheme.primaryContainer.copy(alpha = 0.55f))) { thumb(ink.copy(alpha = 0.85f)) }
-        // The check keeps its room when off and the name is laid out in both weights, so choosing a
-        // rhythm never changes a pill's width and the row never reflows.
-        Icon(painterResource(app.beansontoast.design.R.drawable.ic_check), null, tint = scheme.primary,
-            modifier = Modifier.padding(start = if (thumb != null) 8.dp else 0.dp, end = 6.dp).size(16.dp).alpha(calmAlpha(on, Motion.QUICK)))
-        WeightSwap(name, on, onStyle = MaterialTheme.typography.labelLarge, onColor = ink)
+        if (thumb != null) Canvas(Modifier.size(thumbSize).clip(CircleShape).background(scheme.primaryContainer.copy(alpha = 0.55f))) { thumb(ink.copy(alpha = 0.85f)) }
+        if (compact) {
+            Text(
+                name,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                color = ink,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = if (thumb != null) 7.dp else 0.dp),
+            )
+        } else {
+            // The check keeps its room when off and the name is laid out in both weights, so choosing a
+            // rhythm never changes a pill's width and the row never reflows.
+            Icon(painterResource(app.beansontoast.design.R.drawable.ic_check), null, tint = scheme.primary,
+                modifier = Modifier.padding(start = if (thumb != null) 8.dp else 0.dp, end = 6.dp).size(16.dp).alpha(calmAlpha(on, Motion.QUICK)))
+            WeightSwap(name, on, onStyle = MaterialTheme.typography.labelLarge, onColor = ink)
+        }
     }
 }
 

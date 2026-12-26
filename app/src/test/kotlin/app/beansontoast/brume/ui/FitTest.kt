@@ -88,12 +88,20 @@ class FitTest(private val case: String) {
             shot { HomeScreen(Modules().fns(), onOpen = {}) },
             shot { HomeScreen(Modules().fns(), onOpen = {}, mini = { MiniPlayer("Bruit rose + Pluie + Café", onPause = {}) }) },
         )
-        "scenes" -> listOf(Scene.SLEEP, Scene.SETTLE).flatMap { s ->
-            listOf(
-                shot { Framed(stringResource(s.title)) { SoloScene(s, mix, ListenActions()) } },
-                shot { Framed(stringResource(s.title)) { SoloScene(s, PlayerUi(mix = emptyList()), ListenActions()) } },
+        "scenes" -> {
+            val fourMix = PlayerUi(
+                mix = listOf(Ambience.SEA, Ambience.RAIN_TERRACE, Ambience.STREAM, Ambience.NIGHT).map { MixLayer(Sound.Recorded(it)) },
+                levels = listOf(Ambience.SEA, Ambience.RAIN_TERRACE, Ambience.STREAM, Ambience.NIGHT).associate { Sound.Recorded(it) to 0.5f },
+                playing = true,
             )
-        } + listOf(shot { Framed(stringResource(Scene.TONES.title)) { SoloScene(Scene.TONES, tones, ListenActions()) } })
+            listOf(Scene.SLEEP, Scene.SETTLE).flatMap { s ->
+                listOf(
+                    shot { Framed(stringResource(s.title)) { SoloScene(s, mix, ListenActions()) } },
+                    shot { Framed(stringResource(s.title)) { SoloScene(s, fourMix, ListenActions()) } },
+                    shot { Framed(stringResource(s.title)) { SoloScene(s, PlayerUi(mix = emptyList()), ListenActions()) } },
+                )
+            } + listOf(shot { Framed(stringResource(Scene.TONES.title)) { SoloScene(Scene.TONES, tones, ListenActions()) } })
+        }
         "breathe" -> listOf(
             shot { Framed(stringResource(Fn.BREATHE.title)) { BreatheScreen(BreathSetup(Technique.BOX), {}, {}, previewAt = 1.0) } },
             shot { Framed(stringResource(Fn.BREATHE.title)) { BreatheScreen(BreathSetup(Technique.BOX, sound = true), {}, {}, soundName = "Bruit rose + Pluie", voice = Voice.State.MISSING, previewAt = 1.0, options = true) } },

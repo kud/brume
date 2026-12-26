@@ -379,6 +379,10 @@
     <string name="volume_up">Louder</string>
     <string name="volume_down">Softer</string>
     <string name="scene_mix_and">%1$s + %2$s</string>
+    <string name="scene_sleep_mix">Sleep mix</string>
+    <string name="scene_settle_mix">Calm mix</string>
+    <string name="scene_layers_count">%1$d sounds</string>
+    <string name="scene_more_layers">+%1$d</string>
     <string name="scene_no_sound">No sound yet</string>
     <string name="scene_add">Add or change a sound</string>
     <string name="scene_in_mix">%1$s, in the mix. Change the sounds</string>
