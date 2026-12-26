@@ -769,5 +769,21 @@
     <string name="zen_music_summary">Gentle ambient harmonic bed during the session</string>
     <string name="zen_music_on">Zen music: On</string>
     <string name="zen_music_off">Zen music: Off</string>
+
+    <!-- Appearance: Theme mode & 4 flat schematic styles -->
+    <string name="settings_appearance">Appearance</string>
+    <string name="appearance_mode_title">Theme</string>
+    <string name="theme_mode_system">System</string>
+    <string name="theme_mode_light">Light</string>
+    <string name="theme_mode_dark">Dark</string>
+    <string name="appearance_style_title">Style</string>
+    <string name="style_calque">Tracing</string>
+    <string name="style_calque_desc">Matte rice paper, fine ink rules and dotted breathing astrolabe.</string>
+    <string name="style_riso">Risograph</string>
+    <string name="style_riso_desc">Flat mineral colour blocks (indigo, sage, clay, slate) with crisp ink lines.</string>
+    <string name="style_midori">Midori</string>
+    <string name="style_midori_desc">Technical dot-grid stationery, crosshair reticle and a single vermilion signal.</string>
+    <string name="style_estampe">Woodblock</string>
+    <string name="style_estampe_desc">Structured low-radius blocks, bold ink frames and flat geometric emblems.</string>
 </resources>
 

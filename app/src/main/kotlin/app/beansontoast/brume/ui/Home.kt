@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.beansontoast.brume.Modules
 import app.beansontoast.brume.R
+import app.beansontoast.design.tabular
 
 /*
  * « Vélin, Souffle & Pigments Nihonga » Home:
@@ -195,46 +196,31 @@ private fun GroupEyebrow(text: String, modifier: Modifier = Modifier) {
 @Composable
 private fun SanctuaryHeroCard(fn: Fn, compact: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val pigments = brumePigments()
+    val style = LocalAppStyle.current
     val isSleep = fn == Fn.SLEEP
-    val topColor = if (isSleep) pigments.sleepTop else pigments.settleTop
-    val bottomColor = if (isSleep) pigments.sleepBottom else pigments.settleBottom
+    val bgColor = if (isSleep) pigments.sleepSurface else pigments.settleSurface
     val ink = if (isSleep) pigments.sleepInk else pigments.settleInk
     val sub = if (isSleep) pigments.sleepSub else pigments.settleSub
     val accent = if (isSleep) pigments.sleepAccent else pigments.settleAccent
     val borderColor = if (isSleep) pigments.sleepBorder else pigments.settleBorder
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(pigments.cardRadius)
 
     Box(
         modifier
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(topColor, bottomColor)))
-            .border(0.75.dp, borderColor, shape)
+            .background(bgColor)
+            .border(pigments.borderWidth, borderColor, shape)
             .clickable(role = Role.Button, onClick = onClick),
     ) {
-        // Painted atmospheric backdrop unique to each sanctuary (moonlight & stars vs morning mist).
+        // Subtle flat engraved wave hairline along the lower edge (zero gradients or glows).
         Canvas(Modifier.matchParentSize()) {
             val w = size.width
             val h = size.height
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(accent.copy(alpha = if (isSleep) 0.24f else 0.18f), Color.Transparent),
-                    center = Offset(w * 0.86f, h * 0.18f),
-                    radius = w * 0.72f,
-                ),
-                radius = w * 0.72f,
-                center = Offset(w * 0.86f, h * 0.18f),
-            )
-            if (isSleep) {
-                // Subtle nocturnal starlight motes & hushed mist wave.
-                drawCircle(accent.copy(alpha = 0.55f), 1.4.dp.toPx(), Offset(w * 0.76f, h * 0.22f))
-                drawCircle(accent.copy(alpha = 0.35f), 1.0.dp.toPx(), Offset(w * 0.88f, h * 0.34f))
-                drawCircle(accent.copy(alpha = 0.30f), 0.9.dp.toPx(), Offset(w * 0.66f, h * 0.14f))
-            }
             val wave = Path().apply {
-                moveTo(0f, h * 0.84f)
-                cubicTo(w * 0.32f, h * 0.74f, w * 0.68f, h * 0.94f, w, h * 0.80f)
+                moveTo(0f, h * 0.88f)
+                cubicTo(w * 0.34f, h * 0.80f, w * 0.68f, h * 0.96f, w, h * 0.84f)
             }
-            drawPath(wave, accent.copy(alpha = if (isSleep) 0.22f else 0.20f), style = Stroke(1.2.dp.toPx(), cap = StrokeCap.Round))
+            drawPath(wave, accent.copy(alpha = 0.22f), style = Stroke(1.dp.toPx(), cap = StrokeCap.Round))
         }
 
         Column(
@@ -242,15 +228,24 @@ private fun SanctuaryHeroCard(fn: Fn, compact: Boolean, modifier: Modifier, onCl
             verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                val discBg = if (style == AppStyle.CALQUE || style == AppStyle.MIDORI) Color.Transparent else accent.copy(alpha = 0.16f)
                 EngravedMedallion(
                     fn = fn,
                     modifier = Modifier.size(if (compact) 36.dp else 40.dp),
                     tint = ink,
                     accent = accent,
-                    discFill = accent.copy(alpha = if (isSleep) 0.16f else 0.18f),
-                    ringColor = accent.copy(alpha = if (isSleep) 0.32f else 0.28f),
+                    discFill = discBg,
+                    ringColor = if (style == AppStyle.CALQUE) borderColor else accent.copy(alpha = 0.36f),
                 )
-                Text("→", style = MaterialTheme.typography.titleSmall, color = accent)
+                if (pigments.numberedHero) {
+                    Text(
+                        if (isSleep) "01" else "02",
+                        style = MaterialTheme.typography.labelMedium.tabular(),
+                        color = sub,
+                    )
+                } else {
+                    Text("→", style = MaterialTheme.typography.titleSmall, color = accent)
+                }
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
@@ -277,30 +272,21 @@ private fun SanctuaryHeroCard(fn: Fn, compact: Boolean, modifier: Modifier, onCl
 private fun PracticeTile(fn: Fn, compact: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val pigments = brumePigments()
+    val style = LocalAppStyle.current
     val (bg, chip, accent) = when (fn) {
         Fn.BREATHE -> Triple(pigments.breathCard, pigments.breathChip, pigments.breathAccent)
         Fn.MEDITATE -> Triple(pigments.meditateCard, pigments.meditateChip, pigments.meditateAccent)
         else -> Triple(pigments.tonesCard, pigments.tonesChip, pigments.tonesAccent)
     }
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(pigments.tileRadius)
+    val tileBorder = if (style == AppStyle.RISO) accent.copy(alpha = 0.34f) else pigments.cardBorder
     Box(
         modifier
             .clip(shape)
             .background(bg)
-            .border(0.75.dp, accent.copy(alpha = 0.22f), shape)
+            .border(pigments.borderWidth, tileBorder, shape)
             .clickable(role = Role.Button, onClick = onClick),
     ) {
-        Canvas(Modifier.matchParentSize()) {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(accent.copy(alpha = 0.12f), Color.Transparent),
-                    center = Offset(size.width * 0.5f, size.height * 0.28f),
-                    radius = size.width * 0.65f,
-                ),
-                radius = size.width * 0.65f,
-                center = Offset(size.width * 0.5f, size.height * 0.28f),
-            )
-        }
         Column(
             Modifier.fillMaxWidth().heightIn(min = if (compact) 92.dp else 104.dp)
                 .padding(horizontal = 8.dp, vertical = if (compact) 11.dp else 14.dp),
@@ -312,8 +298,8 @@ private fun PracticeTile(fn: Fn, compact: Boolean, modifier: Modifier, onClick: 
                 modifier = Modifier.size(38.dp),
                 tint = scheme.onSurface,
                 accent = accent,
-                discFill = chip,
-                ringColor = accent.copy(alpha = 0.26f),
+                discFill = if (style == AppStyle.CALQUE || style == AppStyle.MIDORI) Color.Transparent else chip,
+                ringColor = if (style == AppStyle.CALQUE || style == AppStyle.MIDORI) pigments.cardBorder else accent.copy(alpha = 0.30f),
             )
             Text(
                 stringResource(fn.title),
@@ -331,14 +317,15 @@ private fun PracticeTile(fn: Fn, compact: Boolean, modifier: Modifier, onClick: 
 private fun EditorialShelf(items: List<Fn>, compact: Boolean, onOpen: (Fn) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val pigments = brumePigments()
-    val shape = RoundedCornerShape(22.dp)
+    val style = LocalAppStyle.current
+    val shape = RoundedCornerShape(pigments.cardRadius)
     Column(
         Modifier.fillMaxWidth().clip(shape)
-            .background(scheme.surfaceContainerLowest.copy(alpha = 0.96f))
-            .border(0.75.dp, pigments.cardBorder, shape),
+            .background(scheme.surfaceContainerLowest)
+            .border(pigments.borderWidth, pigments.cardBorder, shape),
     ) {
         items.forEachIndexed { index, fn ->
-            if (index > 0) HorizontalDivider(Modifier.padding(start = 66.dp, end = 16.dp), color = scheme.outlineVariant.copy(alpha = 0.7f))
+            if (index > 0) HorizontalDivider(Modifier.padding(start = 66.dp, end = 16.dp), color = pigments.cardBorder.copy(alpha = 0.65f))
             val accent = when (fn) {
                 Fn.EAR -> pigments.breathAccent
                 Fn.JOURNAL -> scheme.primary
@@ -351,7 +338,13 @@ private fun EditorialShelf(items: List<Fn>, compact: Boolean, onOpen: (Fn) -> Un
                     .padding(horizontal = 14.dp, vertical = if (compact) 7.dp else 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                EngravedMedallion(fn = fn, modifier = Modifier.size(38.dp), accent = accent)
+                EngravedMedallion(
+                    fn = fn,
+                    modifier = Modifier.size(38.dp),
+                    accent = accent,
+                    discFill = if (style == AppStyle.CALQUE || style == AppStyle.MIDORI) Color.Transparent else null,
+                    ringColor = if (style == AppStyle.CALQUE || style == AppStyle.MIDORI) pigments.cardBorder else null,
+                )
                 Column(Modifier.weight(1f).padding(start = 13.dp, end = 8.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Text(
                         stringResource(fn.title),
@@ -368,7 +361,7 @@ private fun EditorialShelf(items: List<Fn>, compact: Boolean, onOpen: (Fn) -> Un
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Text("→", style = MaterialTheme.typography.labelLarge, color = scheme.primary.copy(alpha = 0.85f))
+                Text("→", style = MaterialTheme.typography.labelLarge, color = scheme.primary)
             }
         }
     }

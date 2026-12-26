@@ -377,21 +377,7 @@ private fun Disc(ui: PlayerUi, ring: Float?, @StringRes word: Int?, onClick: () 
             val cy = size.height / 2f
             val outerR = size.minDimension / 2f - 2.dp.toPx()
 
-            // Soft warm ambient halo behind the dial.
-            drawCircle(
-                brush = androidx.compose.ui.graphics.Brush.radialGradient(
-                    colors = listOf(
-                        scheme.primary.copy(alpha = if (ui.playing) (if (night) 0.30f else 0.22f) else (if (night) 0.14f else 0.11f)),
-                        Color.Transparent,
-                    ),
-                    center = Offset(cx, cy),
-                    radius = outerR,
-                ),
-                radius = outerR,
-                center = Offset(cx, cy),
-            )
-
-            // 48 precision radial timepiece ticks (every 4th is a longer brass cardinal tick).
+            // 48 precision radial timepiece ticks (every 4th is a longer accent cardinal tick — 100% flat).
             val count = 48
             for (i in 0 until count) {
                 val angle = Math.toRadians((i * (360.0 / count)) - 90.0)
@@ -401,24 +387,24 @@ private fun Disc(ui: PlayerUi, ring: Float?, @StringRes word: Int?, onClick: () 
                 val cosA = kotlin.math.cos(angle).toFloat()
                 val sinA = kotlin.math.sin(angle).toFloat()
                 drawLine(
-                    color = if (major) scheme.primary.copy(alpha = if (night) 0.72f else 0.62f) else tickColor.copy(alpha = if (night) 0.26f else 0.20f),
+                    color = if (major) scheme.primary.copy(alpha = if (night) 0.82f else 0.78f) else tickColor.copy(alpha = if (night) 0.30f else 0.24f),
                     start = Offset(cx + r1 * cosA, cy + r1 * sinA),
                     end = Offset(cx + r2 * cosA, cy + r2 * sinA),
-                    strokeWidth = (if (major) 1.6f else 1.0f).dp.toPx(),
+                    strokeWidth = (if (major) 1.5f else 1.0f).dp.toPx(),
                     cap = StrokeCap.Round,
                 )
             }
 
-            // Quiet inner track ring and luminous brushed-brass timer arc.
+            // Quiet inner track ring and flat timer arc.
             val arcR = outerR - 22.dp.toPx()
-            val arcStroke = 2.8.dp.toPx()
+            val arcStroke = 2.4.dp.toPx()
             val arcBox = Size(arcR * 2f, arcR * 2f)
             val arcTopLeft = Offset(cx - arcR, cy - arcR)
             drawCircle(
-                color = tickColor.copy(alpha = 0.10f),
+                color = tickColor.copy(alpha = 0.14f),
                 radius = arcR,
                 center = Offset(cx, cy),
-                style = Stroke(1.2.dp.toPx()),
+                style = Stroke(1.0.dp.toPx()),
             )
             if (ring != null) {
                 val sweep = 360f * ring
@@ -433,7 +419,7 @@ private fun Disc(ui: PlayerUi, ring: Float?, @StringRes word: Int?, onClick: () 
                 )
                 val endRad = Math.toRadians((-90f + sweep).toDouble())
                 val tip = Offset(cx + arcR * kotlin.math.cos(endRad).toFloat(), cy + arcR * kotlin.math.sin(endRad).toFloat())
-                drawCircle(scheme.primary, 4.dp.toPx(), tip)
+                drawCircle(scheme.primary, 3.5.dp.toPx(), tip)
             }
         }
     val feedback = app.beansontoast.brume.playback.LocalFeedback.current
@@ -442,7 +428,7 @@ private fun Disc(ui: PlayerUi, ring: Float?, @StringRes word: Int?, onClick: () 
                 .background(discBg)
                 .then(
                     if (!has) Modifier.border(1.25.dp, scheme.outline, CircleShape)
-                    else Modifier.border(1.dp, scheme.primary.copy(alpha = if (ui.playing) 0.6f else 0.25f), CircleShape),
+                    else Modifier.border(1.25.dp, scheme.primary.copy(alpha = if (ui.playing) 0.75f else 0.35f), CircleShape),
                 )
                 .clickable(role = Role.Button, onClickLabel = label) { feedback?.confirm(); onClick() }.semantics { contentDescription = label },
             contentAlignment = Alignment.Center,
@@ -457,8 +443,8 @@ private fun Disc(ui: PlayerUi, ring: Float?, @StringRes word: Int?, onClick: () 
 }
 
 /**
- * Where the volume stands: "loud" above, "soft" below, a sculpted vertical pill fader between with
- * a warm brass fill and floating ceramic knob. TalkBack exposes Louder and Softer actions.
+ * Where the volume stands: "loud" above, "soft" below, a crisp architectural line fader between.
+ * TalkBack exposes Louder and Softer actions.
  */
 @Composable
 private fun VolumeTrack(levels: List<Float>, set: (List<Float>) -> Unit, word: String, modifier: Modifier) {
@@ -485,15 +471,12 @@ private fun VolumeTrack(levels: List<Float>, set: (List<Float>) -> Unit, word: S
             val pad = 7.dp.toPx()
             val topY = pad
             val botY = size.height - pad
-            val trackW = 6.dp.toPx()
             val levelY = botY - (botY - topY) * loudest
-            // Recessed groove track.
-            drawLine(scheme.surfaceContainerHighest, Offset(x, topY), Offset(x, botY), trackW, StrokeCap.Round)
-            // Warm brass active fill.
-            drawLine(scheme.primary, Offset(x, levelY), Offset(x, botY), trackW, StrokeCap.Round)
-            // Tactile floating ceramic-brass bead thumb.
-            drawCircle(scheme.surfaceContainerLowest, 7.dp.toPx(), Offset(x, levelY))
-            drawCircle(scheme.primary, 7.dp.toPx(), Offset(x, levelY), style = Stroke(2.dp.toPx()))
+            // Crisp flat hairline track + ink active rail + ringed flat bead.
+            drawLine(scheme.outlineVariant, Offset(x, topY), Offset(x, botY), 1.5.dp.toPx(), StrokeCap.Round)
+            drawLine(scheme.onSurface, Offset(x, levelY), Offset(x, botY), 2.5.dp.toPx(), StrokeCap.Round)
+            drawCircle(scheme.surfaceContainerLowest, 6.5.dp.toPx(), Offset(x, levelY))
+            drawCircle(scheme.primary, 6.5.dp.toPx(), Offset(x, levelY), style = Stroke(1.8.dp.toPx()))
         }
         Text(stringResource(R.string.volume_1), style = MaterialTheme.typography.labelMedium, color = muted)
     }

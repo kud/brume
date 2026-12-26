@@ -130,12 +130,12 @@ fun CloseBar(title: String?, onClose: () -> Unit, back: Boolean = false) {
 fun MiniPlayer(name: String, onPause: () -> Unit, onOpen: () -> Unit = {}) {
     val pigments = brumePigments()
     val pause = stringResource(R.string.action_pause)
-    val shape = RoundedCornerShape(20.dp)
-    val pill = RoundedCornerShape(999.dp)
+    val shape = RoundedCornerShape(pigments.cardRadius)
+    val pill = RoundedCornerShape(pigments.tileRadius)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(shape)
-            .background(pigments.sleepTop)
-            .border(0.75.dp, pigments.sleepBorder, shape),
+            .background(pigments.sleepSurface)
+            .border(pigments.borderWidth, pigments.sleepBorder, shape),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
@@ -152,7 +152,7 @@ fun MiniPlayer(name: String, onPause: () -> Unit, onOpen: () -> Unit = {}) {
         Row(
             Modifier.padding(end = 10.dp).heightIn(min = 40.dp).clip(pill)
                 .background(pigments.sleepAccent.copy(alpha = 0.16f))
-                .border(0.75.dp, pigments.sleepAccent.copy(alpha = 0.45f), pill)
+                .border(pigments.borderWidth, pigments.sleepAccent.copy(alpha = 0.45f), pill)
                 .clickable(role = Role.Button, onClick = onPause)
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,

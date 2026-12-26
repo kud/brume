@@ -438,107 +438,91 @@ fun BreathOrb(
     accent: Color = MaterialTheme.colorScheme.primary,
     content: @Composable () -> Unit = {},
 ) {
-    val night = duskTheme()
-    val inner = if (night) Color(0xFF2D261F) else Color(0xFFFFFDF9)
-    val edge = if (night) Color(0xFF1D1915) else Color(0xFFE6DAC7)
-    val back = if (night) accent.copy(alpha = 0.18f) else accent.copy(alpha = 0.14f)
-    val glow = accent
-    val light = if (night) Color(0xFFEED5B3).copy(alpha = 0.24f) else Color(0xFFFFFFFF).copy(alpha = 0.92f)
-    val rim = if (night) accent.copy(alpha = 0.56f) else accent.copy(alpha = 0.44f)
+    val scheme = MaterialTheme.colorScheme
+    val pigments = brumePigments()
+    val style = LocalAppStyle.current
+    val ink = scheme.onSurface
+    val surface = scheme.surfaceContainerLowest
+    val border = pigments.cardBorder
     Box(modifier, contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
-            val baseR = size.minDimension / 2f * 0.78f
-            val r = baseR * (0.66f + 0.34f * fullness)
+            val baseR = size.minDimension / 2f * 0.82f
+            val r = baseR * (0.64f + 0.34f * fullness)
             val t = seconds.toFloat()
-            val wob = if (holding) 0.35f else 1f
+            val px = density
 
-            // Concentric Japanese mandala compass rings around the orb.
-            val ringOuter = baseR * 1.15f
-            val ringMid = baseR * 1.03f
-            drawCircle(
-                color = accent.copy(alpha = if (night) 0.18f else 0.20f),
-                radius = ringMid,
-                center = center,
-                style = Stroke(0.9.dp.toPx()),
-            )
-            val dots = 36
-            for (i in 0 until dots) {
-                val a = (i * (360f / dots)) * (PI.toFloat() / 180f) + t * 0.04f
-                val cosA = cos(a)
-                val sinA = sin(a)
-                if (i % 3 == 0) {
-                    val r1 = ringOuter - 6.dp.toPx()
-                    val r2 = ringOuter
-                    drawLine(
-                        color = accent.copy(alpha = if (night) 0.46f else 0.44f),
-                        start = Offset(center.x + r1 * cosA, center.y + r1 * sinA),
-                        end = Offset(center.x + r2 * cosA, center.y + r2 * sinA),
-                        strokeWidth = 1.25.dp.toPx(),
-                        cap = StrokeCap.Round,
-                    )
-                } else {
-                    val rm = ringOuter - 2.5.dp.toPx()
-                    drawCircle(
-                        color = accent.copy(alpha = if (night) 0.26f else 0.24f),
-                        radius = 1.1.dp.toPx(),
-                        center = Offset(center.x + rm * cosA, center.y + rm * sinA),
-                    )
+            when (style) {
+                AppStyle.CALQUE -> {
+                    // Dotted & dashed architectural astrolabe — 100% flat line art.
+                    val dotted = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(2f * px, 5f * px), t * 3f)
+                    val dashed = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(7f * px, 4.5f * px), -t * 2f)
+                    drawCircle(accent.copy(alpha = 0.45f), baseR * 1.06f, center, style = Stroke(1.1f * px, pathEffect = dotted))
+                    drawCircle(accent.copy(alpha = 0.72f), r * 1.14f, center, style = Stroke(1.2f * px, pathEffect = dashed))
+                    drawCircle(surface, r * 0.94f, center)
+                    drawCircle(ink.copy(alpha = 0.62f), r * 0.94f, center, style = Stroke(1.25f * px))
+                    drawCircle(accent.copy(alpha = 0.36f), r * 0.78f, center, style = Stroke(1.0f * px, pathEffect = dotted))
+                    for (i in 0 until 12) {
+                        val a = (i * 30f) * (PI.toFloat() / 180f)
+                        val r1 = baseR * 0.96f
+                        val r2 = baseR * 1.04f
+                        drawLine(
+                            accent.copy(alpha = 0.65f),
+                            Offset(center.x + r1 * cos(a), center.y + r1 * sin(a)),
+                            Offset(center.x + r2 * cos(a), center.y + r2 * sin(a)),
+                            1.15f * px,
+                            StrokeCap.Round,
+                        )
+                    }
+                }
+                AppStyle.RISO -> {
+                    // Three 100% flat matte mineral discs with crisp ink contours — zero 3D gloss.
+                    drawCircle(pigments.breathCard, baseR * 1.05f, center)
+                    drawCircle(border, baseR * 1.05f, center, style = Stroke(1.0f * px))
+                    drawCircle(pigments.meditateCard, r * 1.10f, center)
+                    drawCircle(ink.copy(alpha = 0.35f), r * 1.10f, center, style = Stroke(1.15f * px))
+                    drawCircle(surface, r * 0.84f, center)
+                    drawCircle(ink.copy(alpha = 0.78f), r * 0.84f, center, style = Stroke(1.35f * px))
+                }
+                AppStyle.MIDORI -> {
+                    // Precision technical reticle: crosshairs, calibration circle, signal dot.
+                    val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(2.5f * px, 3.5f * px), 0f)
+                    val span = baseR * 1.12f
+                    drawLine(border, Offset(center.x - span, center.y), Offset(center.x + span, center.y), 1f * px, pathEffect = dash)
+                    drawLine(border, Offset(center.x, center.y - span), Offset(center.x, center.y + span), 1f * px, pathEffect = dash)
+                    drawCircle(border, baseR * 1.02f, center, style = Stroke(1.0f * px))
+                    drawCircle(surface, r * 0.92f, center)
+                    drawCircle(ink, r * 0.92f, center, style = Stroke(1.5f * px))
+                    // Vermilion signal dot riding along the breathing ring.
+                    val dotAngle = (-PI.toFloat() / 2f) + (if (holding) 0f else t * 0.25f)
+                    drawCircle(accent, 4f * px, Offset(center.x + r * 0.92f * cos(dotAngle), center.y + r * 0.92f * sin(dotAngle)))
+                }
+                AppStyle.ESTAMPE -> {
+                    // Framed woodblock flat geometry: crisp outer square + breathing circle.
+                    val side = baseR * 1.92f
+                    val topLeft = Offset(center.x - side / 2f, center.y - side / 2f)
+                    val corner = androidx.compose.ui.geometry.CornerRadius(6f * px, 6f * px)
+                    drawRoundRect(pigments.meditateCard, topLeft, Size(side, side), corner)
+                    drawRoundRect(border, topLeft, Size(side, side), corner, style = Stroke(1.35f * px))
+                    drawCircle(surface, r * 0.90f, center)
+                    drawCircle(border, r * 0.90f, center, style = Stroke(1.5f * px))
+                    val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5f * px, 4f * px), 0f)
+                    drawCircle(accent, r * 0.74f, center, style = Stroke(1.2f * px, pathEffect = dash))
                 }
             }
-
-            // Warm luminous ambient aura.
-            drawCircle(
-                Brush.radialGradient(
-                    listOf(glow.copy(alpha = if (night) 0.26f else 0.22f), glow.copy(alpha = 0f)),
-                    center,
-                    r * 1.38f,
-                ),
-                r * 1.38f,
-            )
-            drawPath(blob(center + Offset(r * 0.06f, r * 0.05f), r * 1.02f, t + 2.3f, wob), back)
-            val main = blob(center, r, t, wob)
-            drawPath(
-                main,
-                Brush.radialGradient(
-                    listOf(inner.copy(alpha = 0.98f), edge.copy(alpha = 0.92f)),
-                    center = center - Offset(r * 0.24f, r * 0.28f),
-                    radius = r * 1.35f,
-                ),
-            )
-            clipPath(main) {
-                // Soft warm mist banks settled low inside the glass.
-                drawOval(
-                    Brush.radialGradient(listOf(glow.copy(alpha = if (night) 0.24f else 0.16f), glow.copy(alpha = 0f)), center + Offset(-r * 0.2f, r * 0.65f), r * 0.85f),
-                    center + Offset(-r * 0.95f, r * 0.28f),
-                    Size(r * 1.5f, r * 0.68f),
-                )
-                drawOval(
-                    Brush.radialGradient(listOf(light.copy(alpha = light.alpha * 0.55f), light.copy(alpha = 0f)), center + Offset(r * 0.42f, r * 0.72f), r * 0.6f),
-                    center + Offset(-r * 0.15f, r * 0.48f),
-                    Size(r * 1.25f, r * 0.55f),
-                )
-                // Fine specular highlight inside the upper left rim.
-                drawArc(
-                    light, 200f, 70f, false,
-                    center - Offset(r * 0.8f, r * 0.8f), Size(r * 1.6f, r * 1.6f),
-                    style = Stroke(r * 0.04f, cap = StrokeCap.Round),
-                )
-            }
-            drawPath(main, rim, style = Stroke(1.4.dp.toPx()))
         }
         content()
     }
 }
 
-/** An elevated Vélin card block over the horizon: warm paper ground, whisper-fine border, 22 dp corners. */
+/** A flat architectural card block over the horizon: matte surface, crisp border, per-style radius. */
 @Composable
 internal fun Modifier.frosted(): Modifier {
     val scheme = MaterialTheme.colorScheme
     val pigments = brumePigments()
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(pigments.cardRadius)
     return clip(shape)
-        .background(scheme.surfaceContainerLowest.copy(alpha = 0.96f))
-        .border(0.75.dp, pigments.cardBorder, shape)
+        .background(scheme.surfaceContainerLowest)
+        .border(pigments.borderWidth, pigments.cardBorder, shape)
 }
 
 /** A closed round whose radius wanders a few percent, three slow harmonics, never a spike. */
@@ -652,7 +636,7 @@ fun BreatheScreen(
                 }
             }
             val startFeedback = app.beansontoast.brume.playback.LocalFeedback.current
-            Button({ startFeedback?.confirm(); onStart() }, Modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 54.dp), shape = RoundedCornerShape(999.dp)) {
+            Button({ startFeedback?.confirm(); onStart() }, Modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 54.dp), shape = RoundedCornerShape(pigments.ctaRadius)) {
                 Icon(painterResource(R.drawable.ic_play), null, modifier = Modifier.size(20.dp))
                 Text(stringResource(R.string.scene_start), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 8.dp))
             }
@@ -674,13 +658,13 @@ fun BreatheScreen(
 internal fun ZenMusicToggleChip(on: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val pigments = brumePigments()
-    val shape = RoundedCornerShape(999.dp)
+    val shape = RoundedCornerShape(pigments.tileRadius)
     Row(
         modifier
             .heightIn(min = 40.dp)
             .clip(shape)
-            .background(if (on) scheme.primaryContainer else scheme.surfaceContainerLowest.copy(alpha = 0.92f))
-            .border(if (on) 1.25.dp else 0.75.dp, if (on) scheme.primary else pigments.cardBorder, shape)
+            .background(if (on) scheme.primaryContainer else scheme.surfaceContainerLowest)
+            .border(if (on) 1.25.dp else pigments.borderWidth, if (on) scheme.primary else pigments.cardBorder, shape)
             .clickable(role = Role.Switch, onClick = onToggle)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -704,16 +688,17 @@ internal fun ZenMusicToggleChip(on: Boolean, onToggle: () -> Unit, modifier: Mod
     }
 }
 
-/** One rhythm: its name and phases; chosen, it gains a warm tinted ground, a brass border and a check. Both weights laid out at once. */
+/** One rhythm: its name and phases; chosen, it gains a flat tinted ground, a crisp border and a check. Both weights laid out at once. */
 @Composable
 internal fun RhythmRow(name: String, phases: String?, on: Boolean, compact: Boolean = false, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
+    val pigments = brumePigments()
     val feedback = app.beansontoast.brume.playback.LocalFeedback.current
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(pigments.tileRadius)
     Row(
         Modifier.fillMaxWidth().heightIn(min = if (compact) 46.dp else 52.dp).clip(shape)
-            .background(if (on) scheme.primaryContainer.copy(alpha = 0.65f) else Color.Transparent)
-            .border(if (on) 1.25.dp else 0.dp, if (on) scheme.primary.copy(alpha = 0.72f) else Color.Transparent, shape)
+            .background(if (on) scheme.primaryContainer.copy(alpha = 0.72f) else Color.Transparent)
+            .border(if (on) 1.25.dp else 0.dp, if (on) scheme.primary else Color.Transparent, shape)
             .selectable(on, role = Role.RadioButton) { feedback?.tap(); onClick() }
             .padding(horizontal = 12.dp, vertical = if (compact) 4.dp else 5.dp),
         verticalAlignment = Alignment.CenterVertically,
