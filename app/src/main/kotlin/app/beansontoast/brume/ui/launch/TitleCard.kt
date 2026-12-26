@@ -1,6 +1,5 @@
 package app.beansontoast.brume.ui.launch
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,62 +16,97 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.beansontoast.brume.R
+import app.beansontoast.brume.ui.BrumeMark
 import app.beansontoast.brume.ui.Land
 import app.beansontoast.brume.ui.LandMood
 import app.beansontoast.brume.ui.Landscape
 import app.beansontoast.brume.ui.SleepingCatAlcove
 
+/**
+ * Normalised choreography state for [TitleCard], driven by [LaunchIntroOverlay]:
+ * 1) Brume emblem + wordmark + tagline, 2) ink horizon + sleeping cat, 3) serene dissolve into Home.
+ * [Settled] draws the complete composed frame (used by static design renders and reduced motion).
+ */
+data class TitleStage(
+    val groundAlpha: Float = 1f,
+    val landscapeAlpha: Float = 1f,
+    val emblemAlpha: Float = 1f,
+    val emblemScale: Float = 1f,
+    val emblemOffsetDp: Float = 0f,
+    val brandAlpha: Float = 1f,
+    val brandOffsetDp: Float = 0f,
+    val ruleProgress: Float = 1f,
+    val horizonProgress: Float = 1f,
+    val catAlpha: Float = 1f,
+    val catScale: Float = 1f,
+    val catOffsetDp: Float = 0f,
+) {
+    companion object {
+        val Settled = TitleStage()
+    }
+}
+
 /*
- * « Vélin & Souffle » title card: warm radial glow over the painted topographic horizon, a small
- * brushed-brass moon crest above the Lora serif wordmark, and a generous curled sleeping cat
- * resting along an ink horizon line. Fades into Home by pure opacity on Motion.SLOW.
+ * « Calque & Souffle » title card: Brume's flat circular emblem above the Lora serif wordmark,
+ * an ink hairline, and the living curled sleeping cat resting along a horizon rule. Follows the
+ * active flat style and Light/Dark theme seamlessly from the system SplashScreen into Home.
  */
 @Composable
-fun TitleCard(modifier: Modifier = Modifier) {
+fun TitleCard(modifier: Modifier = Modifier, stage: TitleStage = TitleStage.Settled) {
     val scheme = MaterialTheme.colorScheme
-    Box(modifier.fillMaxSize().background(scheme.background)) {
-        Landscape(Land.HOME, mood = LandMood.DEFAULT)
+    Box(
+        modifier
+            .fillMaxSize()
+            .graphicsLayer { alpha = stage.groundAlpha }
+            .background(scheme.background),
+    ) {
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = stage.landscapeAlpha }) {
+            Landscape(Land.HOME, mood = LandMood.DEFAULT)
+        }
         Column(
             Modifier.fillMaxSize().padding(horizontal = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             Spacer(Modifier.weight(1.05f))
-            // Delicate brass moon crest signing the top of the wordmark.
-            Canvas(Modifier.size(30.dp)) {
-                val u = size.minDimension / 24f
-                val moon = Path().apply {
-                    moveTo(14.6f * u, 4.2f * u)
-                    cubicTo(9.4f * u, 5.2f * u, 7.6f * u, 11.4f * u, 11.4f * u, 14.8f * u)
-                    cubicTo(14.4f * u, 17.4f * u, 18.8f * u, 16.4f * u, 20.2f * u, 13.4f * u)
-                    cubicTo(16.0f * u, 14.2f * u, 13.0f * u, 9.8f * u, 14.6f * u, 4.2f * u)
-                    close()
-                }
-                drawPath(moon, scheme.primary.copy(alpha = 0.22f))
-                drawPath(moon, scheme.primary, style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-            }
-            Spacer(Modifier.height(14.dp))
+            BrumeMark(
+                Modifier
+                    .size(58.dp)
+                    .graphicsLayer {
+                        alpha = stage.emblemAlpha
+                        scaleX = stage.emblemScale
+                        scaleY = stage.emblemScale
+                        translationY = stage.emblemOffsetDp.dp.toPx()
+                    },
+            )
+            Spacer(Modifier.height(16.dp))
             Text(
                 stringResource(R.string.app_name).lowercase(),
                 style = MaterialTheme.typography.displayLarge,
                 color = scheme.onBackground,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.semantics { heading() },
+                modifier = Modifier
+                    .graphicsLayer {
+                        alpha = stage.brandAlpha
+                        translationY = stage.brandOffsetDp.dp.toPx()
+                    }
+                    .semantics { heading() },
             )
             HorizontalDivider(
-                modifier = Modifier.padding(top = 16.dp, bottom = 14.dp).size(width = 48.dp, height = 1.dp),
+                modifier = Modifier
+                    .padding(top = 16.dp, bottom = 14.dp)
+                    .size(width = 48.dp, height = 1.dp)
+                    .graphicsLayer {
+                        alpha = stage.brandAlpha
+                        scaleX = stage.ruleProgress
+                    },
                 color = scheme.primary.copy(alpha = 0.65f),
             )
             Text(
@@ -80,18 +114,38 @@ fun TitleCard(modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.bodyLarge,
                 color = scheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
+                modifier = Modifier.graphicsLayer {
+                    alpha = stage.brandAlpha
+                    translationY = (stage.brandOffsetDp * 0.7f).dp.toPx()
+                },
             )
             Spacer(Modifier.weight(0.75f))
-            // Generous living sleeping cat perched calmly above the mist strata.
+            // Living sleeping cat perched calmly above the mist strata, arriving in Act 2.
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
                 HorizontalDivider(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 12.dp)
+                        .graphicsLayer {
+                            alpha = stage.horizonProgress
+                            scaleX = stage.horizonProgress
+                        },
                     color = scheme.onSurface.copy(alpha = 0.24f),
                 )
-                SleepingCatAlcove(Modifier.size(width = 196.dp, height = 78.dp), showFloor = false)
+                Box(
+                    Modifier.graphicsLayer {
+                        alpha = stage.catAlpha
+                        scaleX = stage.catScale
+                        scaleY = stage.catScale
+                        translationY = stage.catOffsetDp.dp.toPx()
+                    },
+                ) {
+                    SleepingCatAlcove(Modifier.size(width = 196.dp, height = 78.dp), showFloor = false)
+                }
             }
             Spacer(Modifier.height(64.dp))
         }
     }
 }
+
 

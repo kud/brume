@@ -13,7 +13,13 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Text
@@ -33,14 +39,15 @@ import androidx.compose.ui.text.style.TextOverflow
  * Brume's one motion spec (Iris, 2026-11-01, from Erwann on dev.21: « extrêmement douce… smooth…
  * pas trop flashy… je veux pas des jumping de layout »). Written out in docs/motion.md.
  *  - Smooth but quick (Erwann, 2026-11-01: « smooth mais rapide. Là c'est lent »): anything a tap
- *    starts is done within about 320 ms. One curve ([Ease]): a fast start and a long soft landing,
+ *    starts is done within about 340 ms. One curve ([Ease]): a fast start and a long soft landing,
  *    never past the target. No spring, no overshoot, nothing bounces.
  *  - Three lengths: [QUICK] for a word or a mark changing, [CALM] for content swapping or a row
  *    growing, [SLOW] only for ambient things nobody waited on (a title card leaving, a drift);
  *    never for an answer to a tap. The breathing orb keeps the breath's own timing.
- *  - Navigation slides (Erwann, 2026-11-01: « je préfère un slide »): a screen opened comes in
- *    from the right while the one under it moves a quarter left, and leaves the same way ([push]).
- *    Everything else cross-fades in place; nothing pops in scale.
+ *  - Navigation glides like vellum sheets ([push]): opening a screen glides softly in from the
+ *    right with subtle depth and opacity while the outgoing screen breathes softly left; going back
+ *    mirrors it. Sessions enter with a calm upward bloom ([immerse]), and multi-step flows step
+ *    horizontally ([step]).
  *  - Space is reserved: a state that comes and goes keeps its room, so nothing around it moves.
  *    Where room really has to change (the mini player joining the bar), it grows over [CALM].
  *  - Ticking numbers use tabular figures ([tabular]), so their width never wobbles.
@@ -50,7 +57,7 @@ object Motion {
     /** Material's standard curve: moves at once, lands softly, never past the target. */
     val Ease = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
-    /** Decelerate-heavy, for a screen sliding in: most of the way in the first third, then a soft landing. */
+    /** Decelerate-heavy, for a screen gliding in: most of the way in the first third, then a soft landing. */
     val Glide = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 
     const val QUICK = 180
@@ -63,21 +70,64 @@ object Motion {
     fun <T> travel(reduced: Boolean, ms: Int = CALM): FiniteAnimationSpec<T> = if (reduced) snap() else tween(ms)
 
     /** A screen pushed or popped: long enough to follow, short enough not to wait on. */
-    const val PUSH = 320
+    const val PUSH = 340
 
-    private fun <T> glide(): FiniteAnimationSpec<T> = androidx.compose.animation.core.tween(PUSH, easing = Glide)
+    private fun <T> glide(ms: Int = PUSH): FiniteAnimationSpec<T> = androidx.compose.animation.core.tween(ms, easing = Glide)
 
     /**
-     * Opening a screen ([forward]) slides it in from the right over the one before, which moves a
-     * quarter of the width left; going back reverses it, the leaving screen on top. Eased, never a
-     * spring. With reduced motion it is a cross-fade: nothing travels.
+     * Opening a screen ([forward]) glides it softly in from the right like a sheet of vellum over
+     * the outgoing screen, which eases gently left with subtle depth; going back mirrors it cleanly.
+     * Eased, never a spring. With reduced motion it is a cross-fade: nothing travels.
      */
     fun push(reduced: Boolean, forward: Boolean): ContentTransform = when {
         reduced -> crossfade(CALM)
-        forward -> (androidx.compose.animation.slideInHorizontally(glide()) { it } togetherWith
-            androidx.compose.animation.slideOutHorizontally(glide()) { -it / 4 }).apply { targetContentZIndex = 1f }
-        else -> (androidx.compose.animation.slideInHorizontally(glide()) { -it / 4 } togetherWith
-            androidx.compose.animation.slideOutHorizontally(glide()) { it }).apply { targetContentZIndex = -1f }
+        forward -> (
+            (slideInHorizontally(glide(PUSH)) { it / 3 } +
+                fadeIn(tween(260)) +
+                scaleIn(glide(PUSH), initialScale = 0.985f)) togetherWith
+            (slideOutHorizontally(glide(PUSH)) { -it / 6 } +
+                fadeOut(tween(220)) +
+                scaleOut(glide(PUSH), targetScale = 0.975f))
+        ).apply { targetContentZIndex = 1f }
+        else -> (
+            (slideInHorizontally(glide(PUSH)) { -it / 6 } +
+                fadeIn(tween(260)) +
+                scaleIn(glide(PUSH), initialScale = 0.975f)) togetherWith
+            (slideOutHorizontally(glide(PUSH)) { it / 3 } +
+                fadeOut(tween(220)) +
+                scaleOut(glide(PUSH), targetScale = 0.985f))
+        ).apply { targetContentZIndex = -1f }
+    }
+
+    /**
+     * Entering a full-screen ritual (Breath, Meditation, Prelude): the session rises gently into
+     * place as Home exhales softly behind it; leaving mirrors it with a calm settle back to Home.
+     */
+    fun immerse(reduced: Boolean, entering: Boolean): ContentTransform = when {
+        reduced -> crossfade(CALM)
+        entering -> (
+            (fadeIn(tween(380)) +
+                slideInVertically(glide(380)) { it / 16 } +
+                scaleIn(glide(380), initialScale = 0.965f)) togetherWith
+            (fadeOut(tween(260)) +
+                scaleOut(glide(340), targetScale = 1.02f))
+        ).apply { targetContentZIndex = 1f }
+        else -> (
+            (fadeIn(tween(340)) +
+                scaleIn(glide(380), initialScale = 1.015f)) togetherWith
+            (fadeOut(tween(280)) +
+                slideOutVertically(glide(340)) { it / 18 } +
+                scaleOut(glide(340), targetScale = 0.97f))
+        ).apply { targetContentZIndex = -1f }
+    }
+
+    /** Stepping forward or back inside a multi-step flow (Onboarding, Mon acouphène). */
+    fun step(reduced: Boolean, forward: Boolean): ContentTransform = when {
+        reduced -> crossfade(CALM)
+        forward -> (slideInHorizontally(glide(CALM)) { it / 7 } + fadeIn(tween(240))) togetherWith
+            (slideOutHorizontally(glide(CALM)) { -it / 9 } + fadeOut(tween(180)))
+        else -> (slideInHorizontally(glide(CALM)) { -it / 7 } + fadeIn(tween(240))) togetherWith
+            (slideOutHorizontally(glide(CALM)) { it / 9 } + fadeOut(tween(180)))
     }
 
     /** A cross-fade, the same with reduced motion: it is opacity alone. */

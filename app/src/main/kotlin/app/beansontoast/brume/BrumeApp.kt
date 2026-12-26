@@ -50,7 +50,8 @@ private fun nativeSampleRate(context: Context): Int {
 }
 
 class Settings(context: Context) {
-    private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val prefs = appContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
     private val _nightHours = MutableStateFlow(prefs.getBoolean(NIGHT_HOURS, true))
     val nightHours: StateFlow<Boolean> = _nightHours
 
@@ -212,7 +213,23 @@ class Settings(context: Context) {
     fun setThemeMode(name: String) {
         prefs.edit().putString(THEME_MODE, name).apply()
         _themeMode.value = name
+        syncSystemNightMode(name)
         BrumeLog.record("settings", "theme_mode=$name")
+    }
+
+    /**
+     * Tells Android 12+ which night mode this app uses so the OS SplashScreen (before the app
+     * process draws its first frame) matches the user's chosen Light, Dark or System theme.
+     */
+    fun syncSystemNightMode(modeName: String = _themeMode.value) {
+        if (android.os.Build.VERSION.SDK_INT < 31) return
+        val uiMode = appContext.getSystemService(android.app.UiModeManager::class.java) ?: return
+        val target = when (modeName) {
+            "LIGHT" -> android.app.UiModeManager.MODE_NIGHT_NO
+            "DARK" -> android.app.UiModeManager.MODE_NIGHT_YES
+            else -> android.app.UiModeManager.MODE_NIGHT_AUTO
+        }
+        runCatching { uiMode.setApplicationNightMode(target) }
     }
 
     private val _appStyle = MutableStateFlow(prefs.getString(APP_STYLE, "CALQUE") ?: "CALQUE")

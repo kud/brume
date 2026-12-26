@@ -3,7 +3,7 @@ package app.beansontoast.brume.ui
 import androidx.compose.foundation.layout.statusBarsPadding
 import app.beansontoast.design.Motion
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.background
 import app.beansontoast.brume.playback.Bells
 import app.beansontoast.brume.core.sound.Mix
 import app.beansontoast.brume.core.sound.LevelRules
@@ -371,12 +371,31 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
     }
+    LaunchedEffect(themeMode) {
+        graph.settings.syncSystemNightMode(themeMode.name)
+    }
+    val activity = context as? ComponentActivity
+    LaunchedEffect(effectiveDark) {
+        activity?.enableEdgeToEdge(
+            statusBarStyle = if (effectiveDark) {
+                androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            } else {
+                androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+            },
+            navigationBarStyle = if (effectiveDark) {
+                androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            } else {
+                androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+            },
+        )
+    }
     BrumeTheme(dark = effectiveDark, night = night, style = appStyle) {
         CompositionLocalProvider(
             LocalCountry provides country,
             app.beansontoast.brume.playback.LocalFeedback provides graph.feedback,
         ) {
-            Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().background(androidx.compose.material3.MaterialTheme.colorScheme.background)) {
+                val reducedNav = app.beansontoast.design.rememberReducedMotion()
                 val route = when {
                     showIntro -> Route(Route.INTRO)
                     breathStartedAt != null -> Route(Route.BREATH, breathStartedAt)
@@ -384,7 +403,12 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                     meditationStartedAt != null -> Route(Route.MEDITATION, meditationStartedAt)
                     else -> Route(Route.HOME)
                 }
-                Crossfade(route, Modifier.fillMaxSize(), animationSpec = Motion.tween(Motion.CALM), label = "route") { r ->
+                AnimatedContent(
+                    targetState = route,
+                    modifier = Modifier.fillMaxSize(),
+                    transitionSpec = { Motion.immerse(reducedNav, entering = targetState.kind != Route.HOME) },
+                    label = "route",
+                ) { r ->
                 if (r.kind == Route.INTRO) {
                     Onboarding(onFinish = { setPitch ->
                         graph.settings.setIntroSeen()
@@ -410,7 +434,6 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                         active = route.kind == Route.MEDITATION && route.at == r.at,
                     )
                 } else {
-                    val reducedNav = app.beansontoast.design.rememberReducedMotion()
                     AnimatedContent(Place(fn, stack.lastOrNull(), stack.size), Modifier.fillMaxSize(), label = "place",
                         transitionSpec = { Motion.push(reducedNav, forward = targetState.depth >= initialState.depth) }) { (shownFn, page, _) ->
                     if (shownFn == null) {

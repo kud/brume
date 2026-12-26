@@ -1,7 +1,6 @@
 package app.beansontoast.brume.ui
 
 import androidx.annotation.StringRes
-import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -116,7 +115,25 @@ fun FinderScreen(
         val d = journey?.draft
         actions.probe(if (journey == null || d == null || !journey.step.sound) null else Probe(d.listening ?: d.hz, d.sound, d.ear, d.level))
     }
-    Crossfade(place, Modifier.fillMaxSize(), animationSpec = Motion.tween(Motion.CALM), label = "finder") { p ->
+    val reduced = app.beansontoast.design.rememberReducedMotion()
+    fun placeOrder(p: FinderPlace): Int = when (p) {
+        FinderPlace.Home -> 0
+        is FinderPlace.Profile -> 1
+        is FinderPlace.Journey -> 2 + p.step.ordinal
+    }
+    androidx.compose.animation.AnimatedContent(
+        targetState = place,
+        modifier = Modifier.fillMaxSize(),
+        contentKey = { p ->
+            when (p) {
+                FinderPlace.Home -> "home"
+                is FinderPlace.Profile -> "profile:${p.id}"
+                is FinderPlace.Journey -> "journey:${p.step.name}"
+            }
+        },
+        transitionSpec = { Motion.step(reduced = reduced, forward = placeOrder(targetState) >= placeOrder(initialState)) },
+        label = "finder",
+    ) { p ->
         when (p) {
             FinderPlace.Home -> FinderHome(profiles, onBack = onBack,
                 onStart = { place = FinderPlace.Journey(FinderStep.WELCOME) },

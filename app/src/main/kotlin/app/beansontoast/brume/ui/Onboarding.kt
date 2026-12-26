@@ -8,9 +8,6 @@ import androidx.compose.runtime.setValue
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -83,7 +80,12 @@ fun Onboarding(onFinish: (setPitch: Boolean) -> Unit, startPage: Int = 0) {
             Steps(page, Modifier.weight(1f))
             if (!last) TextButton({ onFinish(false) }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.intro_skip)) }
         }
-        Crossfade(page, Modifier.weight(1f), animationSpec = if (still) snap() else Motion.tween(Motion.CALM), label = "intro") { p ->
+        androidx.compose.animation.AnimatedContent(
+            targetState = page,
+            modifier = Modifier.weight(1f),
+            transitionSpec = { Motion.step(reduced = still, forward = targetState >= initialState) },
+            label = "intro",
+        ) { p ->
             // Every page fits one frame (the no-scroll pass): the red flags and the numbers are two pages.
             Column(Modifier.fillMaxSize()) {
                 when (p) {
