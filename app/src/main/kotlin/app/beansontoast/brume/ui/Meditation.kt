@@ -427,10 +427,19 @@ fun MeditationSession(
     val scheme = MaterialTheme.colorScheme
     val muted = scheme.onSurfaceVariant
     val fade = if (night) 0.7f else 1f
-    val dim = if (place.done) 0f else 0.84f * (1f - place.light(timeline))
+    val initialElapsed = remember(startedAt) { ((SystemClock.elapsedRealtime() - startedAt) / 1000.0).coerceAtLeast(0.0) }
+    val orbClock = rememberSeconds(reduced || elapsed != null)
+    val orbAt = elapsed ?: orbClock
+    val smoothElapsed = elapsed ?: if (reduced) clock else (initialElapsed + orbClock)
+    val darkSurface = night || scheme.background.red * 0.299f + scheme.background.green * 0.587f + scheme.background.blue * 0.114f < 0.5f
+    val veilColor = Color(0xFF0E0D0B)
     Column(
         Modifier.fillMaxSize().background(scheme.background)
-            .drawWithContent { drawContent(); if (dim > 0f) drawRect(Color.Black, alpha = dim) }
+            .drawWithContent {
+                drawContent()
+                val veil = meditationVeilAlpha(smoothElapsed, timeline, darkSurface)
+                if (veil > 0.001f) drawRect(veilColor, alpha = veil)
+            }
             .safeDrawingPadding().padding(horizontal = 20.dp, vertical = 10.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -450,8 +459,6 @@ fun MeditationSession(
                 )
             }
         }
-        val orbClock = rememberSeconds(reduced || elapsed != null)
-        val orbAt = elapsed ?: orbClock
         if (place.done) {
             RestingOrb(orbAt, still = true, modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 40.dp).alpha(fade)) {
                 ZenPebblesAlcove(Modifier.size(width = 76.dp, height = 34.dp), still = true)
@@ -515,6 +522,20 @@ fun MeditationSession(
 
 /** How long a spoken line stays written on screen, in seconds. */
 private const val CAPTION_SECONDS = 14.0
+
+/**
+ * Gentle twilight veil opacity for an active meditation: eases smoothly in over 10 seconds at the
+ * start (cubic smoothstep, zero abrupt corners) and back out over the last 10 seconds, capped
+ * softly so captions, the resting orb, and the End button always stay legible at a glance.
+ */
+internal fun meditationVeilAlpha(elapsedSeconds: Double, timeline: Timeline, darkSurface: Boolean): Float {
+    val place = timeline.at(elapsedSeconds)
+    if (place.done) return 0f
+    val raw = (1f - place.light(timeline, ramp = 10.0)).coerceIn(0f, 1f)
+    val eased = raw * raw * (3f - 2f * raw)
+    val maxVeil = if (darkSurface) 0.28f else 0.36f
+    return maxVeil * eased
+}
 
 /**
  * Compact duration chip for a four-item horizontal row: keeps full labels ("5 min", "15 min")
