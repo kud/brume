@@ -79,6 +79,7 @@ class Settings(context: Context) {
         breath = prefs.getBoolean(MODULE_BREATH, true),
         // New with Calm: on for everyone, including those who had turned Breathe off (they keep that).
         meditation = prefs.getBoolean(MODULE_MEDITATION, true),
+        tinnitus = prefs.getBoolean(MODULE_TINNITUS, true),
     ))
     /** Which modules are on. Listen is always on; it is not a module. */
     val modules: StateFlow<Modules> = _modules
@@ -90,9 +91,19 @@ class Settings(context: Context) {
 
     /** Sets the switches with the time they were chosen, here or on another phone. */
     fun applyModules(modules: Modules, at: Long) {
-        prefs.edit().putBoolean(MODULE_TONES, modules.tones).putBoolean(MODULE_BREATH, modules.breath).putBoolean(MODULE_MEDITATION, modules.meditation).putLong(MODULES_AT, at).apply()
+        prefs.edit()
+            .putBoolean(MODULE_TONES, modules.tones)
+            .putBoolean(MODULE_BREATH, modules.breath)
+            .putBoolean(MODULE_MEDITATION, modules.meditation)
+            .putBoolean(MODULE_TINNITUS, modules.tinnitus)
+            .putLong(MODULES_AT, at).apply()
         _modules.value = modules
     }
+
+    /** True once opening Tones has offered the tinnitus pitch finder onboarding. */
+    var tonesFinderPrompted: Boolean
+        get() = prefs.getBoolean(TONES_FINDER_PROMPTED, false)
+        set(v) = prefs.edit().putBoolean(TONES_FINDER_PROMPTED, v).apply()
 
     private val _country = MutableStateFlow(prefs.getString(COUNTRY, null))
     /**
@@ -275,6 +286,8 @@ class Settings(context: Context) {
         const val MODULE_TONES = "module_tones"
         const val MODULE_BREATH = "module_breath"
         const val MODULE_MEDITATION = "module_meditation"
+        const val MODULE_TINNITUS = "module_tinnitus"
+        const val TONES_FINDER_PROMPTED = "tones_finder_prompted"
         const val MEDITATION_CHOICE = "meditation_choice"
         const val MEDITATION_MINUTES = "meditation_minutes"
         const val MEDITATION_HAPTICS = "meditation_haptics"
@@ -309,20 +322,30 @@ class Settings(context: Context) {
 
 /**
  * The switchable modules (ADR 0003). Each is a pillar the person can turn off; the home and the
- * tabs show only what is on. Defaults are on: existing users already have Tones.
+ * tabs show only what is on. Defaults are on: existing users already have Tones and Tinnitus tools.
  */
-data class Modules(val tones: Boolean = true, val breath: Boolean = true, val meditation: Boolean = true) {
+data class Modules(
+    val tones: Boolean = true,
+    val breath: Boolean = true,
+    val meditation: Boolean = true,
+    val tinnitus: Boolean = true,
+) {
     /** Calm holds Breathe and Meditation: its tab shows while either is on. */
     val calm: Boolean get() = breath || meditation
 
-    fun toWire(): Map<String, Boolean> = mapOf(TONES to tones, BREATH to breath, MEDITATION to meditation)
+    fun toWire(): Map<String, Boolean> = mapOf(TONES to tones, BREATH to breath, MEDITATION to meditation, TINNITUS to tinnitus)
 
     companion object {
         const val TONES = "TONES"
         const val BREATH = "BREATH"
         const val MEDITATION = "MEDITATION"
+        const val TINNITUS = "TINNITUS"
         /** A name missing from the file (an older version wrote it) stays on: an older file never switches anything off. */
-        fun fromWire(map: Map<String, Boolean>) =
-            Modules(tones = map[TONES] ?: true, breath = map[BREATH] ?: true, meditation = map[MEDITATION] ?: true)
+        fun fromWire(map: Map<String, Boolean>) = Modules(
+            tones = map[TONES] ?: true,
+            breath = map[BREATH] ?: true,
+            meditation = map[MEDITATION] ?: true,
+            tinnitus = map[TINNITUS] ?: true,
+        )
     }
 }

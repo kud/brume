@@ -39,6 +39,10 @@ data class SharedNav(
 
 val LocalSharedNav = compositionLocalOf<SharedNav?> { null }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+internal fun isSharedTransitionActive(): Boolean = LocalSharedNav.current?.transition?.isTransitionActive == true
+
 /** Shared motion duration for hero element flights & container transforms. */
 internal const val STORY_MS = 460
 

@@ -214,6 +214,8 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
 
     // Pages opened inside a tab, as a "/"-joined stack: "topic:3", "card:c3_1", "settings", "about", "tones-how". Cleared on a tab change.
     var pages by rememberSaveable { mutableStateOf("") }
+    var learnTab by rememberSaveable { mutableIntStateOf(0) }
+    val profiles by graph.journal.profiles.collectAsStateWithLifecycle(initialValue = emptyList())
     val stack = pages.split('/').filter { it.isNotEmpty() }
     fun push(page: String) { pages = (stack + page).joinToString("/") }
     fun pop() { pages = stack.dropLast(1).joinToString("/") }
@@ -240,8 +242,22 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     // Home and back: every function opens from home with an empty page stack.
     fun home() { pages = ""; place = null }
     fun open(next: Fn) {
-        when (next) { Fn.SLEEP -> goScene(Scene.SLEEP); Fn.SETTLE -> goScene(Scene.SETTLE); Fn.TONES -> goScene(Scene.TONES); else -> Unit }
-        pages = ""; place = next.name
+        when (next) {
+            Fn.SLEEP -> goScene(Scene.SLEEP)
+            Fn.SETTLE -> goScene(Scene.SETTLE)
+            Fn.TONES -> goScene(Scene.TONES)
+            Fn.LEARN -> learnTab = 0
+            else -> Unit
+        }
+        place = next.name
+        // First time entering Tones without any matched tinnitus frequency: guide straight into the pitch finder onboarding.
+        val needsPitchOnboarding = next == Fn.TONES && profiles.none { !it.deleted && it.range != null } && !graph.settings.tonesFinderPrompted
+        if (needsPitchOnboarding) {
+            graph.settings.tonesFinderPrompted = true
+            pages = "finder"
+        } else {
+            pages = ""
+        }
     }
     val actions = ListenActions(
         add = { graph.player.add(it); keepMix() },
@@ -318,6 +334,26 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     }
     val settingsPage: @Composable (() -> Unit) -> Unit = { onBack ->
         val diagnosticSummary = "v${BuildConfig.VERSION_NAME} (${BuildConfig.FLAVOR}) · ${graph.sampleRate} Hz · ${player.mode.name}"
+        val matchedProfiles = profiles.filter { !it.deleted && it.range != null }
+        val tinnitusSummary = when (matchedProfiles.size) {
+            0 -> stringResource(R.string.settings_tinnitus_none)
+            1 -> {
+                val p = matchedProfiles.first()
+                val hz = stringResource(R.string.finder_hz, p.range!!.centre)
+                val side = p.side?.let {
+                    stringResource(
+                        when (it) {
+                            app.beansontoast.brume.core.finder.Side.LEFT -> R.string.finder_side_left
+                            app.beansontoast.brume.core.finder.Side.RIGHT -> R.string.finder_side_right
+                            app.beansontoast.brume.core.finder.Side.BOTH -> R.string.finder_side_both
+                            app.beansontoast.brume.core.finder.Side.HEAD -> R.string.finder_side_head
+                        },
+                    )
+                }
+                if (side != null) "$side · $hz" else hz
+            }
+            else -> stringResource(R.string.settings_tinnitus_count, matchedProfiles.size)
+        }
         SettingsScreen(
             nightHours = nightHours, onNightHours = graph.settings::setNightHours, onBack = onBack,
             sync = syncState, syncMessage = syncMessage, syncActions = syncActions,
@@ -335,6 +371,8 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
             appStyle = appStyle, onAppStyle = { graph.settings.setAppStyle(it.name) },
             onUpdates = if (HAS_IN_APP_UPDATES) ({ showUpdate = true }) else null,
             onAbout = { push("about") },
+            tinnitusSummary = tinnitusSummary,
+            onTinnitus = { push("finder") },
             onCopyDiagnostic = {
                 val report = app.beansontoast.brume.diagnostic.BrumeDiagnostic.buildReport(
                     player = player,
@@ -354,11 +392,13 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     val finderPage: @Composable (() -> Unit) -> Unit = { onBack ->
         val probe = remember { ProbePlayer() }
         DisposableEffect(Unit) { onDispose { probe.close() } }
-        val profiles by graph.journal.profiles.collectAsStateWithLifecycle(initialValue = emptyList())
         FinderScreen(profiles, onBack = onBack, actions = FinderActions(
             probe = { p -> if (p != null && p.level > 0f) graph.player.pause(EndedBy.USER); probe.set(p) },
             tooLoud = probe::tooLoud,
-            save = { scope.launch { graph.journal.saveProfile(it) } },
+            save = {
+                it.range?.centre?.let(graph.player::setPitch)
+                scope.launch { graph.journal.saveProfile(it) }
+            },
             delete = { scope.launch { graph.journal.deleteProfile(it) } },
             comfort = { band ->
                 open(Fn.SLEEP)
@@ -468,9 +508,11 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                                     graph.settings.setIntroSeen()
                                     showIntro = false
                                     if (setPitch) {
-                                        if (!modules.tones) graph.settings.setModules(modules.copy(tones = true))
+                                        if (!modules.tones || !modules.tinnitus) {
+                                            graph.settings.setModules(modules.copy(tones = true, tinnitus = true))
+                                        }
                                         open(Fn.TONES)
-                                        pages = "tones"
+                                        if (pages.isEmpty()) pages = "tones"
                                     }
                                 })
                                 AppStage.Prelude -> {
@@ -550,7 +592,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                                                     updates = { UpdatesAbout(onOpen = { showUpdate = true }) })
                                                 page == "tones-how" -> TonesHowScreen(onBack = ::pop)
                                                 page == "sounds" -> SoundsScreen(player, actions, onBack = ::pop, hint = pickerHint, onHintSeen = graph.settings::setPickerHintSeen)
-                                                page == "tones" -> TonesScreen(player, actions, onHow = { push("tones-how") }, onFinder = { push("finder") })
+                                                page == "tones" -> TonesScreen(player, actions, onHow = { push("tones-how") }, onFinder = { push("finder") }, profiles = profiles)
                                                 page == "settings" -> settingsPage(::pop)
                                                 page == "finder" -> finderPage(::pop)
                                                 page?.startsWith("card:") == true -> {
@@ -591,7 +633,15 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                                                         onExport = { export.launch("brume-export-$today.json") },
                                                         onCard = { push("card:$it") },
                                                     )
-                                                    Fn.LEARN -> LearnScreen(onFinder = { open(Fn.EAR) }, onTopic = { push("topic:$it") }, onSettings = { open(Fn.SETTINGS) }, onAbout = { push("about") }, onCard = { push("card:$it") })
+                                                    Fn.LEARN -> LearnScreen(
+                                                        onFinder = { open(Fn.EAR) },
+                                                        onTopic = { push("topic:$it") },
+                                                        onSettings = { open(Fn.SETTINGS) },
+                                                        onAbout = { push("about") },
+                                                        onCard = { push("card:$it") },
+                                                        startPage = learnTab,
+                                                        onPageChange = { learnTab = it },
+                                                    )
                                                     Fn.SETTINGS -> settingsPage(::home)
                                                 }
                                             }

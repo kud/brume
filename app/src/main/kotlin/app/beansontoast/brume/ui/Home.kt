@@ -76,7 +76,14 @@ enum class Fn(@StringRes val title: Int, @StringRes val line: Int) {
 
 /** The rows home shows: every function the modules (Settings › Activities) leave on. */
 fun Modules.fns(): List<Fn> = Fn.entries.filter {
-    when (it) { Fn.BREATHE -> breath; Fn.MEDITATE -> meditation; Fn.TONES -> tones; Fn.SETTINGS -> false; else -> true }
+    when (it) {
+        Fn.BREATHE -> breath
+        Fn.MEDITATE -> meditation
+        Fn.TONES -> tones && tinnitus
+        Fn.EAR, Fn.LEARN -> tinnitus
+        Fn.SETTINGS -> false
+        else -> true
+    }
 }
 
 /** Whether [fn] can be open at all with these modules: Settings always can. */
@@ -131,13 +138,13 @@ fun HomeScreen(
                         color = scheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.brumeStaggerEnter(delayMs = 50, offsetY = 10),
+                        modifier = Modifier.brumeStaggerEnter(delayMs = 50, offsetY = 0),
                     )
                 }
                 val settings = stringResource(R.string.settings_title)
                 Box(
                     Modifier
-                        .brumeSharedBounds("fn_card:${Fn.SETTINGS.name}", CircleShape)
+                        .brumeSharedBounds("fn_card:${Fn.SETTINGS.name}", CircleShape, zIndex = 1f)
                         .size(48.dp)
                         .clip(CircleShape)
                         .clickable(role = Role.Button, onClickLabel = settings) { openWithFeedback(Fn.SETTINGS) }
@@ -180,7 +187,7 @@ fun HomeScreen(
             // 2. Painted Sanctuary Hero Duo: Dormir (midnight ink) & Se poser (matcha sage).
             if (heroes.isNotEmpty()) {
                 Row(
-                    Modifier.fillMaxWidth().brumeStaggerEnter(delayMs = 60, offsetY = 20),
+                    Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     heroes.forEach { fn ->
@@ -191,7 +198,7 @@ fun HomeScreen(
 
             // 3. Pratiques: 3-tile glazed ceramic triptych (terracotta, celadon, mist-slate).
             if (practices.isNotEmpty()) {
-                Column(Modifier.fillMaxWidth().brumeStaggerEnter(delayMs = 110, offsetY = 22)) {
+                Column(Modifier.fillMaxWidth()) {
                     GroupEyebrow(stringResource(R.string.home_group_practices), Modifier.padding(top = if (compact) 12.dp else 18.dp, bottom = 8.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         practices.forEach { fn ->
@@ -203,14 +210,14 @@ fun HomeScreen(
 
             // 4. Suivi & Savoir: quiet elevated washi shelf with natural pigment medallions.
             if (track.isNotEmpty()) {
-                Column(Modifier.fillMaxWidth().brumeStaggerEnter(delayMs = 160, offsetY = 24)) {
+                Column(Modifier.fillMaxWidth()) {
                     GroupEyebrow(stringResource(R.string.home_group_track), Modifier.padding(top = if (compact) 12.dp else 18.dp, bottom = 8.dp))
                     EditorialShelf(track, compact = compact, onOpen = openWithFeedback)
                 }
             }
 
             Spacer(Modifier.weight(1f))
-            if (mini != null) Box(Modifier.padding(top = 8.dp).brumeStaggerEnter(delayMs = 180, offsetY = 16)) { mini() }
+            if (mini != null) Box(Modifier.padding(top = 8.dp)) { mini() }
             Spacer(Modifier.height(4.dp))
         }
     }
@@ -241,7 +248,7 @@ private fun SanctuaryHeroCard(fn: Fn, compact: Boolean, modifier: Modifier, onCl
 
     Box(
         modifier
-            .brumeSharedBounds("fn_card:${fn.name}", shape)
+            .brumeSharedBounds("fn_card:${fn.name}", shape, zIndex = 1f)
             .clip(shape)
             .background(bgColor)
             .border(pigments.borderWidth, borderColor, shape)
@@ -318,7 +325,7 @@ private fun PracticeTile(fn: Fn, compact: Boolean, modifier: Modifier, onClick: 
     val tileBorder = if (style == AppStyle.RISO) accent.copy(alpha = 0.34f) else pigments.cardBorder
     Box(
         modifier
-            .brumeSharedBounds("fn_card:${fn.name}", shape)
+            .brumeSharedBounds("fn_card:${fn.name}", shape, zIndex = 1f)
             .clip(shape)
             .background(bg)
             .border(pigments.borderWidth, tileBorder, shape)
@@ -371,7 +378,8 @@ private fun EditorialShelf(items: List<Fn>, compact: Boolean, onOpen: (Fn) -> Un
             }
             Row(
                 Modifier.fillMaxWidth()
-                    .brumeSharedBounds("fn_card:${fn.name}", RoundedCornerShape(pigments.tileRadius))
+                    .brumeSharedBounds("fn_card:${fn.name}", RoundedCornerShape(pigments.tileRadius), zIndex = 1f)
+                    .background(scheme.surfaceContainerLowest)
                     .heightIn(min = if (compact) 52.dp else 58.dp)
                     .clickable(role = Role.Button) { onOpen(fn) }
                     .padding(horizontal = 14.dp, vertical = if (compact) 7.dp else 10.dp),
