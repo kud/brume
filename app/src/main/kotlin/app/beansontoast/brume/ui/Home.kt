@@ -106,12 +106,18 @@ fun HomeScreen(fns: List<Fn>, onOpen: (Fn) -> Unit, mini: (@Composable () -> Uni
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Column(Modifier.weight(1f).padding(end = 8.dp)) {
-                    Text(
-                        stringResource(R.string.app_name).lowercase(),
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = scheme.onBackground,
-                        modifier = Modifier.semantics { heading() },
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        BrumeMark(Modifier.size(30.dp))
+                        Text(
+                            stringResource(R.string.app_name).lowercase(),
+                            style = MaterialTheme.typography.headlineLarge,
+                            color = scheme.onBackground,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                    }
                     Text(
                         stringResource(R.string.home_moment),
                         style = MaterialTheme.typography.bodySmall,
@@ -372,4 +378,49 @@ private fun EditorialShelf(items: List<Fn>, compact: Boolean, onOpen: (Fn) -> Un
 fun FnSymbol(fn: Fn, modifier: Modifier = Modifier) {
     EngravedMedallion(fn = fn, modifier = modifier)
 }
+
+/**
+ * Brume's flat circular emblem (moon above layered mist waves), adapted directly to the active
+ * flat style and light/dark pigments without gradients or glossy shading.
+ */
+@Composable
+private fun BrumeMark(modifier: Modifier = Modifier) {
+    val pigments = brumePigments()
+    val disc = pigments.sleepSurface
+    val moon = pigments.sleepAccent
+    val midMist = pigments.sleepSub.copy(alpha = 0.55f)
+    val foreMist = pigments.sleepInk.copy(alpha = 0.90f)
+    val rim = pigments.sleepBorder
+    Canvas(
+        modifier
+            .clip(CircleShape)
+            .background(disc)
+            .border(pigments.borderWidth, rim, CircleShape),
+    ) {
+        val w = size.width
+        val h = size.height
+        drawCircle(
+            color = moon,
+            radius = w * 0.125f,
+            center = Offset(w * 0.65f, h * 0.34f),
+        )
+        val backWave = Path().apply {
+            moveTo(0f, h * 0.62f)
+            cubicTo(w * 0.28f, h * 0.54f, w * 0.62f, h * 0.66f, w, h * 0.57f)
+            lineTo(w, h)
+            lineTo(0f, h)
+            close()
+        }
+        drawPath(backWave, color = midMist)
+        val frontWave = Path().apply {
+            moveTo(0f, h * 0.76f)
+            cubicTo(w * 0.30f, h * 0.71f, w * 0.65f, h * 0.80f, w, h * 0.73f)
+            lineTo(w, h)
+            lineTo(0f, h)
+            close()
+        }
+        drawPath(frontWave, color = foreMist)
+    }
+}
+
 
