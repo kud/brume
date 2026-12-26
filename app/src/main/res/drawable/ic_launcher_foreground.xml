@@ -1,36 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Brume's emblem (Sacha's logo, 2026-11-01, redrawn as a vector by Iris): a round of sky, a pale
-     moon, two ridges and mist banked over their feet. The disc is 60 of 108, inside the 66 safe
-     zone. Also the splash icon and the title card's mark. Lightness carries the layers, not hue. -->
+<!-- Brume's Vélin & Laiton emblem: a deep sumi-ink medallion inside the 66 dp safe zone,
+     framed by a brushed brass hairline, cradling a warm brass moon above three tranquil
+     layered mist horizons. Told apart by lightness and form, never hue alone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
     <group>
-        <clip-path android:pathData="M54,24 A30,30 0 1,1 54,84 A30,30 0 1,1 54,24 Z" />
-        <path android:pathData="M24,24 H84 V84 H24 Z">
+        <clip-path android:pathData="M54,23 A31,31 0 1,1 54,85 A31,31 0 1,1 54,23 Z" />
+        <!-- Deep warm sumi-ink night disc -->
+        <path android:pathData="M23,23 H85 V85 H23 Z">
             <aapt:attr name="android:fillColor">
-                <gradient android:type="linear" android:startX="36" android:startY="26" android:endX="66" android:endY="74">
-                    <item android:offset="0" android:color="#FF78A7E3" />
-                    <item android:offset="0.58" android:color="#FFC7BED8" />
-                    <item android:offset="1" android:color="#FFE8D2DA" />
+                <gradient android:type="linear" android:startX="32" android:startY="24" android:endX="76" android:endY="84">
+                    <item android:offset="0" android:color="#FF29241E" />
+                    <item android:offset="0.55" android:color="#FF1B1814" />
+                    <item android:offset="1" android:color="#FF12100E" />
                 </gradient>
             </aapt:attr>
         </path>
-        <path android:fillColor="#FFFBEFE6" android:fillAlpha="0.95"
-            android:pathData="M63,36 A9,9 0 1,1 63,54 A9,9 0 1,1 63,36 Z" />
-        <path android:fillColor="#FFA9A3D0"
-            android:pathData="M24,60 C30,57 36,52 42,50 C46,49 49,51 53,53 C57,55 61,52 66,51 C72,50 78,54 84,56 V84 H24 Z" />
-        <path android:pathData="M24,66 C30,61 36,56 41,54 C45,52.5 49,55 54,58 C58,60 63,59 68,61 C74,63 79,64 84,63 V84 H24 Z">
-            <aapt:attr name="android:fillColor">
-                <gradient android:type="linear" android:startX="24" android:startY="60" android:endX="84" android:endY="60">
-                    <item android:offset="0" android:color="#FF567FD0" />
-                    <item android:offset="1" android:color="#FFBFB1D4" />
-                </gradient>
-            </aapt:attr>
-        </path>
-        <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.88"
-            android:pathData="M24,70 C32,67 38,69 44,68 C50,66.5 56,68.5 62,67.5 C70,66 77,68 84,67 V84 H24 Z" />
-        <path android:fillColor="#FFF6EEF0"
-            android:pathData="M24,76 C34,73.5 44,75.5 54,74.5 C64,73.5 74,75.5 84,74 V84 H24 Z" />
+        <!-- Soft candle-brass halo around the moon -->
+        <path android:fillColor="#FFDFAF7C" android:fillAlpha="0.16"
+            android:pathData="M64,31 A12.5,12.5 0 1,1 64,56 A12.5,12.5 0 1,1 64,31 Z" />
+        <!-- Warm brushed-brass moon -->
+        <path android:fillColor="#FFDFAF7C"
+            android:pathData="M64,36.5 A7,7 0 1,1 64,50.5 A7,7 0 1,1 64,36.5 Z" />
+        <!-- Distant mist ridge -->
+        <path android:fillColor="#FF6B5D4D" android:fillAlpha="0.72"
+            android:pathData="M23,59 C33,55.5 43,54 53,56.5 C63,59 74,56 85,54 V85 H23 Z" />
+        <!-- Mid parchment mist wave -->
+        <path android:fillColor="#FFC7B9A5" android:fillAlpha="0.88"
+            android:pathData="M23,66 C34,62.5 44,65.5 55,64 C66,62.5 76,65 85,63.5 V85 H23 Z" />
+        <!-- Foreground Vélin mist bank -->
+        <path android:fillColor="#FFF4F0E8"
+            android:pathData="M23,73.5 C34,71.5 45,74.5 56,73 C67,71.5 77,73.5 85,72.5 V85 H23 Z" />
     </group>
+    <!-- Fine brushed-brass outer engraved hairline -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFC99A6B"
+        android:strokeAlpha="0.75"
+        android:strokeWidth="1.35"
+        android:pathData="M54,23 A31,31 0 1,1 54,85 A31,31 0 1,1 54,23 Z" />
 </vector>
