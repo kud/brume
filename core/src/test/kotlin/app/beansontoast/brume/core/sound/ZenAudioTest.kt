@@ -33,6 +33,11 @@ class ZenAudioTest {
         assertTrue(bufA.all { it.isFinite() && abs(it) <= 0.2201f })
         val rms = sqrt(bufA.sumOf { (it * it).toDouble() } / bufA.size)
         assertTrue("zen music must produce audible warm sound, got rms=$rms", rms > 0.01)
+        val dc = abs(bufA.sumOf { it.toDouble() } / bufA.size)
+        assertTrue("zen music must have near-zero DC offset, got $dc", dc < 0.005)
+        var maxStep = 0f
+        for (i in 1 until bufA.size) maxStep = maxOf(maxStep, abs(bufA[i] - bufA[i - 1]))
+        assertTrue("zen music must stay smooth without sharp transients, maxStep=$maxStep", maxStep < 0.04f)
     }
 }
 

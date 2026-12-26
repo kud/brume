@@ -82,6 +82,12 @@ What Brume draws on: the research and guidelines we read, the open-source projec
 - Carpenter-Thompson et al., 2015. Physical activity and tinnitus, *PLoS One*.
 - Cochrane CD013514 (2022), ginkgo; Cochrane CD009832 (2016), zinc.
 - Trajano da Silva et al., 2023. Physical rehabilitation for jaw-related tinnitus, *J Clin Med*; Michiels et al., 2016.
+- Somatosensory tinnitus review, Dec 2026 (cervical spine, TMJ, bruxism, graded multidisciplinary assessment). <https://pubmed.ncbi.nlm.nih.gov/43126795/>
+- Longitudinal observation of auditory sensitivity and tinnitus distress over time (community sample, 2025, <https://pubmed.ncbi.nlm.nih.gov/40378541/>) and multi-year clinic follow-up (n = 388, 2021, <https://pmc.ncbi.nlm.nih.gov/articles/PMC7892997/>).
+- Tinnitus differential causes (auditory, cerumen, vascular/pulsatile, somatosensory, ototoxic medicines), StatPearls 2026 (<https://www.ncbi.nlm.nih.gov/books/NBK430809/>) and vascular pulsatile tinnitus reviews (<https://pmc.ncbi.nlm.nih.gov/articles/PMC3719451/>, <https://pmc.ncbi.nlm.nih.gov/articles/PMC10050490/>).
+- Progressive Muscle Relaxation (Jacobson) systematic review for stress and anxiety, 2024 (<https://pmc.ncbi.nlm.nih.gov/articles/PMC10844009/>).
+- Binaural beats and brainwave entrainment systematic review, Ingendoh et al. 2023 (<https://pmc.ncbi.nlm.nih.gov/articles/PMC10198548/>) and tinnitus/relaxation reviews (MDPI 2024; PMC12510347, 2025).
+- Acupuncture for tinnitus systematic reviews: Kim et al. 2020 (<https://pubmed.ncbi.nlm.nih.gov/32772848/>) and auricular acupuncture review (2025).
 
 ### When to see a doctor
 

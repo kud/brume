@@ -57,28 +57,29 @@ object ZenChime {
 }
 
 /**
- * Offline generative Zen ambient music bed for Breathe and Meditate sessions (pure Kotlin DSP,
+ * Offline generative Zen ambient soundscape for Breathe and Meditate sessions (pure Kotlin DSP,
  * zero audio files, deterministic via [Pcg32]):
- *  - Four slow-breathing warm harmonic pad voices in D major pentatonic (D3, A3, E4, F#4) with
- *    incommensurate 13–29 s swell cycles so the bed drifts organically without ever looping.
- *  - Sparse resonant glass-bowl / koto-like pentatonic overtones blooming every 3.2–5.8 s with
- *    a soft 45 ms raised-cosine attack and gentle 4.8 s decay.
+ *  - Six slow-breathing warm harmonic pad voices (D2 root warmth + D3, A3, D4, E4, F#4) with
+ *    incommensurate 17–37 s swell cycles so the bed drifts organically without ever looping.
+ *  - Subtle filtered misty-air texture breathing on a 21 s cycle for acoustic warmth.
+ *  - Very sparse distant singing-bowl overtones blooming every 5.5–10.5 s with a silky 180 ms
+ *    raised-cosine bloom and long 6.5 s decay, keeping the space calm and unhurried.
  */
 class ZenMusic(private val rate: Int = 48_000, seed: Long = 0x5A454E4D55534943L) {
     private val rng = Pcg32.seeded(seed)
     private var sampleIndex = 0L
 
     // Warm harmonic pad voices: frequency (Hz), subtle detune (Hz), LFO period (s), phase offset, weight.
-    private val padFreqs = doubleArrayOf(146.83, 220.00, 293.66, 329.63, 369.99)
-    private val padDetune = doubleArrayOf(0.18, -0.22, 0.14, -0.17, 0.21)
-    private val padLfoPeriods = doubleArrayOf(17.0, 23.0, 13.0, 29.0, 19.0)
-    private val padLfoPhases = doubleArrayOf(0.0, 1.3, 2.7, 4.1, 5.2)
-    private val padWeights = doubleArrayOf(0.30, 0.24, 0.18, 0.15, 0.13)
+    private val padFreqs = doubleArrayOf(73.42, 146.83, 220.00, 293.66, 329.63, 369.99)
+    private val padDetune = doubleArrayOf(0.09, 0.16, -0.19, 0.13, -0.15, 0.18)
+    private val padLfoPeriods = doubleArrayOf(37.0, 23.0, 29.0, 17.0, 31.0, 19.0)
+    private val padLfoPhases = doubleArrayOf(0.4, 0.0, 1.3, 2.7, 4.1, 5.2)
+    private val padWeights = doubleArrayOf(0.18, 0.27, 0.22, 0.15, 0.10, 0.08)
     private val padPhasesA = DoubleArray(padFreqs.size)
     private val padPhasesB = DoubleArray(padFreqs.size)
 
-    // Pentatonic melody palette: D4, E4, F#4, A4, B4, D5, E5.
-    private val noteScale = doubleArrayOf(293.66, 329.63, 369.99, 440.00, 493.88, 587.33, 659.25)
+    // Pentatonic singing-bowl palette: D4, E4, F#4, A4, B4, D5 (kept warm, below bright ringing highs).
+    private val noteScale = doubleArrayOf(293.66, 329.63, 369.99, 440.00, 493.88, 587.33)
 
     private class Voice {
         var active = false
@@ -90,19 +91,24 @@ class ZenMusic(private val rate: Int = 48_000, seed: Long = 0x5A454E4D55534943L)
         var amp = 0.0
     }
 
-    private val voices = Array(4) { Voice() }
-    private var nextNoteIn = (rate * 1.4).toInt()
+    private val voices = Array(3) { Voice() }
+    private var nextNoteIn = (rate * 2.8).toInt()
     private var lastNoteIndex = 0
 
-    // Gentle one-pole low-pass filter state for warm acoustic rounding.
-    private var lpState = 0.0
-    private val lpAlpha = (2.0 * PI * 1_650.0 / (2.0 * PI * 1_650.0 + rate)).coerceIn(0.02, 0.9)
+    // Gentle two-stage low-pass filter state for warm, non-fatiguing acoustic rounding (~1.15 kHz).
+    private var lp1 = 0.0
+    private var lp2 = 0.0
+    private val lpAlpha = (2.0 * PI * 1_150.0 / (2.0 * PI * 1_150.0 + rate)).coerceIn(0.02, 0.9)
+
+    // Soft misty air bed (low-passed noise) so the pad feels spacious and organic, never synthetic.
+    private var airState = 0.0
+    private val airAlpha = (2.0 * PI * 650.0 / (2.0 * PI * 650.0 + rate)).coerceIn(0.01, 0.5)
 
     /** Fills [out] (mono PCM floats) with [frames] samples, bounded strictly within [-gain, +gain]. */
     fun fill(out: FloatArray, frames: Int = out.size, gain: Float = 0.22f) {
         val clampedGain = gain.coerceIn(0f, 1f).toDouble()
         val twoPiOverRate = 2.0 * PI / rate
-        val attackSamples = (rate * 0.045).coerceAtLeast(1.0)
+        val attackSamples = (rate * 0.180).coerceAtLeast(1.0)
         for (i in 0 until frames) {
             val t = sampleIndex.toDouble() / rate
             sampleIndex++
@@ -113,17 +119,22 @@ class ZenMusic(private val rate: Int = 48_000, seed: Long = 0x5A454E4D55534943L)
                 val f = padFreqs[v]
                 padPhasesA[v] = (padPhasesA[v] + twoPiOverRate * f) % (2.0 * PI)
                 padPhasesB[v] = (padPhasesB[v] + twoPiOverRate * (f + padDetune[v])) % (2.0 * PI)
-                val swell = 0.35 + 0.65 * (0.5 - 0.5 * cos(2.0 * PI * t / padLfoPeriods[v] + padLfoPhases[v]))
+                val swell = 0.38 + 0.62 * (0.5 - 0.5 * cos(2.0 * PI * t / padLfoPeriods[v] + padLfoPhases[v]))
                 pad += padWeights[v] * swell * (0.62 * sin(padPhasesA[v]) + 0.38 * sin(padPhasesB[v]))
             }
 
-            // 2. Sparse blooming pentatonic chimes.
+            // 2. Very soft misty-air room breath.
+            airState += airAlpha * (rng.nextSigned().toDouble() - airState)
+            val airSwell = 0.55 + 0.45 * (0.5 - 0.5 * cos(2.0 * PI * t / 21.0))
+            val air = airState * 0.075 * airSwell
+
+            // 3. Very sparse distant singing-bowl overtones.
             if (--nextNoteIn <= 0) {
                 triggerNote()
-                val waitSec = 3.0 + rng.nextFloat() * 2.8
+                val waitSec = 5.5 + rng.nextFloat() * 5.0
                 nextNoteIn = (rate * waitSec).toInt()
             }
-            var chime = 0.0
+            var bowl = 0.0
             for (voice in voices) {
                 if (!voice.active) continue
                 val age = voice.ageSamples++
@@ -133,27 +144,27 @@ class ZenMusic(private val rate: Int = 48_000, seed: Long = 0x5A454E4D55534943L)
                 }
                 val ageSec = age.toDouble() / rate
                 val envIn = if (age < attackSamples) (1.0 - cos(PI * age / attackSamples)) * 0.5 else 1.0
-                val decay = exp(-0.88 * ageSec)
-                val endRatio = (voice.maxSamples - age).toDouble() / (rate * 0.3).coerceAtLeast(1.0)
+                val decay = exp(-0.62 * ageSec)
+                val endRatio = (voice.maxSamples - age).toDouble() / (rate * 0.6).coerceAtLeast(1.0)
                 val envOut = if (endRatio < 1.0) endRatio.coerceIn(0.0, 1.0) else 1.0
                 voice.phase1 = (voice.phase1 + twoPiOverRate * voice.freq) % (2.0 * PI)
                 voice.phase2 = (voice.phase2 + twoPiOverRate * (voice.freq * 2.0)) % (2.0 * PI)
-                val tone = 0.82 * sin(voice.phase1) + 0.18 * sin(voice.phase2) * exp(-1.6 * ageSec)
-                chime += voice.amp * envIn * decay * envOut * tone
+                val tone = 0.86 * sin(voice.phase1) + 0.14 * sin(voice.phase2) * exp(-1.4 * ageSec)
+                bowl += voice.amp * envIn * decay * envOut * tone
             }
 
-            // Warm low-pass smoothing + soft saturation so nothing ever clips.
-            val mixed = pad * 0.64 + chime * 0.52
-            lpState += lpAlpha * (mixed - lpState)
-            val shaped = tanh(lpState * 1.15)
+            // Warm two-pole low-pass smoothing + soft saturation so nothing ever clips or punches.
+            val mixed = pad * 0.72 + bowl * 0.30 + air
+            lp1 += lpAlpha * (mixed - lp1)
+            lp2 += lpAlpha * (lp1 - lp2)
+            val shaped = tanh(lp2 * 1.15)
             out[i] = (shaped * clampedGain).toFloat()
         }
     }
 
     private fun triggerNote() {
         val slot = voices.firstOrNull { !it.active } ?: voices.maxBy { it.ageSamples }
-        // Step gently across the pentatonic scale rather than jumping harshly.
-        val step = (rng.nextInt() and 0x7FFF) % 5 - 2
+        val step = (rng.nextInt() and 0x7FFF) % 3 - 1
         val idx = (lastNoteIndex + if (step == 0) 1 else step).coerceIn(0, noteScale.lastIndex)
         lastNoteIndex = idx
         slot.active = true
@@ -161,7 +172,7 @@ class ZenMusic(private val rate: Int = 48_000, seed: Long = 0x5A454E4D55534943L)
         slot.phase1 = 0.0
         slot.phase2 = 0.0
         slot.ageSamples = 0
-        slot.maxSamples = (rate * 4.8).toInt()
-        slot.amp = 0.30 + rng.nextFloat() * 0.14
+        slot.maxSamples = (rate * 6.5).toInt()
+        slot.amp = 0.24 + rng.nextFloat() * 0.10
     }
 }
