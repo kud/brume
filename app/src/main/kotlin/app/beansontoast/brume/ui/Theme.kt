@@ -31,53 +31,145 @@ import kotlin.math.abs
 import kotlin.math.sin
 
 /*
- * « Vélin, Souffle & Alcôves Zen » — Brume's visual language.
+ * « Vélin, Souffle & Pigments Nihonga » — Brume's visual language.
  *
- * Day (Vélin): warm archival paper (#F4F0E8), lifted paper cards (#FBF9F5), recessed linen
- * (#EBE5D9), deep charcoal-sepia ink (#1D1B18), brushed brass accent (#8C5A2B), crisp hairlines.
+ * Day (Vélin): sunlit archival washi (#F2ECE0), luminous ceramic cards (#FFFDF9), deep sumi ink
+ * (#171512), brushed bronze (#854E1E), paired with soft natural Japanese pigments (midnight indigo
+ * for Sleep, matcha sage for Settle & Meditate, warm terracotta-clay for Breathe, mist slate for Tones).
  *
- * Night (Encre de veille): warm bedside charcoal (#12110F) with zero blue cast, low-luminance
- * cards (#1B1916), soft parchment ink (#EDE8DF), muted candle-brass (#C99A6B). Built for 3 a.m.
- * eyes. Colour is never the sole carrier of meaning: every state pairs form, hairline and words.
+ * Night (Encre de veille): deep warm bedside sumi (#0F0E0C) with zero harsh blue cast, quiet velvet
+ * cards (#1C1916), warm ivory ink (#F5F0E6), glowing candle brass (#E5B883), and hushed nocturnal
+ * pigment washes. Colour is never the sole carrier of meaning: every state pairs form, weight & words.
  */
 
 private val veille = darkColorScheme(
-    primary = Color(0xFFE2B482), onPrimary = Color(0xFF1A120A),
-    primaryContainer = Color(0xFF382A1C), onPrimaryContainer = Color(0xFFF7E3C9),
-    secondary = Color(0xFFC4B6A1), onSecondary = Color(0xFF1A1713),
-    secondaryContainer = Color(0xFF2D2821), onSecondaryContainer = Color(0xFFEDE4D4),
-    tertiary = Color(0xFFE0B496), onTertiary = Color(0xFF22150D),
-    tertiaryContainer = Color(0xFF38291F), onTertiaryContainer = Color(0xFFF8E5D7),
+    primary = Color(0xFFE5B883), onPrimary = Color(0xFF19120A),
+    primaryContainer = Color(0xFF3A2B1C), onPrimaryContainer = Color(0xFFF9E6CE),
+    secondary = Color(0xFFB5C4B6), onSecondary = Color(0xFF131B15),
+    secondaryContainer = Color(0xFF212B23), onSecondaryContainer = Color(0xFFE7F0E8),
+    tertiary = Color(0xFFE2B093), onTertiary = Color(0xFF24150D),
+    tertiaryContainer = Color(0xFF39271D), onTertiaryContainer = Color(0xFFFAE6DA),
     background = Color(0xFF0F0E0C), onBackground = Color(0xFFF5F0E6),
     surface = Color(0xFF0F0E0C), onSurface = Color(0xFFF5F0E6),
-    surfaceVariant = Color(0xFF28241F), onSurfaceVariant = Color(0xFFC4B9A8),
-    surfaceContainerLowest = Color(0xFF211E1A), surfaceContainerLow = Color(0xFF1A1814),
-    surfaceContainer = Color(0xFF27231E), surfaceContainerHigh = Color(0xFF302B25),
-    surfaceContainerHighest = Color(0xFF3B342D),
-    inverseSurface = Color(0xFFF5F0E6), inverseOnSurface = Color(0xFF0F0E0C), inversePrimary = Color(0xFF7A471B),
-    outline = Color(0xFF665B4E), outlineVariant = Color(0xFF423B32),
+    surfaceVariant = Color(0xFF25211C), onSurfaceVariant = Color(0xFFC5BAAA),
+    surfaceContainerLowest = Color(0xFF1E1B17), surfaceContainerLow = Color(0xFF181613),
+    surfaceContainer = Color(0xFF26221D), surfaceContainerHigh = Color(0xFF302B24),
+    surfaceContainerHighest = Color(0xFF3B352D),
+    inverseSurface = Color(0xFFF5F0E6), inverseOnSurface = Color(0xFF12100E), inversePrimary = Color(0xFF854E1E),
+    outline = Color(0xFF5D5347), outlineVariant = Color(0xFF352F28),
     error = Color(0xFFEBAA98), onError = Color(0xFF2A120C),
 )
 
 private val velin = lightColorScheme(
-    primary = Color(0xFF7A471B), onPrimary = Color(0xFFFDFBF7),
-    primaryContainer = Color(0xFFEFE0CC), onPrimaryContainer = Color(0xFF331D09),
-    secondary = Color(0xFF5A5144), onSecondary = Color(0xFFFDFBF7),
-    secondaryContainer = Color(0xFFE6DDD0), onSecondaryContainer = Color(0xFF231F1A),
-    tertiary = Color(0xFF754E3A), onTertiary = Color(0xFFFDFBF7),
-    tertiaryContainer = Color(0xFFF2DFD3), onTertiaryContainer = Color(0xFF301C12),
-    background = Color(0xFFEDE7DC), onBackground = Color(0xFF141210),
-    surface = Color(0xFFEDE7DC), onSurface = Color(0xFF141210),
-    surfaceVariant = Color(0xFFE4DDD0), onSurfaceVariant = Color(0xFF4A433A),
-    surfaceContainerLowest = Color(0xFFFDFBF7), surfaceContainerLow = Color(0xFFF7F2E9),
-    surfaceContainer = Color(0xFFE5DDD0), surfaceContainerHigh = Color(0xFFDCD3C3),
-    surfaceContainerHighest = Color(0xFFD2C7B5),
-    inverseSurface = Color(0xFF1F1C18), inverseOnSurface = Color(0xFFF5F0E6), inversePrimary = Color(0xFFE2B482),
-    outline = Color(0xFFA79B89), outlineVariant = Color(0xFFCEC4B3),
-    error = Color(0xFF9C3D2C), onError = Color(0xFFFDFBF7),
+    primary = Color(0xFF854E1E), onPrimary = Color(0xFFFFFDF9),
+    primaryContainer = Color(0xFFF3E2CC), onPrimaryContainer = Color(0xFF331D08),
+    secondary = Color(0xFF4B6350), onSecondary = Color(0xFFFFFDF9),
+    secondaryContainer = Color(0xFFE0EAD9), onSecondaryContainer = Color(0xFF18261B),
+    tertiary = Color(0xFF915538), onTertiary = Color(0xFFFFFDF9),
+    tertiaryContainer = Color(0xFFF4E1D3), onTertiaryContainer = Color(0xFF331B0E),
+    background = Color(0xFFF1EBE0), onBackground = Color(0xFF171512),
+    surface = Color(0xFFF1EBE0), onSurface = Color(0xFF171512),
+    surfaceVariant = Color(0xFFE7DFD1), onSurfaceVariant = Color(0xFF524A40),
+    surfaceContainerLowest = Color(0xFFFFFDF9), surfaceContainerLow = Color(0xFFF8F4EC),
+    surfaceContainer = Color(0xFFEAE2D4), surfaceContainerHigh = Color(0xFFE0D7C6),
+    surfaceContainerHighest = Color(0xFFD5C9B6),
+    inverseSurface = Color(0xFF211E1B), inverseOnSurface = Color(0xFFF7F2E8), inversePrimary = Color(0xFFE5B883),
+    outline = Color(0xFFBBAE9C), outlineVariant = Color(0xFFDDD3C3),
+    error = Color(0xFF9C3D2C), onError = Color(0xFFFFFDF9),
 )
 
 val BrumeColors = GammeColors(light = velin, dark = veille)
+
+/**
+ * Natural Japanese pigment tokens per sanctuary & medallion. Paired with distinct geometry and
+ * typography so colour enriches atmosphere without ever carrying meaning alone.
+ */
+data class BrumePigments(
+    val sleepTop: Color,
+    val sleepBottom: Color,
+    val sleepInk: Color,
+    val sleepSub: Color,
+    val sleepAccent: Color,
+    val sleepBorder: Color,
+    val settleTop: Color,
+    val settleBottom: Color,
+    val settleInk: Color,
+    val settleSub: Color,
+    val settleAccent: Color,
+    val settleBorder: Color,
+    val breathCard: Color,
+    val breathChip: Color,
+    val breathAccent: Color,
+    val meditateCard: Color,
+    val meditateChip: Color,
+    val meditateAccent: Color,
+    val tonesCard: Color,
+    val tonesChip: Color,
+    val tonesAccent: Color,
+    val earChip: Color,
+    val journalChip: Color,
+    val learnChip: Color,
+    val cardBorder: Color,
+)
+
+private val DayPigments = BrumePigments(
+    sleepTop = Color(0xFF26232D),
+    sleepBottom = Color(0xFF1A1822),
+    sleepInk = Color(0xFFF7F2E8),
+    sleepSub = Color(0xFFCBBFB0),
+    sleepAccent = Color(0xFFE8BC87),
+    sleepBorder = Color(0xFF3E3847),
+    settleTop = Color(0xFFE4ECDE),
+    settleBottom = Color(0xFFD5E1CD),
+    settleInk = Color(0xFF1A251C),
+    settleSub = Color(0xFF47574A),
+    settleAccent = Color(0xFF536F56),
+    settleBorder = Color(0xFFC2D0BA),
+    breathCard = Color(0xFFF7EAE0),
+    breathChip = Color(0xFFEDD6C4),
+    breathAccent = Color(0xFFA05327),
+    meditateCard = Color(0xFFE8EFE4),
+    meditateChip = Color(0xFFD5E2CE),
+    meditateAccent = Color(0xFF4B6850),
+    tonesCard = Color(0xFFE6EBF0),
+    tonesChip = Color(0xFFD3DCE5),
+    tonesAccent = Color(0xFF485D75),
+    earChip = Color(0xFFF2E2D8),
+    journalChip = Color(0xFFF3E9D3),
+    learnChip = Color(0xFFE3EBE0),
+    cardBorder = Color(0xFFDFD5C5),
+)
+
+private val NightPigments = BrumePigments(
+    sleepTop = Color(0xFF24202C),
+    sleepBottom = Color(0xFF191620),
+    sleepInk = Color(0xFFF6F1E7),
+    sleepSub = Color(0xFFC6BCAF),
+    sleepAccent = Color(0xFFE8BC87),
+    sleepBorder = Color(0xFF3C3648),
+    settleTop = Color(0xFF1E2721),
+    settleBottom = Color(0xFF161E19),
+    settleInk = Color(0xFFEEF3EC),
+    settleSub = Color(0xFFB2C2B5),
+    settleAccent = Color(0xFF9CC0A2),
+    settleBorder = Color(0xFF2F3E34),
+    breathCard = Color(0xFF261E18),
+    breathChip = Color(0xFF382A20),
+    breathAccent = Color(0xFFE5A979),
+    meditateCard = Color(0xFF1A231D),
+    meditateChip = Color(0xFF29372D),
+    meditateAccent = Color(0xFF9CC0A2),
+    tonesCard = Color(0xFF1B2027),
+    tonesChip = Color(0xFF29313D),
+    tonesAccent = Color(0xFF9EB4CC),
+    earChip = Color(0xFF332620),
+    journalChip = Color(0xFF332B1E),
+    learnChip = Color(0xFF232E25),
+    cardBorder = Color(0xFF332D26),
+)
+
+@Composable
+fun brumePigments(): BrumePigments = if (duskTheme()) NightPigments else DayPigments
 
 @OptIn(ExperimentalTextApi::class)
 private fun instrument(weight: Int) = Font(
