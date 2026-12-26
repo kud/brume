@@ -92,7 +92,7 @@ fun FnFrame(
 fun CloseBar(title: String?, onClose: () -> Unit, back: Boolean = false) {
     val scheme = MaterialTheme.colorScheme
     val close = stringResource(if (back) R.string.learn_back else R.string.home_close)
-    Box(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 10.dp)) {
+    Box(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 14.dp)) {
         Box(
             Modifier.align(Alignment.CenterStart).size(48.dp).clip(CircleShape)
                 .clickable(role = Role.Button, onClickLabel = close, onClick = onClose)
@@ -100,9 +100,9 @@ fun CloseBar(title: String?, onClose: () -> Unit, back: Boolean = false) {
             contentAlignment = Alignment.Center,
         ) {
             Box(
-                Modifier.size(36.dp).clip(CircleShape)
-                    .background(scheme.surfaceContainerLowest.copy(alpha = 0.85f))
-                    .border(1.dp, scheme.outlineVariant, CircleShape),
+                Modifier.size(38.dp).clip(CircleShape)
+                    .background(scheme.surfaceContainerLowest)
+                    .border(1.dp, scheme.outline, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(painterResource(if (back) R.drawable.ic_back else R.drawable.ic_close), null, tint = scheme.onSurface, modifier = Modifier.size(18.dp))

@@ -360,8 +360,13 @@ internal fun TimerControl(ui: PlayerUi, onTimer: (Int?) -> Unit, @StringRes titl
 
 @Composable
 internal fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.large
     Column(
-        modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceContainer).padding(16.dp),
+        modifier.fillMaxWidth().clip(shape)
+            .background(scheme.surfaceContainerLowest)
+            .border(1.dp, scheme.outline, shape)
+            .padding(18.dp),
     ) { content() }
 }
 
@@ -793,32 +798,47 @@ fun SettingsScreen(
     voicePicker: VoicePickerState = VoicePickerState(),
 ) {
     var open by remember { mutableStateOf(sheet) }
-    val line = MaterialTheme.colorScheme.outlineVariant
+    val scheme = MaterialTheme.colorScheme
+    val line = scheme.outlineVariant
+    val cardShape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().then(gutter).underChrome()) {
-            SwitchRow(stringResource(R.string.settings_night), stringResource(R.string.settings_night_summary), nightHours, onNightHours)
-            HorizontalDivider(color = line)
-            val on = listOf(modules.breath, modules.meditation, modules.tones).count { it } + 1
-            NavRow(stringResource(R.string.modules_title), trailing = stringResource(R.string.modules_count, on, 4)) { open = SettingsSheet.MODULES }
-            HorizontalDivider(color = line)
-            NavRow(stringResource(R.string.voice_settings_title), trailing = voiceSummaryLabel(voicePicker)) { open = SettingsSheet.VOICE }
-            if (language != null) {
+        Column(
+            Modifier.fillMaxSize().then(gutter).underChrome().padding(top = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Column(
+                Modifier.fillMaxWidth().clip(cardShape)
+                    .background(scheme.surfaceContainerLowest)
+                    .border(1.dp, scheme.outline, cardShape)
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+            ) {
+                SwitchRow(stringResource(R.string.settings_night), stringResource(R.string.settings_night_summary), nightHours, onNightHours)
                 HorizontalDivider(color = line)
-                NavRow(stringResource(R.string.language_title), trailing = languageName(language.tag)) { open = SettingsSheet.LANGUAGE }
+                val on = listOf(modules.breath, modules.meditation, modules.tones).count { it } + 1
+                NavRow(stringResource(R.string.modules_title), trailing = stringResource(R.string.modules_count, on, 4)) { open = SettingsSheet.MODULES }
+                if (language != null) {
+                    HorizontalDivider(color = line)
+                    NavRow(stringResource(R.string.language_title), trailing = languageName(language.tag)) { open = SettingsSheet.LANGUAGE }
+                }
+                if (country != null) {
+                    HorizontalDivider(color = line)
+                    NavRow(stringResource(R.string.country_title), trailing = countryName(country.chosen ?: country.guess)) { open = SettingsSheet.COUNTRY }
+                }
             }
-            if (country != null) {
+            Column(
+                Modifier.fillMaxWidth().clip(cardShape)
+                    .background(scheme.surfaceContainerLowest)
+                    .border(1.dp, scheme.outline, cardShape)
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+            ) {
+                NavRow(stringResource(R.string.sync_title), if (sync.hasFolder) syncSummary(sync) else stringResource(R.string.sync_row_off)) { open = SettingsSheet.SYNC }
                 HorizontalDivider(color = line)
-                NavRow(stringResource(R.string.country_title), trailing = countryName(country.chosen ?: country.guess)) { open = SettingsSheet.COUNTRY }
+                NavRow(stringResource(R.string.import_title)) { open = SettingsSheet.IMPORT }
+                HorizontalDivider(color = line)
+                NavRow(stringResource(R.string.settings_output), onClick = onOutput)
             }
-            HorizontalDivider(color = line)
-            NavRow(stringResource(R.string.sync_title), if (sync.hasFolder) syncSummary(sync) else stringResource(R.string.sync_row_off)) { open = SettingsSheet.SYNC }
-            HorizontalDivider(color = line)
-            NavRow(stringResource(R.string.import_title)) { open = SettingsSheet.IMPORT }
-            HorizontalDivider(color = line)
-            NavRow(stringResource(R.string.settings_output), onClick = onOutput)
         }
         QuietSheet(open == SettingsSheet.MODULES, { open = null }, stringResource(R.string.modules_title)) { ModuleLines(modules, onModules) }
-        QuietSheet(open == SettingsSheet.VOICE, { open = null }, stringResource(R.string.voice_settings_title)) { VoiceLines(voicePicker) }
         if (language != null) QuietSheet(open == SettingsSheet.LANGUAGE, { open = null }, stringResource(R.string.language_title)) { LanguageChips(language) }
         if (country != null) QuietSheet(open == SettingsSheet.COUNTRY, { open = null }, stringResource(R.string.country_title)) { CountryChips(country) }
         QuietSheet(open == SettingsSheet.SYNC, { open = null }, stringResource(R.string.sync_title)) { SyncLines(sync, syncMessage, syncActions) }
@@ -826,7 +846,7 @@ fun SettingsScreen(
     }
 }
 
-enum class SettingsSheet { MODULES, VOICE, LANGUAGE, COUNTRY, SYNC, IMPORT }
+enum class SettingsSheet { MODULES, LANGUAGE, COUNTRY, SYNC, IMPORT }
 
 /**
  * The switchable modules. Listen is always there, said in words rather than shown as a switch

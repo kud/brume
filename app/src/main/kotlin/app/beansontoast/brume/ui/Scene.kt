@@ -362,17 +362,20 @@ private fun Disc(ui: PlayerUi, ring: Float?, @StringRes word: Int?, onClick: () 
             val box = Size(size.width - stroke, size.height - stroke)
             if (ring != null) drawArc(ink, -90f, 360f * ring, false, Offset(inset, inset), box, style = Stroke(stroke, cap = StrokeCap.Round))
         }
-        // With a sound, a light disc with a hairline and the ink mark; without, only its outline and a +.
+        // With a sound, a crisp elevated disc with a brass or hairline border; without, an outline and a +.
         Box(
             Modifier.size(DISC).clip(CircleShape)
-                .then(if (has) Modifier.background(scheme.surfaceContainerLowest.copy(alpha = 0.85f)).border(1.dp, scheme.outlineVariant, CircleShape)
-                    else Modifier.border(1.dp, scheme.outline, CircleShape))
+                .then(
+                    if (has) Modifier.background(scheme.surfaceContainerLowest)
+                        .border(if (ui.playing) 2.dp else 1.5.dp, if (ui.playing) scheme.primary else scheme.outline, CircleShape)
+                    else Modifier.background(scheme.surfaceContainerLowest.copy(alpha = 0.6f)).border(1.5.dp, scheme.outline, CircleShape),
+                )
                 .clickable(role = Role.Button, onClickLabel = label, onClick = onClick).semantics { contentDescription = label },
             contentAlignment = Alignment.Center,
         ) {
             when {
-                !has -> Icon(painterResource(R.drawable.ic_plus), null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(32.dp))
-                ui.playing -> Icon(painterResource(R.drawable.ic_pause), null, tint = scheme.onSurface, modifier = Modifier.size(36.dp))
+                !has -> Icon(painterResource(R.drawable.ic_plus), null, tint = scheme.onSurface, modifier = Modifier.size(32.dp))
+                ui.playing -> Icon(painterResource(R.drawable.ic_pause), null, tint = scheme.primary, modifier = Modifier.size(36.dp))
                 else -> Icon(painterResource(R.drawable.ic_play), null, tint = scheme.onSurface, modifier = Modifier.size(40.dp))
             }
         }
@@ -404,9 +407,9 @@ private fun VolumeTrack(levels: List<Float>, set: (List<Float>) -> Unit, word: S
     ) {
         Text(stringResource(R.string.volume_3), style = MaterialTheme.typography.labelMedium, color = muted)
         Canvas(Modifier.padding(vertical = 6.dp).width(8.dp).height(120.dp)) {
-            val x = size.width / 2; val w = 3.dp.toPx()
-            drawLine(muted.copy(alpha = 0.35f), Offset(x, 0f), Offset(x, size.height), w, StrokeCap.Round)
-            drawLine(ink.copy(alpha = 0.8f), Offset(x, size.height * (1 - loudest)), Offset(x, size.height), w, StrokeCap.Round)
+            val x = size.width / 2; val w = 3.5.dp.toPx()
+            drawLine(muted.copy(alpha = 0.4f), Offset(x, 0f), Offset(x, size.height), w, StrokeCap.Round)
+            drawLine(ink, Offset(x, size.height * (1 - loudest)), Offset(x, size.height), w, StrokeCap.Round)
         }
         Text(stringResource(R.string.volume_1), style = MaterialTheme.typography.labelMedium, color = muted)
     }
@@ -419,19 +422,20 @@ private fun Pill(
     label: String?, role: Role = Role.Button, enabled: Boolean = true, onClick: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val ink = if (on) scheme.onSecondaryContainer else scheme.onSurface
+    val ink = scheme.onSurface
     Row(
         Modifier.heightIn(min = 52.dp).clip(CircleShape)
-            .background(if (on) scheme.secondaryContainer else scheme.surfaceContainer)
+            .background(scheme.surfaceContainerLowest)
+            .border(if (on) 1.5.dp else 1.dp, if (on) scheme.primary else scheme.outline, CircleShape)
             .then(if (role == Role.RadioButton) Modifier.selectable(on, enabled = enabled, role = role, onClick = onClick) else Modifier.clickable(enabled = enabled, role = role, onClick = onClick))
             .then(if (label != null) Modifier.semantics(mergeDescendants = true) { contentDescription = label } else Modifier)
             .padding(start = if (thumb != null) 6.dp else 16.dp, end = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (thumb != null) Canvas(Modifier.size(40.dp).clip(CircleShape).background(scheme.surfaceContainerHigh)) { thumb(ink.copy(alpha = 0.7f)) }
+        if (thumb != null) Canvas(Modifier.size(40.dp).clip(CircleShape).background(scheme.surfaceContainer)) { thumb(ink.copy(alpha = 0.85f)) }
         // The check keeps its room when off and the name is laid out in both weights, so choosing a
-        // rhythm never changes a pill's width and the row never reflows (Iris, 2026-11-01).
-        Icon(painterResource(app.beansontoast.design.R.drawable.ic_check), null, tint = ink,
+        // rhythm never changes a pill's width and the row never reflows.
+        Icon(painterResource(app.beansontoast.design.R.drawable.ic_check), null, tint = scheme.primary,
             modifier = Modifier.padding(start = if (thumb != null) 8.dp else 0.dp, end = 6.dp).size(16.dp).alpha(calmAlpha(on, Motion.QUICK)))
         WeightSwap(name, on, onStyle = MaterialTheme.typography.labelLarge, onColor = ink)
     }

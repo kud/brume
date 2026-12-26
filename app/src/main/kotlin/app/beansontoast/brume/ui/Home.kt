@@ -83,15 +83,15 @@ fun HomeScreen(fns: List<Fn>, onOpen: (Fn) -> Unit, mini: (@Composable () -> Uni
         Landscape(Land.HOME)
         Column(
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 6.dp),
+                .padding(horizontal = 20.dp, vertical = 8.dp),
         ) {
             // Editorial header: serif wordmark + compact sleeping cat + hairline settings button.
             Row(
-                Modifier.fillMaxWidth().padding(top = 2.dp, bottom = if (compact) 8.dp else 12.dp),
+                Modifier.fillMaxWidth().padding(top = 4.dp, bottom = if (compact) 10.dp else 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Column(Modifier.weight(1f).padding(end = 6.dp)) {
+                Column(Modifier.weight(1f).padding(end = 8.dp)) {
                     Text(
                         stringResource(R.string.app_name).lowercase(),
                         style = MaterialTheme.typography.headlineLarge,
@@ -104,10 +104,11 @@ fun HomeScreen(fns: List<Fn>, onOpen: (Fn) -> Unit, mini: (@Composable () -> Uni
                         color = scheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp),
                     )
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SleepingCatAlcove(Modifier.size(width = 88.dp, height = 34.dp), compact = true)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SleepingCatAlcove(Modifier.size(width = 86.dp, height = 34.dp), compact = true)
                     val settings = stringResource(R.string.settings_title)
                     Box(
                         Modifier.size(48.dp).clip(CircleShape)
@@ -116,7 +117,7 @@ fun HomeScreen(fns: List<Fn>, onOpen: (Fn) -> Unit, mini: (@Composable () -> Uni
                         contentAlignment = Alignment.Center,
                     ) {
                         Box(
-                            Modifier.size(38.dp).clip(CircleShape)
+                            Modifier.size(40.dp).clip(CircleShape)
                                 .background(scheme.surfaceContainerLowest)
                                 .border(1.dp, scheme.outline, CircleShape),
                             contentAlignment = Alignment.Center,
@@ -127,9 +128,9 @@ fun HomeScreen(fns: List<Fn>, onOpen: (Fn) -> Unit, mini: (@Composable () -> Uni
                 }
             }
 
-            // Hero duo: Dormir & Se poser side by side for effortless 3 a.m. reach.
+            // Hero duo: Dormir & Se poser side by side as crisp elevated paper cards.
             if (heroes.isNotEmpty()) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     heroes.forEach { fn ->
                         HeroCard(fn, compact = compact, modifier = Modifier.weight(1f)) { onOpen(fn) }
                     }
@@ -138,18 +139,18 @@ fun HomeScreen(fns: List<Fn>, onOpen: (Fn) -> Unit, mini: (@Composable () -> Uni
 
             // Editorial group 1: Pratiques (Breathe, Meditate, Tones)
             if (practices.isNotEmpty()) {
-                GroupEyebrow(stringResource(R.string.home_group_practices), Modifier.padding(top = if (compact) 8.dp else 12.dp, bottom = 4.dp))
+                GroupEyebrow(stringResource(R.string.home_group_practices), Modifier.padding(top = if (compact) 10.dp else 16.dp, bottom = 6.dp))
                 EditorialGroup(practices, compact = compact, onOpen = onOpen)
             }
 
             // Editorial group 2: Suivi & Savoir (Finder, Journal, Learn)
             if (track.isNotEmpty()) {
-                GroupEyebrow(stringResource(R.string.home_group_track), Modifier.padding(top = if (compact) 8.dp else 12.dp, bottom = 4.dp))
+                GroupEyebrow(stringResource(R.string.home_group_track), Modifier.padding(top = if (compact) 10.dp else 16.dp, bottom = 6.dp))
                 EditorialGroup(track, compact = compact, onOpen = onOpen)
             }
 
             Spacer(Modifier.weight(1f))
-            if (mini != null) Box(Modifier.padding(top = 6.dp)) { mini() }
+            if (mini != null) Box(Modifier.padding(top = 8.dp)) { mini() }
             Spacer(Modifier.height(4.dp))
         }
     }
@@ -159,7 +160,7 @@ fun HomeScreen(fns: List<Fn>, onOpen: (Fn) -> Unit, mini: (@Composable () -> Uni
 private fun GroupEyebrow(text: String, modifier: Modifier = Modifier) {
     Text(
         text.uppercase(),
-        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp, fontWeight = FontWeight.Medium),
+        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp, fontWeight = FontWeight.SemiBold),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
         modifier = modifier.padding(horizontal = 4.dp),
@@ -169,21 +170,20 @@ private fun GroupEyebrow(text: String, modifier: Modifier = Modifier) {
 @Composable
 private fun HeroCard(fn: Fn, compact: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(18.dp)
-    val accent = fn == Fn.SLEEP
+    val shape = RoundedCornerShape(20.dp)
     Column(
         modifier.clip(shape)
-            .background(if (accent) scheme.surfaceContainerLowest else scheme.surfaceContainerLow)
-            .border(1.dp, if (accent) scheme.outline else scheme.outlineVariant, shape)
+            .background(scheme.surfaceContainerLowest)
+            .border(1.dp, scheme.outline, shape)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 13.dp, vertical = if (compact) 10.dp else 12.dp),
-        verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
+            .padding(horizontal = 14.dp, vertical = if (compact) 11.dp else 14.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             FnSymbol(fn, Modifier.size(if (compact) 36.dp else 40.dp))
             Text("›", style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant)
         }
-        Column {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 stringResource(fn.title),
                 style = MaterialTheme.typography.titleLarge,
@@ -206,26 +206,26 @@ private fun HeroCard(fn: Fn, compact: Boolean, modifier: Modifier, onClick: () -
 @Composable
 private fun EditorialGroup(items: List<Fn>, compact: Boolean, onOpen: (Fn) -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(18.dp)
     Column(
         Modifier.fillMaxWidth().clip(shape)
             .background(scheme.surfaceContainerLowest)
-            .border(1.dp, scheme.outlineVariant, shape),
+            .border(1.dp, scheme.outline, shape),
     ) {
         items.forEachIndexed { index, fn ->
-            if (index > 0) HorizontalDivider(Modifier.padding(start = 58.dp, end = 12.dp), color = scheme.outlineVariant)
+            if (index > 0) HorizontalDivider(Modifier.padding(start = 62.dp, end = 14.dp), color = scheme.outlineVariant)
             Row(
                 Modifier.fillMaxWidth()
-                    .heightIn(min = if (compact) 50.dp else 54.dp)
+                    .heightIn(min = if (compact) 52.dp else 56.dp)
                     .clickable(role = Role.Button) { onOpen(fn) }
-                    .padding(horizontal = 12.dp, vertical = if (compact) 6.dp else 8.dp),
+                    .padding(horizontal = 14.dp, vertical = if (compact) 7.dp else 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                FnSymbol(fn, Modifier.size(34.dp))
-                Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
+                FnSymbol(fn, Modifier.size(36.dp))
+                Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Text(
                         stringResource(fn.title),
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = scheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

@@ -121,10 +121,10 @@ class Settings(context: Context) {
         get() = prefs.getInt(BREATH_ROUNDS, 7)
         set(v) = prefs.edit().putInt(BREATH_ROUNDS, v).apply()
     var breathVoice: Boolean
-        get() = prefs.getBoolean(BREATH_VOICE, true)
+        get() = prefs.getBoolean(BREATH_VOICE, false)
         set(v) = prefs.edit().putBoolean(BREATH_VOICE, v).apply()
     var meditationVoice: Boolean
-        get() = prefs.getBoolean(MEDITATION_VOICE, true)
+        get() = prefs.getBoolean(MEDITATION_VOICE, false)
         set(v) = prefs.edit().putBoolean(MEDITATION_VOICE, v).apply()
     /** True once the note on holding the breath has been read, before the first technique with a hold. */
     var holdNoteSeen: Boolean

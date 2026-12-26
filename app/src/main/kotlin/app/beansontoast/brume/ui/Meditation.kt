@@ -10,8 +10,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +19,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -56,6 +56,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -100,8 +101,7 @@ data class MeditationSetup(
     val minutes: Int = 5,
     val haptics: Boolean = true,
     val sound: Boolean = false,
-    /** A few spoken lines over a guided session; the bells stay either way. */
-    val voice: Boolean = true,
+    val voice: Boolean = false,
     /** Optional gentle interval bell (minutes) for unguided sits; null means start & end only. */
     val intervalMinutes: Int? = null,
 ) {
@@ -212,7 +212,6 @@ internal fun RestingOrb(seconds: Double, still: Boolean, modifier: Modifier = Mo
  *  - Reserved 2-line practice description, duration chips, options link (voice picker, interval
  *    bells, haptics, background sound), and Start.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MeditateScreen(
     setup: MeditationSetup,
@@ -229,30 +228,29 @@ fun MeditateScreen(
     val still = previewAt != null || reduced
     val clock = rememberSeconds(still)
     var open by rememberSaveable { mutableStateOf(options) }
-    var voiceOpen by rememberSaveable { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(bottom = LocalChromeBottom.current + 10.dp)) {
-            RestingOrb(previewAt ?: clock, still = reduced && previewAt == null, modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 28.dp)) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 20.dp).padding(bottom = LocalChromeBottom.current + 12.dp)) {
+            RestingOrb(previewAt ?: clock, still = reduced && previewAt == null, modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp)) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     ZenPebblesAlcove(Modifier.size(width = 72.dp, height = 32.dp), still = still)
-                    Text(stringResource(R.string.breath_minutes, setup.length), style = MaterialTheme.typography.titleLarge.tabular(), textAlign = TextAlign.Center)
+                    Text(stringResource(R.string.breath_minutes, setup.length), style = MaterialTheme.typography.titleLarge.tabular(), color = scheme.onSurface, textAlign = TextAlign.Center)
                 }
             }
-            val blockShape = RoundedCornerShape(16.dp)
+            val blockShape = RoundedCornerShape(18.dp)
             Column(
-                Modifier.fillMaxWidth().padding(top = 4.dp).clip(blockShape)
-                    .background(scheme.surfaceContainerLow.copy(alpha = 0.86f))
-                    .border(1.dp, scheme.outlineVariant, blockShape)
-                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                Modifier.fillMaxWidth().padding(top = 8.dp).clip(blockShape)
+                    .background(scheme.surfaceContainerLowest)
+                    .border(1.dp, scheme.outline, blockShape)
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
             ) {
                 Text(
                     stringResource(R.string.med_choose),
                     style = MaterialTheme.typography.labelMedium,
                     color = scheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 10.dp, top = 2.dp, bottom = 2.dp).semantics { heading() },
+                    modifier = Modifier.padding(start = 10.dp, top = 2.dp, bottom = 4.dp).semantics { heading() },
                 )
-                Column(Modifier.fillMaxWidth().selectableGroup()) {
+                Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Meditation.entries.forEach { m ->
                         RhythmRow(stringResource(m.title()), null, setup.meditation == m, compact = true) {
                             onChange(setup.copy(meditation = m))
@@ -262,7 +260,7 @@ fun MeditateScreen(
             }
             Crossfade(
                 setup.meditation,
-                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp),
                 animationSpec = Motion.tween(Motion.QUICK),
                 label = "hint",
             ) { m ->
@@ -280,20 +278,24 @@ fun MeditateScreen(
                 style = MaterialTheme.typography.labelMedium,
                 color = scheme.onSurfaceVariant,
                 maxLines = 1,
-                modifier = Modifier.padding(start = 8.dp, bottom = 4.dp),
+                modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
             )
-            FlowRow(
-                Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+            Row(
+                Modifier.fillMaxWidth().selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 setup.meditation.lengths.forEach { m ->
-                    SelectChip(stringResource(R.string.breath_minutes, m), setup.length == m, { onChange(setup.copy(minutes = m)) })
+                    DurationChip(
+                        label = stringResource(R.string.breath_minutes, m),
+                        selected = setup.length == m,
+                        onClick = { onChange(setup.copy(minutes = m)) },
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp))
-                    .clickable(role = Role.Button) { open = true }.padding(horizontal = 8.dp),
+                Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+                    .clickable(role = Role.Button) { open = true }.padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(stringResource(R.string.med_options), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant, modifier = Modifier.weight(1f))
@@ -301,7 +303,7 @@ fun MeditateScreen(
             }
             Button(
                 onStart,
-                Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 50.dp),
+                Modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 52.dp),
                 shape = RoundedCornerShape(16.dp),
             ) {
                 Icon(painterResource(R.drawable.ic_play), null, modifier = Modifier.size(20.dp))
@@ -311,18 +313,9 @@ fun MeditateScreen(
 
         QuietSheet(open, { open = false }, stringResource(R.string.med_options)) {
             val guided = setup.meditation.guided != null
-            if (guided) {
-                VoiceRow(setup.voice, voice, R.string.voice_med_summary) { onChange(setup.copy(voice = it)) }
-                if (voicePicker != null) {
-                    HorizontalDivider(color = scheme.outlineVariant)
-                    NavRow(stringResource(R.string.voice_configure), trailing = voiceSummaryLabel(voicePicker)) {
-                        open = false
-                        voiceOpen = true
-                    }
-                }
-            } else {
+            if (!guided) {
                 // Silent timer: offer optional gentle interval bell (none / every 5 min).
-                Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.med_interval_title), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         SelectChip(stringResource(R.string.med_interval_none), setup.intervalMinutes == null, { onChange(setup.copy(intervalMinutes = null)) }, Modifier.weight(1f))
@@ -341,22 +334,16 @@ fun MeditateScreen(
                 stringResource(R.string.med_bells_note) + " " + stringResource(R.string.med_stop_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = scheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 6.dp),
+                modifier = Modifier.padding(top = 8.dp),
             )
-        }
-
-        if (voicePicker != null) {
-            QuietSheet(voiceOpen, { voiceOpen = false }, stringResource(R.string.voice_settings_title)) {
-                VoiceLines(voicePicker)
-            }
         }
     }
 }
 
 /**
- * A meditation, full screen, eyes closed: soft bells, sparse offline spoken lines with gentle
- * on-screen captions, monotonic elapsed clock (immune to NTP jumps), and [active] guard so an
- * exiting crossfade never rings a bell or speaks after End.
+ * A meditation, full screen, eyes closed: soft bells, calm written guidance cues on screen,
+ * monotonic elapsed clock (immune to NTP jumps), and [active] guard so an exiting crossfade
+ * never rings a bell after End.
  */
 @Composable
 fun MeditationSession(
@@ -401,17 +388,17 @@ fun MeditationSession(
     val scheme = MaterialTheme.colorScheme
     val muted = scheme.onSurfaceVariant
     val fade = if (night) 0.7f else 1f
-    val dim = if (place.done) 0f else 0.86f * (1f - place.light(timeline))
+    val dim = if (place.done) 0f else 0.84f * (1f - place.light(timeline))
     Column(
         Modifier.fillMaxSize().background(scheme.background)
             .drawWithContent { drawContent(); if (dim > 0f) drawRect(Color.Black, alpha = dim) }
-            .safeDrawingPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+            .safeDrawingPadding().padding(horizontal = 20.dp, vertical = 10.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             val end = stringResource(R.string.breath_end)
             TextButton(onClick = onEnd, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = end }) {
-                Icon(painterResource(R.drawable.ic_close), null, tint = muted, modifier = Modifier.size(20.dp))
-                Text(end, style = MaterialTheme.typography.labelLarge, color = muted, modifier = Modifier.padding(start = 6.dp))
+                Icon(painterResource(R.drawable.ic_close), null, tint = scheme.onSurface, modifier = Modifier.size(20.dp))
+                Text(end, style = MaterialTheme.typography.labelLarge, color = scheme.onSurface, modifier = Modifier.padding(start = 6.dp))
             }
             if (!place.done) {
                 val left = kotlin.math.ceil(place.totalLeft).toInt()
@@ -441,7 +428,7 @@ fun MeditationSession(
                 style = MaterialTheme.typography.bodyLarge,
                 color = muted,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
             )
             OutlinedButton(onEnd, Modifier.align(Alignment.CenterHorizontally).padding(top = 24.dp, bottom = 32.dp).heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.breath_back))
@@ -453,7 +440,7 @@ fun MeditationSession(
                     if (id != null) Text(
                         stringResource(id),
                         style = MaterialTheme.typography.titleLarge,
-                        color = muted,
+                        color = scheme.onSurface.copy(alpha = 0.88f),
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -461,14 +448,14 @@ fun MeditationSession(
                 val line = guide?.current(elapsed ?: clock, CAPTION_SECONDS)?.what
                 Crossfade(
                     line,
-                    Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp, start = 8.dp, end = 8.dp),
+                    Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp, start = 12.dp, end = 12.dp),
                     animationSpec = tween(if (reduced) 0 else 1500),
                     label = "line",
                 ) { l ->
                     if (l != null) Text(
                         stringResource(l.text()),
                         style = MaterialTheme.typography.bodyLarge,
-                        color = muted,
+                        color = scheme.onSurface.copy(alpha = 0.86f),
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
                     )
@@ -481,3 +468,50 @@ fun MeditationSession(
 
 /** How long a spoken line stays written on screen, in seconds. */
 private const val CAPTION_SECONDS = 14.0
+
+/**
+ * Compact duration chip for a four-item horizontal row: keeps full labels ("5 min", "15 min")
+ * unclipped at 360 dp while marking selection without relying on colour alone (thicker border,
+ * heavier type weight, and an underline bar).
+ */
+@Composable
+private fun DurationChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(14.dp)
+    Box(
+        modifier
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .background(if (selected) scheme.primaryContainer else scheme.surfaceContainerLowest)
+            .border(if (selected) 1.5.dp else 1.dp, if (selected) scheme.primary else scheme.outline, shape)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelLarge.tabular().copy(
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                ),
+                color = if (selected) scheme.onPrimaryContainer else scheme.onSurface,
+                maxLines = 1,
+                softWrap = false,
+                textAlign = TextAlign.Center,
+            )
+            Box(
+                Modifier
+                    .width(18.dp)
+                    .height(2.dp)
+                    .clip(RoundedCornerShape(1.dp))
+                    .background(if (selected) scheme.primary else Color.Transparent),
+            )
+        }
+    }
+}
+
