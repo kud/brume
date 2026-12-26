@@ -267,10 +267,15 @@ private fun ScenePage(
                 }
             }
             } }
-            if (scene == Scene.SLEEP) {
-                SleepingCatAlcove(Modifier.padding(top = 8.dp).size(width = 104.dp, height = 40.dp))
-            } else if (scene == Scene.SETTLE) {
-                SteamingTeacupAlcove(Modifier.padding(top = 8.dp).size(width = 80.dp, height = 40.dp))
+            if (scene != Scene.TONES) {
+                val dioramaLayers = suggestion?.layers ?: ui.mix
+                SoundscapeDiorama(
+                    layers = dioramaLayers,
+                    levels = ui.levels,
+                    playing = ui.playing,
+                    showCat = true,
+                    modifier = Modifier.padding(top = 6.dp).size(width = 216.dp, height = 56.dp),
+                )
             }
             Spacer(Modifier.height(10.dp))
         }
