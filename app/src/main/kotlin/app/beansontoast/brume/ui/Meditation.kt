@@ -102,6 +102,7 @@ data class MeditationSetup(
     val haptics: Boolean = true,
     val sound: Boolean = false,
     val voice: Boolean = false,
+    val music: Boolean = false,
     /** Optional gentle interval bell (minutes) for unguided sits; null means start & end only. */
     val intervalMinutes: Int? = null,
 ) {
@@ -202,15 +203,14 @@ data class MeditationSetup(
 internal fun RestingOrb(seconds: Double, still: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit = {}) {
     val t = if (still) 0.0 else seconds
     val swell = if (still) 0.5f else 0.5f + 0.06f * kotlin.math.sin(2 * Math.PI * t / 16.0).toFloat()
-    BreathOrb(swell, holding = true, seconds = t * 0.5, modifier = modifier, content = content)
+    BreathOrb(swell, holding = true, seconds = t * 0.5, modifier = modifier, accent = brumePigments().meditateAccent, content = content)
 }
 
 /**
  * Méditer's own screen, one frame, zero scroll:
- *  - Resting orb cradling the living ZenPebblesAlcove and session length.
- *  - Framed Vélin practice card listing all 5 practices (4 guided + silent timer).
- *  - Reserved 2-line practice description, duration chips, options link (voice picker, interval
- *    bells, haptics, background sound), and Start.
+ *  - Resting celadon-mandala orb cradling the living ZenPebblesAlcove and session length.
+ *  - Soft elevated Vélin practice card listing all 5 practices (4 guided + silent timer).
+ *  - Reserved 2-line practice description, compact duration chips, options link, and organic pill Start.
  */
 @Composable
 fun MeditateScreen(
@@ -224,6 +224,7 @@ fun MeditateScreen(
     voicePicker: VoicePickerState? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val pigments = brumePigments()
     val reduced = rememberReducedMotion()
     val still = previewAt != null || reduced
     val clock = rememberSeconds(still)
@@ -231,17 +232,17 @@ fun MeditateScreen(
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().padding(horizontal = 20.dp).padding(bottom = LocalChromeBottom.current + 12.dp)) {
-            RestingOrb(previewAt ?: clock, still = reduced && previewAt == null, modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp)) {
+            RestingOrb(previewAt ?: clock, still = reduced && previewAt == null, modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp)) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     ZenPebblesAlcove(Modifier.size(width = 72.dp, height = 32.dp), still = still)
                     Text(stringResource(R.string.breath_minutes, setup.length), style = MaterialTheme.typography.titleLarge.tabular(), color = scheme.onSurface, textAlign = TextAlign.Center)
                 }
             }
-            val blockShape = RoundedCornerShape(18.dp)
+            val blockShape = RoundedCornerShape(22.dp)
             Column(
                 Modifier.fillMaxWidth().padding(top = 8.dp).clip(blockShape)
-                    .background(scheme.surfaceContainerLowest)
-                    .border(1.dp, scheme.outline, blockShape)
+                    .background(scheme.surfaceContainerLowest.copy(alpha = 0.96f))
+                    .border(0.75.dp, pigments.cardBorder, blockShape)
                     .padding(horizontal = 6.dp, vertical = 6.dp),
             ) {
                 Text(
@@ -294,17 +295,39 @@ fun MeditateScreen(
                 }
             }
             Row(
-                Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
-                    .clickable(role = Role.Button) { open = true }.padding(horizontal = 4.dp),
+                Modifier.fillMaxWidth().padding(top = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(stringResource(R.string.med_options), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                Text("›", style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant)
+                val feedback = app.beansontoast.brume.playback.LocalFeedback.current
+                ZenMusicToggleChip(
+                    on = setup.music,
+                    onToggle = {
+                        feedback?.confirm()
+                        onChange(setup.copy(music = !setup.music))
+                    },
+                )
+                Row(
+                    Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+                        .clickable(role = Role.Button) { feedback?.tap(); open = true }.padding(horizontal = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    Text(
+                        stringResource(R.string.med_options),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(" →", style = MaterialTheme.typography.labelLarge, color = scheme.primary)
+                }
             }
+            val startFeedback = app.beansontoast.brume.playback.LocalFeedback.current
             Button(
-                onStart,
-                Modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 52.dp),
-                shape = RoundedCornerShape(16.dp),
+                { startFeedback?.confirm(); onStart() },
+                Modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 54.dp),
+                shape = RoundedCornerShape(999.dp),
             ) {
                 Icon(painterResource(R.drawable.ic_play), null, modifier = Modifier.size(20.dp))
                 Text(stringResource(R.string.scene_start), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 8.dp))
@@ -323,6 +346,7 @@ fun MeditateScreen(
                     }
                 }
             }
+            SwitchRow(stringResource(R.string.zen_music_title), stringResource(R.string.zen_music_summary), setup.music) { onChange(setup.copy(music = it)) }
             SwitchRow(stringResource(R.string.med_haptics_guided), stringResource(R.string.med_haptics_guided_summary), setup.haptics) { onChange(setup.copy(haptics = it)) }
             if (soundName != null) SwitchRow(stringResource(R.string.breath_sound), stringResource(R.string.breath_sound_summary, soundName), setup.sound) {
                 onChange(setup.copy(sound = it))
@@ -482,13 +506,14 @@ private fun DurationChip(
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(14.dp)
+    val pigments = brumePigments()
+    val shape = RoundedCornerShape(16.dp)
     Box(
         modifier
             .heightIn(min = 48.dp)
             .clip(shape)
-            .background(if (selected) scheme.primaryContainer else scheme.surfaceContainerLowest)
-            .border(if (selected) 1.5.dp else 1.dp, if (selected) scheme.primary else scheme.outline, shape)
+            .background(if (selected) scheme.primaryContainer else scheme.surfaceContainerLowest.copy(alpha = 0.96f))
+            .border(if (selected) 1.5.dp else 0.75.dp, if (selected) scheme.primary else pigments.cardBorder, shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 4.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,

@@ -66,12 +66,13 @@ fun FnFrame(
     title: String? = null,
     onBack: (() -> Unit)? = null,
     land: Land = Land.QUIET,
+    mood: LandMood = LandMood.DEFAULT,
     content: @Composable () -> Unit,
 ) {
     val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val inner = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<InnerClaim?>(null) }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        Landscape(land)
+        Landscape(land, mood = mood)
         CompositionLocalProvider(LocalChromeBottom provides nav, LocalInnerBack provides inner) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
                 val claimed = inner.value
@@ -85,12 +86,13 @@ fun FnFrame(
 }
 
 /**
- * The ✕ home (or ‹ back, for a page inside a function), top-left, a 48 dp target inside a quiet
- * engraved circle, with the screen's serif name centred on the same row.
+ * The ✕ home (or ‹ back, for a page inside a function), top-left, a 48 dp target inside a soft
+ * tactile ceramic disc, with the screen's serif name centred on the same row.
  */
 @Composable
 fun CloseBar(title: String?, onClose: () -> Unit, back: Boolean = false) {
     val scheme = MaterialTheme.colorScheme
+    val pigments = brumePigments()
     val close = stringResource(if (back) R.string.learn_back else R.string.home_close)
     Box(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 14.dp)) {
         Box(
@@ -100,9 +102,9 @@ fun CloseBar(title: String?, onClose: () -> Unit, back: Boolean = false) {
             contentAlignment = Alignment.Center,
         ) {
             Box(
-                Modifier.size(38.dp).clip(CircleShape)
-                    .background(scheme.surfaceContainerLowest)
-                    .border(1.dp, scheme.outline, CircleShape),
+                Modifier.size(40.dp).clip(CircleShape)
+                    .background(scheme.surfaceContainerLowest.copy(alpha = 0.92f))
+                    .border(0.75.dp, pigments.cardBorder, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(painterResource(if (back) R.drawable.ic_back else R.drawable.ic_close), null, tint = scheme.onSurface, modifier = Modifier.size(18.dp))
@@ -121,42 +123,42 @@ fun CloseBar(title: String?, onClose: () -> Unit, back: Boolean = false) {
 }
 
 /**
- * The sound playing, on Home: warm paper bar with a crisp hairline, brass indicator dot,
- * mix title, and an outlined Pause pill. Tapping the title reopens its scene.
+ * The sound playing, on Home: sculpted warm sumi-ink dock with glowing brass pulse dot, mix title,
+ * and tactile Pause pill. Tapping the title reopens its scene.
  */
 @Composable
 fun MiniPlayer(name: String, onPause: () -> Unit, onOpen: () -> Unit = {}) {
-    val scheme = MaterialTheme.colorScheme
+    val pigments = brumePigments()
     val pause = stringResource(R.string.action_pause)
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(20.dp)
     val pill = RoundedCornerShape(999.dp)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(shape)
-            .background(scheme.surfaceContainerLowest)
-            .border(1.dp, scheme.outline, shape),
+            .background(pigments.sleepTop)
+            .border(0.75.dp, pigments.sleepBorder, shape),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
             Modifier.weight(1f).heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onOpen)
-                .padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                .padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
             verticalArrangement = Arrangement.Center,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(Modifier.size(6.dp).clip(CircleShape).background(scheme.primary))
-                Text(stringResource(R.string.home_playing), style = MaterialTheme.typography.labelSmall, color = scheme.primary)
+                Box(Modifier.size(6.dp).clip(CircleShape).background(pigments.sleepAccent))
+                Text(stringResource(R.string.home_playing), style = MaterialTheme.typography.labelSmall, color = pigments.sleepAccent)
             }
-            Text(name, style = MaterialTheme.typography.titleSmall, color = scheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(name, style = MaterialTheme.typography.titleSmall, color = pigments.sleepInk, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Row(
-            Modifier.padding(end = 8.dp).heightIn(min = 40.dp).clip(pill)
-                .background(scheme.surfaceContainerLow)
-                .border(1.dp, scheme.outlineVariant, pill)
+            Modifier.padding(end = 10.dp).heightIn(min = 40.dp).clip(pill)
+                .background(pigments.sleepAccent.copy(alpha = 0.16f))
+                .border(0.75.dp, pigments.sleepAccent.copy(alpha = 0.45f), pill)
                 .clickable(role = Role.Button, onClick = onPause)
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(painterResource(R.drawable.ic_pause), null, tint = scheme.onSurface, modifier = Modifier.size(16.dp))
-            Text(pause, style = MaterialTheme.typography.labelLarge, color = scheme.onSurface, modifier = Modifier.padding(start = 6.dp))
+            Icon(painterResource(R.drawable.ic_pause), null, tint = pigments.sleepAccent, modifier = Modifier.size(16.dp))
+            Text(pause, style = MaterialTheme.typography.labelLarge, color = pigments.sleepInk, modifier = Modifier.padding(start = 6.dp))
         }
     }
 }

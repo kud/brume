@@ -113,6 +113,7 @@ data class BreathSetup(
     val haptics: Boolean = true,
     val sound: Boolean = false,
     val voice: Boolean = false,
+    val music: Boolean = false,
 ) {
     val pattern: Pattern get() = technique.pattern(variants[technique])
     val byRounds: Boolean get() = technique.length.unit == LengthUnit.ROUNDS
@@ -243,6 +244,7 @@ private fun BreathSessionOptions(
     onOpenVoice: (() -> Unit)? = null,
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    SwitchRow(stringResource(R.string.zen_music_title), stringResource(R.string.zen_music_summary), setup.music) { onChange(setup.copy(music = it)) }
     SwitchRow(stringResource(R.string.breath_haptics), stringResource(R.string.breath_haptics_summary), setup.haptics) { onChange(setup.copy(haptics = it)) }
     if (soundName != null) SwitchRow(stringResource(R.string.breath_sound), stringResource(R.string.breath_sound_summary, soundName), setup.sound) {
         onChange(setup.copy(sound = it))
@@ -428,48 +430,115 @@ fun BreathSession(
  * drifts less in a hold. Lightness and size carry it, never hue. [content] sits at its centre and never moves.
  */
 @Composable
-fun BreathOrb(fullness: Float, holding: Boolean, seconds: Double, modifier: Modifier = Modifier, content: @Composable () -> Unit = {}) {
+fun BreathOrb(
+    fullness: Float,
+    holding: Boolean,
+    seconds: Double,
+    modifier: Modifier = Modifier,
+    accent: Color = MaterialTheme.colorScheme.primary,
+    content: @Composable () -> Unit = {},
+) {
     val night = duskTheme()
-    val scheme = MaterialTheme.colorScheme
-    val inner = if (night) Color(0xFF2E2720) else Color(0xFFFFFDF9)
-    val edge = if (night) Color(0xFF1F1B16) else Color(0xFFE0D4C0)
-    val back = if (night) Color(0xFF3A2F24) else Color(0xFFE7DBC8)
-    val glow = if (night) Color(0xFF6B4E32) else Color(0xFFF6EFE1)
-    val light = if (night) Color(0xFFEBD0AC).copy(alpha = 0.24f) else Color(0xFFFFFFFF).copy(alpha = 0.90f)
-    val rim = if (night) scheme.primary.copy(alpha = 0.52f) else scheme.primary.copy(alpha = 0.36f)
+    val inner = if (night) Color(0xFF2D261F) else Color(0xFFFFFDF9)
+    val edge = if (night) Color(0xFF1D1915) else Color(0xFFE6DAC7)
+    val back = if (night) accent.copy(alpha = 0.18f) else accent.copy(alpha = 0.14f)
+    val glow = accent
+    val light = if (night) Color(0xFFEED5B3).copy(alpha = 0.24f) else Color(0xFFFFFFFF).copy(alpha = 0.92f)
+    val rim = if (night) accent.copy(alpha = 0.56f) else accent.copy(alpha = 0.44f)
     Box(modifier, contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
-            val r = size.minDimension / 2 * 0.86f * (0.64f + 0.36f * fullness)
+            val baseR = size.minDimension / 2f * 0.78f
+            val r = baseR * (0.66f + 0.34f * fullness)
             val t = seconds.toFloat()
             val wob = if (holding) 0.35f else 1f
-            drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = if (night) 0.30f else 0.85f), glow.copy(alpha = 0f)), center, r * 1.32f), r * 1.32f)
-            drawPath(blob(center + Offset(r * 0.07f, r * 0.05f), r * 1.0f, t + 2.3f, wob), back.copy(alpha = if (night) 0.50f else 0.68f))
+
+            // Concentric Japanese mandala compass rings around the orb.
+            val ringOuter = baseR * 1.15f
+            val ringMid = baseR * 1.03f
+            drawCircle(
+                color = accent.copy(alpha = if (night) 0.18f else 0.20f),
+                radius = ringMid,
+                center = center,
+                style = Stroke(0.9.dp.toPx()),
+            )
+            val dots = 36
+            for (i in 0 until dots) {
+                val a = (i * (360f / dots)) * (PI.toFloat() / 180f) + t * 0.04f
+                val cosA = cos(a)
+                val sinA = sin(a)
+                if (i % 3 == 0) {
+                    val r1 = ringOuter - 6.dp.toPx()
+                    val r2 = ringOuter
+                    drawLine(
+                        color = accent.copy(alpha = if (night) 0.46f else 0.44f),
+                        start = Offset(center.x + r1 * cosA, center.y + r1 * sinA),
+                        end = Offset(center.x + r2 * cosA, center.y + r2 * sinA),
+                        strokeWidth = 1.25.dp.toPx(),
+                        cap = StrokeCap.Round,
+                    )
+                } else {
+                    val rm = ringOuter - 2.5.dp.toPx()
+                    drawCircle(
+                        color = accent.copy(alpha = if (night) 0.26f else 0.24f),
+                        radius = 1.1.dp.toPx(),
+                        center = Offset(center.x + rm * cosA, center.y + rm * sinA),
+                    )
+                }
+            }
+
+            // Warm luminous ambient aura.
+            drawCircle(
+                Brush.radialGradient(
+                    listOf(glow.copy(alpha = if (night) 0.26f else 0.22f), glow.copy(alpha = 0f)),
+                    center,
+                    r * 1.38f,
+                ),
+                r * 1.38f,
+            )
+            drawPath(blob(center + Offset(r * 0.06f, r * 0.05f), r * 1.02f, t + 2.3f, wob), back)
             val main = blob(center, r, t, wob)
-            drawPath(main, Brush.radialGradient(listOf(inner.copy(alpha = 0.98f), edge.copy(alpha = 0.90f)), center = center - Offset(r * 0.24f, r * 0.28f), radius = r * 1.35f))
+            drawPath(
+                main,
+                Brush.radialGradient(
+                    listOf(inner.copy(alpha = 0.98f), edge.copy(alpha = 0.92f)),
+                    center = center - Offset(r * 0.24f, r * 0.28f),
+                    radius = r * 1.35f,
+                ),
+            )
             clipPath(main) {
                 // Soft warm mist banks settled low inside the glass.
-                drawOval(Brush.radialGradient(listOf(light.copy(alpha = light.alpha * 0.65f), light.copy(alpha = 0f)), center + Offset(-r * 0.25f, r * 0.62f), r * 0.7f),
-                    center + Offset(-r * 0.95f, r * 0.32f), Size(r * 1.4f, r * 0.62f))
-                drawOval(Brush.radialGradient(listOf(light.copy(alpha = light.alpha * 0.50f), light.copy(alpha = 0f)), center + Offset(r * 0.45f, r * 0.72f), r * 0.6f),
-                    center + Offset(-r * 0.15f, r * 0.48f), Size(r * 1.25f, r * 0.55f))
+                drawOval(
+                    Brush.radialGradient(listOf(glow.copy(alpha = if (night) 0.24f else 0.16f), glow.copy(alpha = 0f)), center + Offset(-r * 0.2f, r * 0.65f), r * 0.85f),
+                    center + Offset(-r * 0.95f, r * 0.28f),
+                    Size(r * 1.5f, r * 0.68f),
+                )
+                drawOval(
+                    Brush.radialGradient(listOf(light.copy(alpha = light.alpha * 0.55f), light.copy(alpha = 0f)), center + Offset(r * 0.42f, r * 0.72f), r * 0.6f),
+                    center + Offset(-r * 0.15f, r * 0.48f),
+                    Size(r * 1.25f, r * 0.55f),
+                )
                 // Fine specular highlight inside the upper left rim.
-                drawArc(light, 200f, 70f, false, center - Offset(r * 0.8f, r * 0.8f), Size(r * 1.6f, r * 1.6f),
-                    style = Stroke(r * 0.04f, cap = StrokeCap.Round))
+                drawArc(
+                    light, 200f, 70f, false,
+                    center - Offset(r * 0.8f, r * 0.8f), Size(r * 1.6f, r * 1.6f),
+                    style = Stroke(r * 0.04f, cap = StrokeCap.Round),
+                )
             }
-            drawPath(main, rim, style = Stroke(1.5.dp.toPx()))
+            drawPath(main, rim, style = Stroke(1.4.dp.toPx()))
         }
         content()
     }
 }
 
-/** An elevated Vélin card block over the horizon: solid ground, crisp hairline, 18 dp corners. */
+/** An elevated Vélin card block over the horizon: warm paper ground, whisper-fine border, 22 dp corners. */
 @Composable
 internal fun Modifier.frosted(): Modifier {
     val scheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(18.dp)
+    val pigments = brumePigments()
+    val shape = RoundedCornerShape(22.dp)
     return clip(shape)
-        .background(scheme.surfaceContainerLowest)
-        .border(1.dp, scheme.outline, shape)
+        .background(scheme.surfaceContainerLowest.copy(alpha = 0.96f))
+        .border(0.75.dp, pigments.cardBorder, shape)
 }
 
 /** A closed round whose radius wanders a few percent, three slow harmonics, never a spike. */
@@ -498,9 +567,8 @@ internal fun rememberSeconds(still: Boolean): Double {
 }
 
 /**
- * Respirer's own screen: the orb breathing the rhythm chosen, its length at the centre,
- * the five rhythms inside a crisp elevated card (the chosen one has a tinted ground, a brass
- * border and a check, never colour alone), then a link to pace and length, and Start.
+ * Respirer's own screen: the mandala orb breathing the rhythm chosen, its length at the centre,
+ * the five rhythms inside a quiet elevated washi card, then a link to pace and length, and Start.
  */
 @Composable
 fun BreatheScreen(
@@ -515,6 +583,7 @@ fun BreatheScreen(
     voicePicker: VoicePickerState? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val pigments = brumePigments()
     val still = previewAt != null || rememberReducedMotion()
     val clock = rememberSeconds(still)
     val plan = remember(setup) { setup.plan() }
@@ -529,6 +598,7 @@ fun BreatheScreen(
                 moment.phase == Phase.HOLD,
                 if (still && previewAt == null) 0.0 else t,
                 Modifier.weight(1f).fillMaxWidth(),
+                accent = pigments.breathAccent,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     BloomingLotusAlcove(Modifier.size(width = 56.dp, height = 34.dp), still = still)
@@ -552,14 +622,37 @@ fun BreatheScreen(
                 }
             }
             Row(
-                Modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { open = true }
-                    .padding(horizontal = 4.dp),
+                Modifier.fillMaxWidth().padding(top = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(stringResource(R.string.breathe_more), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                Text("›", style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant)
+                val feedback = app.beansontoast.brume.playback.LocalFeedback.current
+                ZenMusicToggleChip(
+                    on = setup.music,
+                    onToggle = {
+                        feedback?.confirm()
+                        onChange(setup.copy(music = !setup.music))
+                    },
+                )
+                Row(
+                    Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+                        .clickable(role = Role.Button) { feedback?.tap(); open = true }
+                        .padding(horizontal = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    Text(
+                        stringResource(R.string.breathe_more),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(" →", style = MaterialTheme.typography.labelLarge, color = scheme.primary)
+                }
             }
-            Button(onStart, Modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 52.dp), shape = RoundedCornerShape(16.dp)) {
+            val startFeedback = app.beansontoast.brume.playback.LocalFeedback.current
+            Button({ startFeedback?.confirm(); onStart() }, Modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 54.dp), shape = RoundedCornerShape(999.dp)) {
                 Icon(painterResource(R.drawable.ic_play), null, modifier = Modifier.size(20.dp))
                 Text(stringResource(R.string.scene_start), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 8.dp))
             }
@@ -576,16 +669,52 @@ fun BreatheScreen(
     }
 }
 
-/** One rhythm: its name and phases; chosen, it gains a tinted ground, a brass border and a check. Both weights laid out at once. */
+/** Compact 1-tap toggle chip for offline generative Zen music mode on Breathe & Meditate. */
+@Composable
+internal fun ZenMusicToggleChip(on: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val pigments = brumePigments()
+    val shape = RoundedCornerShape(999.dp)
+    Row(
+        modifier
+            .heightIn(min = 40.dp)
+            .clip(shape)
+            .background(if (on) scheme.primaryContainer else scheme.surfaceContainerLowest.copy(alpha = 0.92f))
+            .border(if (on) 1.25.dp else 0.75.dp, if (on) scheme.primary else pigments.cardBorder, shape)
+            .clickable(role = Role.Switch, onClick = onToggle)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (on) {
+            Icon(
+                painterResource(app.beansontoast.design.R.drawable.ic_check),
+                null,
+                tint = scheme.primary,
+                modifier = Modifier.size(14.dp),
+            )
+        }
+        Text(
+            stringResource(if (on) R.string.zen_music_on else R.string.zen_music_off),
+            style = MaterialTheme.typography.labelMedium,
+            color = if (on) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
+}
+
+/** One rhythm: its name and phases; chosen, it gains a warm tinted ground, a brass border and a check. Both weights laid out at once. */
 @Composable
 internal fun RhythmRow(name: String, phases: String?, on: Boolean, compact: Boolean = false, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(14.dp)
+    val feedback = app.beansontoast.brume.playback.LocalFeedback.current
+    val shape = RoundedCornerShape(16.dp)
     Row(
         Modifier.fillMaxWidth().heightIn(min = if (compact) 46.dp else 52.dp).clip(shape)
-            .background(if (on) scheme.primaryContainer.copy(alpha = 0.55f) else Color.Transparent)
-            .border(if (on) 1.5.dp else 1.dp, if (on) scheme.primary else Color.Transparent, shape)
-            .selectable(on, role = Role.RadioButton, onClick = onClick)
+            .background(if (on) scheme.primaryContainer.copy(alpha = 0.65f) else Color.Transparent)
+            .border(if (on) 1.25.dp else 0.dp, if (on) scheme.primary.copy(alpha = 0.72f) else Color.Transparent, shape)
+            .selectable(on, role = Role.RadioButton) { feedback?.tap(); onClick() }
             .padding(horizontal = 12.dp, vertical = if (compact) 4.dp else 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -120,7 +120,11 @@ fun LaunchIntroOverlay(intro: LaunchIntro) {
         withFrameNanos { }
         withFrameNanos { }
         intro.covered()
-        val hold = when { intro.kind == IntroKind.COLD && !reduced -> 1100L; intro.kind == IntroKind.COLD -> 700L; else -> 250L }
+        val hold = when {
+            intro.kind == IntroKind.COLD && !reduced -> 2600L
+            intro.kind == IntroKind.COLD -> 1400L
+            else -> 1300L
+        }
         // A tap only shortens the hold: the card still fades, it never cuts.
         kotlinx.coroutines.withTimeoutOrNull(hold) { androidx.compose.runtime.snapshotFlow { skipped }.first { it } }
         androidx.compose.animation.core.animate(1f, 0f, animationSpec = app.beansontoast.design.Motion.tween(app.beansontoast.design.Motion.SLOW)) { v, _ -> alpha = v }

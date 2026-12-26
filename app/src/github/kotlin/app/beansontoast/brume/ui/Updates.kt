@@ -109,6 +109,9 @@ internal fun UpdatesAbout(onOpen: () -> Unit) {
     }
 }
 
+/** Whether this build flavour ships the in-app GitHub updater (true for github, false for fdroid). */
+internal const val HAS_IN_APP_UPDATES: Boolean = true
+
 /**
  * The update sheet. Opened by the automatic check it shows the build found, with Later and
  * Download; opened from About it asks GitHub first. The work belongs to the [Updater], so closing

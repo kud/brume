@@ -361,11 +361,12 @@ internal fun TimerControl(ui: PlayerUi, onTimer: (Int?) -> Unit, @StringRes titl
 @Composable
 internal fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val shape = MaterialTheme.shapes.large
+    val pigments = brumePigments()
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
     Column(
         modifier.fillMaxWidth().clip(shape)
-            .background(scheme.surfaceContainerLowest)
-            .border(1.dp, scheme.outline, shape)
+            .background(scheme.surfaceContainerLowest.copy(alpha = 0.96f))
+            .border(0.75.dp, pigments.cardBorder, shape)
             .padding(18.dp),
     ) { content() }
 }
@@ -796,46 +797,91 @@ fun SettingsScreen(
     onOutput: () -> Unit = {},
     sheet: SettingsSheet? = null,
     voicePicker: VoicePickerState = VoicePickerState(),
+    uiFeedback: Boolean = true,
+    onUiFeedback: (Boolean) -> Unit = {},
+    developerMode: Boolean = false,
+    onDeveloperMode: (Boolean) -> Unit = {},
+    onUpdates: (() -> Unit)? = null,
+    onAbout: (() -> Unit)? = null,
+    onCopyDiagnostic: (() -> Boolean)? = null,
+    diagnosticSummary: String = "",
+    recentEvents: List<String> = emptyList(),
 ) {
     var open by remember { mutableStateOf(sheet) }
+    var copied by remember { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
-    val line = scheme.outlineVariant
-    val cardShape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
+    val pigments = brumePigments()
+    val feedback = app.beansontoast.brume.playback.LocalFeedback.current
+    val line = scheme.outlineVariant.copy(alpha = 0.7f)
+    val cardShape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
     Box(Modifier.fillMaxSize()) {
         Column(
-            Modifier.fillMaxSize().then(gutter).underChrome().padding(top = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            Modifier.fillMaxSize().then(gutter).underChrome().padding(top = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(
                 Modifier.fillMaxWidth().clip(cardShape)
-                    .background(scheme.surfaceContainerLowest)
-                    .border(1.dp, scheme.outline, cardShape)
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                    .background(scheme.surfaceContainerLowest.copy(alpha = 0.96f))
+                    .border(0.75.dp, pigments.cardBorder, cardShape)
+                    .padding(horizontal = 16.dp, vertical = 2.dp),
             ) {
-                SwitchRow(stringResource(R.string.settings_night), stringResource(R.string.settings_night_summary), nightHours, onNightHours)
+                SwitchRow(stringResource(R.string.settings_night), stringResource(R.string.settings_night_summary), nightHours) {
+                    feedback?.tap(); onNightHours(it)
+                }
+                HorizontalDivider(color = line)
+                SwitchRow(stringResource(R.string.settings_feedback), stringResource(R.string.settings_feedback_summary), uiFeedback) {
+                    onUiFeedback(it); if (it) feedback?.confirm()
+                }
                 HorizontalDivider(color = line)
                 val on = listOf(modules.breath, modules.meditation, modules.tones).count { it } + 1
-                NavRow(stringResource(R.string.modules_title), trailing = stringResource(R.string.modules_count, on, 4)) { open = SettingsSheet.MODULES }
+                NavRow(stringResource(R.string.modules_title), trailing = stringResource(R.string.modules_count, on, 4)) {
+                    feedback?.tap(); open = SettingsSheet.MODULES
+                }
                 if (language != null) {
                     HorizontalDivider(color = line)
-                    NavRow(stringResource(R.string.language_title), trailing = languageName(language.tag)) { open = SettingsSheet.LANGUAGE }
+                    NavRow(stringResource(R.string.language_title), trailing = languageName(language.tag)) {
+                        feedback?.tap(); open = SettingsSheet.LANGUAGE
+                    }
                 }
                 if (country != null) {
                     HorizontalDivider(color = line)
-                    NavRow(stringResource(R.string.country_title), trailing = countryName(country.chosen ?: country.guess)) { open = SettingsSheet.COUNTRY }
+                    NavRow(stringResource(R.string.country_title), trailing = countryName(country.chosen ?: country.guess)) {
+                        feedback?.tap(); open = SettingsSheet.COUNTRY
+                    }
                 }
             }
             Column(
                 Modifier.fillMaxWidth().clip(cardShape)
-                    .background(scheme.surfaceContainerLowest)
-                    .border(1.dp, scheme.outline, cardShape)
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                    .background(scheme.surfaceContainerLowest.copy(alpha = 0.96f))
+                    .border(0.75.dp, pigments.cardBorder, cardShape)
+                    .padding(horizontal = 16.dp, vertical = 2.dp),
             ) {
-                NavRow(stringResource(R.string.sync_title), if (sync.hasFolder) syncSummary(sync) else stringResource(R.string.sync_row_off)) { open = SettingsSheet.SYNC }
+                NavRow(stringResource(R.string.sync_title), if (sync.hasFolder) syncSummary(sync) else stringResource(R.string.sync_row_off)) {
+                    feedback?.tap(); open = SettingsSheet.SYNC
+                }
                 HorizontalDivider(color = line)
-                NavRow(stringResource(R.string.import_title)) { open = SettingsSheet.IMPORT }
+                NavRow(stringResource(R.string.import_title)) { feedback?.tap(); open = SettingsSheet.IMPORT }
                 HorizontalDivider(color = line)
-                NavRow(stringResource(R.string.settings_output), onClick = onOutput)
+                NavRow(stringResource(R.string.settings_output)) { feedback?.tap(); onOutput() }
+            }
+            // Quick utility pills: Updates (github flavor), About, and Diagnostic / Developer tools.
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (HAS_IN_APP_UPDATES && onUpdates != null) {
+                    SettingsActionPill(stringResource(R.string.settings_updates), Modifier.weight(1f)) {
+                        feedback?.tap(); onUpdates()
+                    }
+                }
+                if (onAbout != null) {
+                    SettingsActionPill(stringResource(R.string.settings_about), Modifier.weight(1f)) {
+                        feedback?.tap(); onAbout()
+                    }
+                }
+                SettingsActionPill(stringResource(R.string.settings_developer_pill), Modifier.weight(1f)) {
+                    feedback?.tap(); copied = false; open = SettingsSheet.DEVELOPER
+                }
             }
         }
         QuietSheet(open == SettingsSheet.MODULES, { open = null }, stringResource(R.string.modules_title)) { ModuleLines(modules, onModules) }
@@ -843,10 +889,79 @@ fun SettingsScreen(
         if (country != null) QuietSheet(open == SettingsSheet.COUNTRY, { open = null }, stringResource(R.string.country_title)) { CountryChips(country) }
         QuietSheet(open == SettingsSheet.SYNC, { open = null }, stringResource(R.string.sync_title)) { SyncLines(sync, syncMessage, syncActions) }
         QuietSheet(open == SettingsSheet.IMPORT, { open = null }, stringResource(R.string.import_title)) { ImportLines(syncActions, syncMessage) }
+        QuietSheet(open == SettingsSheet.DEVELOPER, { open = null }, stringResource(R.string.settings_developer_row)) {
+            SwitchRow(stringResource(R.string.settings_developer_mode), stringResource(R.string.settings_developer_summary), developerMode) {
+                feedback?.tap(); onDeveloperMode(it)
+            }
+            OutlinedButton(
+                {
+                    feedback?.confirm()
+                    copied = onCopyDiagnostic?.invoke() == true
+                },
+                Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.settings_copy_logs))
+            }
+            Text(
+                stringResource(if (copied) R.string.settings_logs_copied else R.string.settings_copy_logs_summary),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (copied) scheme.primary else scheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+            if (developerMode) {
+                HorizontalDivider(Modifier.padding(vertical = 10.dp), color = line)
+                if (diagnosticSummary.isNotBlank()) {
+                    Text(
+                        diagnosticSummary,
+                        style = MaterialTheme.typography.bodySmall.tabular(),
+                        color = scheme.onSurface,
+                    )
+                }
+                Text(
+                    stringResource(R.string.settings_dev_events),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+                )
+                if (recentEvents.isEmpty()) {
+                    Text(stringResource(R.string.settings_dev_empty), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                } else {
+                    recentEvents.takeLast(5).forEach { ev ->
+                        Text(ev, style = MaterialTheme.typography.bodySmall.tabular(), color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
     }
 }
 
-enum class SettingsSheet { MODULES, LANGUAGE, COUNTRY, SYNC, IMPORT }
+@Composable
+private fun SettingsActionPill(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val pigments = brumePigments()
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+    Box(
+        modifier
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .background(scheme.surfaceContainerLowest.copy(alpha = 0.96f))
+            .border(0.75.dp, pigments.cardBorder, shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = scheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+enum class SettingsSheet { MODULES, LANGUAGE, COUNTRY, SYNC, IMPORT, DEVELOPER }
 
 /**
  * The switchable modules. Listen is always there, said in words rather than shown as a switch

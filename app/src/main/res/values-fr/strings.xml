@@ -748,4 +748,24 @@
     <string name="voice_configure">Choisir la voix et le timbre</string>
     <string name="voice_page_voice">Voix</string>
     <string name="voice_page_tone">Cadence &amp; timbre</string>
+
+    <!-- Tactile feedback, Zen music, and Settings diagnostic / developer tools -->
+    <string name="settings_feedback">Sons doux &amp; vibrations</string>
+    <string name="settings_feedback_summary">Micro-sons feutrés et légères vibrations dans l’app</string>
+    <string name="settings_updates">Mises à jour</string>
+    <string name="settings_about">À propos</string>
+    <string name="settings_developer_row">Diagnostic &amp; développeur</string>
+    <string name="settings_developer_pill">Diagnostic</string>
+    <string name="settings_developer_mode">Mode développeur</string>
+    <string name="settings_developer_summary">Afficher l’état audio, la version et les journaux récents</string>
+    <string name="settings_copy_logs">Copier le diagnostic et les logs</string>
+    <string name="settings_copy_logs_summary">État technique et événements récents uniquement, jamais vos notes</string>
+    <string name="settings_logs_copied">Diagnostic copié dans le presse-papiers</string>
+    <string name="settings_dev_events">Événements récents</string>
+    <string name="settings_dev_empty">Aucun événement enregistré pour l’instant.</string>
+    <string name="zen_music_title">Musique zen</string>
+    <string name="zen_music_summary">Douce ambiance musicale zen pendant la séance</string>
+    <string name="zen_music_on">Musique zen · Oui</string>
+    <string name="zen_music_off">Musique zen · Non</string>
 </resources>
+

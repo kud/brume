@@ -58,6 +58,7 @@ fun SleepingCatAlcove(
     modifier: Modifier = Modifier,
     compact: Boolean = false,
     still: Boolean = false,
+    showFloor: Boolean = true,
 ) {
     val scheme = MaterialTheme.colorScheme
     val ink = scheme.onSurface
@@ -79,7 +80,7 @@ fun SleepingCatAlcove(
         val dy = (size.height - vh * scale) / 2f
         withTransform({ translate(dx, dy); scale(scale, scale, Offset.Zero) }) {
             val s = Stroke(width = if (compact) 1.5f else 1.35f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawLine(ink.copy(alpha = 0.35f), Offset(4f, 37f), Offset(106f, 37f), 1.2f, StrokeCap.Round)
+            if (showFloor) drawLine(ink.copy(alpha = 0.35f), Offset(4f, 37f), Offset(106f, 37f), 1.2f, StrokeCap.Round)
 
             // Breathing body anchored on the floor (y = 37).
             withTransform({

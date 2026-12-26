@@ -23,18 +23,32 @@ fun EngravedMedallion(
     modifier: Modifier = Modifier,
     tint: Color = MaterialTheme.colorScheme.onSurface,
     accent: Color = MaterialTheme.colorScheme.primary,
+    discFill: Color? = null,
+    ringColor: Color? = null,
 ) {
-    val fill = MaterialTheme.colorScheme.surfaceContainerLow
-    val ring = MaterialTheme.colorScheme.outline
+    val pigments = brumePigments()
+    val fill = discFill ?: when (fn) {
+        Fn.SLEEP -> pigments.sleepAccent.copy(alpha = 0.16f)
+        Fn.SETTLE -> pigments.settleAccent.copy(alpha = 0.16f)
+        Fn.BREATHE -> pigments.breathChip
+        Fn.MEDITATE -> pigments.meditateChip
+        Fn.TONES -> pigments.tonesChip
+        Fn.EAR -> pigments.earChip
+        Fn.JOURNAL -> pigments.journalChip
+        Fn.LEARN, Fn.SETTINGS -> pigments.learnChip
+    }
+    val ring = ringColor ?: fill.copy(alpha = 0f)
     Canvas(modifier) {
         val u = minOf(size.width, size.height) / 40f
         val dx = (size.width - 40f * u) / 2f
         val dy = (size.height - 40f * u) / 2f
         withTransform({ translate(dx, dy); scale(u, u, Offset.Zero) }) {
-            val s = Stroke(width = 1.55f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            val s = Stroke(width = 1.6f, cap = StrokeCap.Round, join = StrokeJoin.Round)
             val sThin = Stroke(width = 1.3f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawCircle(fill, radius = 18.2f, center = Offset(20f, 20f))
-            drawCircle(ring, radius = 18.2f, center = Offset(20f, 20f), style = Stroke(width = 1.2f))
+            drawCircle(fill, radius = 18.8f, center = Offset(20f, 20f))
+            if (ring.alpha > 0f) {
+                drawCircle(ring, radius = 18.8f, center = Offset(20f, 20f), style = Stroke(width = 1.0f))
+            }
 
             when (fn) {
                 Fn.SLEEP -> {
