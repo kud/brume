@@ -3,6 +3,7 @@ package app.beansontoast.brume.ui
 import androidx.compose.foundation.layout.statusBarsPadding
 import app.beansontoast.design.Motion
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import app.beansontoast.brume.playback.Bells
 import app.beansontoast.brume.core.sound.Mix
@@ -26,7 +27,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.LaunchedEffect
 import androidx.activity.compose.BackHandler
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
@@ -74,17 +74,29 @@ import java.time.LocalTime
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
-        enableEdgeToEdge()
+        val graph = (application as BrumeApp).graph
+        val initialMode = ThemeMode.fromStored(graph.settings.themeMode.value)
+        val initialStyle = AppStyle.fromStored(graph.settings.appStyle.value)
+        val initialNight = graph.settings.isNightNow()
+        val initialDark = resolvedDark(initialMode, isConfigurationDark(resources.configuration), initialNight)
+        applyBrumeWindow(dark = initialDark, style = initialStyle)
+        syncBrumeSplashTheme(initialMode, initialStyle, nightActive = initialNight)
         super.onCreate(savedInstanceState)
         // The system splash is only a still bridge: the intro takes over at the same place and plays
         // on the app's own frame clock, over the screen already drawn underneath (ui/launch).
         val intro = LaunchIntro(LaunchIntro.kindFor(restored = savedInstanceState != null))
         splash.setOnExitAnimationListener(intro::takeOver)
-        val graph = (application as BrumeApp).graph
         // Sync pulls the other phone's changes on the way in and pushes this one's on the way out.
         lifecycle.addObserver(LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_START) graph.sync.request()
-            if (event == Lifecycle.Event.ON_STOP) graph.sync.flush()
+            if (event == Lifecycle.Event.ON_STOP) {
+                graph.sync.flush()
+                val mode = ThemeMode.fromStored(graph.settings.themeMode.value)
+                val style = AppStyle.fromStored(graph.settings.appStyle.value)
+                val nightNow = graph.settings.isNightNow()
+                graph.settings.syncSystemNightMode(mode.name, nightActive = nightNow)
+                syncBrumeSplashTheme(mode, style, nightActive = nightNow)
+            }
         })
         setContent { BrumeRoot(graph, intro) }
     }
@@ -413,23 +425,14 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
     }
-    LaunchedEffect(themeMode) {
-        graph.settings.syncSystemNightMode(themeMode.name)
-    }
+    val renderedDark = resolvedDark(themeMode, systemDark, night)
     val activity = context as? ComponentActivity
-    LaunchedEffect(effectiveDark) {
-        activity?.enableEdgeToEdge(
-            statusBarStyle = if (effectiveDark) {
-                androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-            } else {
-                androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
-            },
-            navigationBarStyle = if (effectiveDark) {
-                androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-            } else {
-                androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
-            },
-        )
+    LaunchedEffect(themeMode, appStyle, night) {
+        graph.settings.syncSystemNightMode(themeMode.name, nightActive = night)
+        activity?.syncBrumeSplashTheme(themeMode, appStyle, nightActive = night)
+    }
+    LaunchedEffect(renderedDark, appStyle) {
+        activity?.applyBrumeWindow(dark = renderedDark, style = appStyle)
     }
     @OptIn(ExperimentalSharedTransitionApi::class)
     BrumeTheme(dark = effectiveDark, night = night, style = appStyle) {
@@ -482,6 +485,9 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                             val from = initialState
                             val to = targetState
                             when {
+                                to is AppStage.Launch ->
+                                    androidx.compose.animation.EnterTransition.None togetherWith
+                                        androidx.compose.animation.ExitTransition.None
                                 from is AppStage.Launch && to is AppStage.Place && to.fn == null ->
                                     Motion.story(reducedNav, 540, opening = true)
                                 from is AppStage.Place && to is AppStage.Place && from.depth != to.depth ->

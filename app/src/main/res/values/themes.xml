@@ -2,16 +2,83 @@
 <resources>
     <style name="Theme.Brume" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/dawn_ground</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+
+    <style name="Theme.Brume.Light" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/splash_calque_day</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+
+    <style name="Theme.Brume.Dark" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/splash_calque_night</item>
+        <item name="android:forceDarkAllowed">false</item>
     </style>
 
     <!--
         Launch screen (core-splashscreen, Android 10 and up alike): the emblem (Sacha's logo, as the launcher's vector),
-        still, on the ground Listen's first frame paints (dawn by day, true black at night), so the
-        hand-off never flashes. The in-app intro (ui/launch) takes over from it at the same place.
+        still, on the exact ground the active theme & style paint, so the hand-off never flashes.
+        On Android 12+, Activity.splashScreen.setSplashScreenTheme picks the exact variant below.
     -->
     <style name="Theme.Brume.Starting" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/splash_ground</item>
+        <item name="windowSplashScreenBackground">@color/splash_calque</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_emblem</item>
         <item name="postSplashScreenTheme">@style/Theme.Brume</item>
+    </style>
+
+    <style name="Theme.Brume.Starting.LightBase" parent="Theme.Brume.Starting">
+        <item name="postSplashScreenTheme">@style/Theme.Brume.Light</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+
+    <style name="Theme.Brume.Starting.DarkBase" parent="Theme.Brume.Starting">
+        <item name="postSplashScreenTheme">@style/Theme.Brume.Dark</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+
+    <!-- Calque & Encre -->
+    <style name="Theme.Brume.Starting.Calque" parent="Theme.Brume.Starting">
+        <item name="windowSplashScreenBackground">@color/splash_calque</item>
+    </style>
+    <style name="Theme.Brume.Starting.Calque.Light" parent="Theme.Brume.Starting.LightBase">
+        <item name="windowSplashScreenBackground">@color/splash_calque_day</item>
+    </style>
+    <style name="Theme.Brume.Starting.Calque.Dark" parent="Theme.Brume.Starting.DarkBase">
+        <item name="windowSplashScreenBackground">@color/splash_calque_night</item>
+    </style>
+
+    <!-- Aplat Risographie -->
+    <style name="Theme.Brume.Starting.Riso" parent="Theme.Brume.Starting">
+        <item name="windowSplashScreenBackground">@color/splash_riso</item>
+    </style>
+    <style name="Theme.Brume.Starting.Riso.Light" parent="Theme.Brume.Starting.LightBase">
+        <item name="windowSplashScreenBackground">@color/splash_riso_day</item>
+    </style>
+    <style name="Theme.Brume.Starting.Riso.Dark" parent="Theme.Brume.Starting.DarkBase">
+        <item name="windowSplashScreenBackground">@color/splash_riso_night</item>
+    </style>
+
+    <!-- Instrument Midori -->
+    <style name="Theme.Brume.Starting.Midori" parent="Theme.Brume.Starting">
+        <item name="windowSplashScreenBackground">@color/splash_midori</item>
+    </style>
+    <style name="Theme.Brume.Starting.Midori.Light" parent="Theme.Brume.Starting.LightBase">
+        <item name="windowSplashScreenBackground">@color/splash_midori_day</item>
+    </style>
+    <style name="Theme.Brume.Starting.Midori.Dark" parent="Theme.Brume.Starting.DarkBase">
+        <item name="windowSplashScreenBackground">@color/splash_midori_night</item>
+    </style>
+
+    <!-- Estampe Moderne -->
+    <style name="Theme.Brume.Starting.Estampe" parent="Theme.Brume.Starting">
+        <item name="windowSplashScreenBackground">@color/splash_estampe</item>
+    </style>
+    <style name="Theme.Brume.Starting.Estampe.Light" parent="Theme.Brume.Starting.LightBase">
+        <item name="windowSplashScreenBackground">@color/splash_estampe_day</item>
+    </style>
+    <style name="Theme.Brume.Starting.Estampe.Dark" parent="Theme.Brume.Starting.DarkBase">
+        <item name="windowSplashScreenBackground">@color/splash_estampe_night</item>
     </style>
 </resources>

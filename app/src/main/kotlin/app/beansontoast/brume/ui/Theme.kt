@@ -1,5 +1,6 @@
 package app.beansontoast.brume.ui
 
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Canvas
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
@@ -60,6 +61,82 @@ enum class AppStyle {
 }
 
 val LocalAppStyle = staticCompositionLocalOf { AppStyle.CALQUE }
+
+/** Effective rendered dark state: DARK or Night Hours (22:00–06:00) always render dark; SYSTEM follows the OS. */
+fun resolvedDark(themeMode: ThemeMode, systemDark: Boolean, nightActive: Boolean): Boolean = when (themeMode) {
+    ThemeMode.DARK -> true
+    ThemeMode.LIGHT -> nightActive
+    ThemeMode.SYSTEM -> systemDark || nightActive
+}
+
+/** Exact ARGB ground color for [style] and [dark], matching [BrumeTheme]'s background slot. */
+fun groundColorArgb(style: AppStyle, dark: Boolean): Int {
+    val scheme = colorsFor(style).let { if (dark) it.dark else it.light }
+    val c = scheme.background
+    val a = (c.alpha * 255f + 0.5f).toInt().coerceIn(0, 255)
+    val r = (c.red * 255f + 0.5f).toInt().coerceIn(0, 255)
+    val g = (c.green * 255f + 0.5f).toInt().coerceIn(0, 255)
+    val b = (c.blue * 255f + 0.5f).toInt().coerceIn(0, 255)
+    return (a shl 24) or (r shl 16) or (g shl 8) or b
+}
+
+/**
+ * Exact Android 12+ SplashScreen theme resource for the active [themeMode], [style], and [nightActive].
+ * Using [android.window.SplashScreen.setSplashScreenTheme] persists the exact ground colour on all
+ * launchers (including OEM launchers that ignore [android.app.UiModeManager.setApplicationNightMode])
+ * and supports Night Hours even under [ThemeMode.SYSTEM] without poisoning [android.content.res.Configuration.uiMode].
+ */
+fun splashThemeResId(themeMode: ThemeMode, style: AppStyle, nightActive: Boolean): Int = when {
+    themeMode == ThemeMode.DARK || nightActive -> when (style) {
+        AppStyle.CALQUE -> R.style.Theme_Brume_Starting_Calque_Dark
+        AppStyle.RISO -> R.style.Theme_Brume_Starting_Riso_Dark
+        AppStyle.MIDORI -> R.style.Theme_Brume_Starting_Midori_Dark
+        AppStyle.ESTAMPE -> R.style.Theme_Brume_Starting_Estampe_Dark
+    }
+    themeMode == ThemeMode.LIGHT -> when (style) {
+        AppStyle.CALQUE -> R.style.Theme_Brume_Starting_Calque_Light
+        AppStyle.RISO -> R.style.Theme_Brume_Starting_Riso_Light
+        AppStyle.MIDORI -> R.style.Theme_Brume_Starting_Midori_Light
+        AppStyle.ESTAMPE -> R.style.Theme_Brume_Starting_Estampe_Light
+    }
+    else -> when (style) {
+        AppStyle.CALQUE -> R.style.Theme_Brume_Starting_Calque
+        AppStyle.RISO -> R.style.Theme_Brume_Starting_Riso
+        AppStyle.MIDORI -> R.style.Theme_Brume_Starting_Midori
+        AppStyle.ESTAMPE -> R.style.Theme_Brume_Starting_Estampe
+    }
+}
+
+/** True when [configuration] currently reports Android's system night mode. */
+fun isConfigurationDark(configuration: android.content.res.Configuration): Boolean =
+    (configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+        android.content.res.Configuration.UI_MODE_NIGHT_YES
+
+/** Aligns the window ground and edge-to-edge system bar icon contrast with the active Brume theme. */
+fun androidx.activity.ComponentActivity.applyBrumeWindow(dark: Boolean, style: AppStyle) {
+    window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(groundColorArgb(style, dark)))
+    val barStyle = if (dark) {
+        androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+    } else {
+        androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+    }
+    enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+}
+
+/** Persists the matching SplashScreen theme on Android 12+ so the next cold start opens on the exact ground. */
+fun androidx.activity.ComponentActivity.syncBrumeSplashTheme(
+    themeMode: ThemeMode,
+    style: AppStyle,
+    nightActive: Boolean,
+) {
+    if (android.os.Build.VERSION.SDK_INT < 31) return
+    val themeId = splashThemeResId(themeMode, style, nightActive)
+    try {
+        splashScreen.setSplashScreenTheme(themeId)
+    } catch (_: Throwable) {
+        // Some OEM wrappers or Robolectric shadows may not support setSplashScreenTheme.
+    }
+}
 
 // ── 01. Calque & Encre (architectural paper & ink) ──
 private val calqueLight = lightColorScheme(

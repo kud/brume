@@ -70,6 +70,7 @@ class LaunchIntro(val kind: IntroKind) {
     internal var icon by mutableStateOf<Rect?>(null)
         private set
     private var provider: SplashScreenViewProvider? = null
+    private var removing: SplashScreenViewProvider? = null
 
     fun takeOver(splash: SplashScreenViewProvider) {
         if (kind == IntroKind.NONE) {
@@ -86,14 +87,35 @@ class LaunchIntro(val kind: IntroKind) {
         icon = Rect(centre.x - half, centre.y - half, centre.x + half, centre.y + half)
     }
 
-    /** The overlay has drawn the title card over the system splash: the swap is invisible. */
-    internal fun covered() {
-        provider?.remove()
+    /** The overlay has drawn the title card over the system splash: dissolve the bridge cleanly. */
+    internal fun covered(fade: Boolean = true) {
+        val p = provider ?: return
         provider = null
+        val view = p.view
+        view.animate().cancel()
+        if (!fade || !view.isAttachedToWindow) {
+            p.remove()
+            return
+        }
+        removing = p
+        view.animate()
+            .alpha(0f)
+            .setDuration(220L)
+            .setInterpolator(android.view.animation.DecelerateInterpolator())
+            .withEndAction {
+                if (removing === p) removing = null
+                p.remove()
+            }
+            .start()
     }
 
     internal fun finish() {
-        covered()
+        covered(fade = false)
+        removing?.let { p ->
+            removing = null
+            p.view.animate().cancel()
+            p.remove()
+        }
         icon = null
     }
 
@@ -134,7 +156,7 @@ fun LaunchIntroStage(intro: LaunchIntro, drawBackdrop: Boolean = false) {
     LaunchedEffect(intro) {
         withFrameNanos { }
         withFrameNanos { }
-        intro.covered()
+        intro.covered(fade = !reduced)
         val ease = FastOutSlowInEasing
         if (fullChoreo) {
             coroutineScope {
@@ -236,7 +258,7 @@ fun LaunchIntroOverlay(intro: LaunchIntro) {
     LaunchedEffect(intro) {
         withFrameNanos { }
         withFrameNanos { }
-        intro.covered()
+        intro.covered(fade = !reduced)
         val ease = FastOutSlowInEasing
         if (fullChoreo) {
             coroutineScope {

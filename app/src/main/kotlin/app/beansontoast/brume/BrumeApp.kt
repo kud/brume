@@ -39,6 +39,7 @@ class AppGraph(app: Application) {
     val voice = Voice(app)
 
     init {
+        settings.syncSystemNightMode()
         BrumeLog.record("app", "started ${BuildConfig.VERSION_NAME} (${BuildConfig.FLAVOR}) rate=$sampleRate")
     }
 }
@@ -52,6 +53,7 @@ private fun nativeSampleRate(context: Context): Int {
 class Settings(context: Context) {
     private val appContext = context.applicationContext
     private val prefs = appContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    private var lastSyncedNightMode: Int? = null
     private val _nightHours = MutableStateFlow(prefs.getBoolean(NIGHT_HOURS, true))
     val nightHours: StateFlow<Boolean> = _nightHours
 
@@ -60,10 +62,15 @@ class Settings(context: Context) {
     /** When night hours last changed, epoch ms; 0 if never. The later change wins in sync. */
     val nightHoursAt: Long get() = prefs.getLong(NIGHT_HOURS_AT, 0L)
 
+    /** True when Night Hours (22:00–06:00) is enabled and currently active for [hour]. */
+    fun isNightNow(hour: Int = java.time.LocalTime.now().hour): Boolean =
+        _nightHours.value && app.beansontoast.brume.core.NightHours.contains(hour)
+
     /** Sets night hours with the time it was chosen, here or on another phone. */
     fun applyNightHours(on: Boolean, at: Long) {
         prefs.edit().putBoolean(NIGHT_HOURS, on).putLong(NIGHT_HOURS_AT, at).apply()
         _nightHours.value = on
+        syncSystemNightMode(nightActive = isNightNow())
     }
 
     /** Whether the introduction has been seen, finished or skipped. Read once at launch; About can replay it. */
@@ -229,18 +236,17 @@ class Settings(context: Context) {
     }
 
     /**
-     * Tells Android 12+ which night mode this app uses so the OS SplashScreen (before the app
-     * process draws its first frame) matches the user's chosen Light, Dark or System theme.
+     * Tells Android 12+ which night mode this app uses so system chrome and the OS SplashScreen
+     * match the user's chosen Light, Dark or System theme alongside Night Hours (22:00–06:00).
      */
-    fun syncSystemNightMode(modeName: String = _themeMode.value) {
+    fun syncSystemNightMode(modeName: String = _themeMode.value, nightActive: Boolean = isNightNow()) {
         if (android.os.Build.VERSION.SDK_INT < 31) return
+        val target = targetApplicationNightMode(modeName, nightActive)
+        if (lastSyncedNightMode == target) return
         val uiMode = appContext.getSystemService(android.app.UiModeManager::class.java) ?: return
-        val target = when (modeName) {
-            "LIGHT" -> android.app.UiModeManager.MODE_NIGHT_NO
-            "DARK" -> android.app.UiModeManager.MODE_NIGHT_YES
-            else -> android.app.UiModeManager.MODE_NIGHT_AUTO
+        if (runCatching { uiMode.setApplicationNightMode(target) }.isSuccess) {
+            lastSyncedNightMode = target
         }
-        runCatching { uiMode.setApplicationNightMode(target) }
     }
 
     private val _appStyle = MutableStateFlow(prefs.getString(APP_STYLE, "CALQUE") ?: "CALQUE")
@@ -348,4 +354,16 @@ data class Modules(
             tinnitus = map[TINNITUS] ?: true,
         )
     }
+}
+
+/**
+ * Maps Brume's [ThemeMode] and active Night Hours (22:00–06:00) to Android 12+'s
+ * [android.app.UiModeManager.setApplicationNightMode] value.
+ * [ThemeMode.SYSTEM] stays on [android.app.UiModeManager.MODE_NIGHT_AUTO] so Android's
+ * Configuration.uiMode (and Compose's isSystemInDarkTheme) is never poisoned by a previous night.
+ */
+internal fun targetApplicationNightMode(modeName: String, nightActive: Boolean): Int = when (modeName) {
+    "DARK" -> android.app.UiModeManager.MODE_NIGHT_YES
+    "LIGHT" -> if (nightActive) android.app.UiModeManager.MODE_NIGHT_YES else android.app.UiModeManager.MODE_NIGHT_NO
+    else -> android.app.UiModeManager.MODE_NIGHT_AUTO
 }
