@@ -121,7 +121,7 @@ fun HomeScreen(
                             style = MaterialTheme.typography.headlineLarge,
                             color = scheme.onBackground,
                             modifier = Modifier
-                                .brumeSharedBounds("launch_wordmark", durationMs = 540, zIndex = 3f)
+                                .brumeSharedText("launch_wordmark", Alignment.CenterStart, durationMs = 540, zIndex = 3f)
                                 .semantics { heading() },
                         )
                     }
@@ -131,6 +131,7 @@ fun HomeScreen(
                         color = scheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.brumeStaggerEnter(delayMs = 50, offsetY = 10),
                     )
                 }
                 val settings = stringResource(R.string.settings_title)
@@ -178,7 +179,10 @@ fun HomeScreen(
 
             // 2. Painted Sanctuary Hero Duo: Dormir (midnight ink) & Se poser (matcha sage).
             if (heroes.isNotEmpty()) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().brumeStaggerEnter(delayMs = 60, offsetY = 20),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
                     heroes.forEach { fn ->
                         SanctuaryHeroCard(fn, compact = compact, modifier = Modifier.weight(1f)) { openWithFeedback(fn) }
                     }
@@ -187,22 +191,26 @@ fun HomeScreen(
 
             // 3. Pratiques: 3-tile glazed ceramic triptych (terracotta, celadon, mist-slate).
             if (practices.isNotEmpty()) {
-                GroupEyebrow(stringResource(R.string.home_group_practices), Modifier.padding(top = if (compact) 12.dp else 18.dp, bottom = 8.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    practices.forEach { fn ->
-                        PracticeTile(fn, compact = compact, modifier = Modifier.weight(1f)) { openWithFeedback(fn) }
+                Column(Modifier.fillMaxWidth().brumeStaggerEnter(delayMs = 110, offsetY = 22)) {
+                    GroupEyebrow(stringResource(R.string.home_group_practices), Modifier.padding(top = if (compact) 12.dp else 18.dp, bottom = 8.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        practices.forEach { fn ->
+                            PracticeTile(fn, compact = compact, modifier = Modifier.weight(1f)) { openWithFeedback(fn) }
+                        }
                     }
                 }
             }
 
             // 4. Suivi & Savoir: quiet elevated washi shelf with natural pigment medallions.
             if (track.isNotEmpty()) {
-                GroupEyebrow(stringResource(R.string.home_group_track), Modifier.padding(top = if (compact) 12.dp else 18.dp, bottom = 8.dp))
-                EditorialShelf(track, compact = compact, onOpen = openWithFeedback)
+                Column(Modifier.fillMaxWidth().brumeStaggerEnter(delayMs = 160, offsetY = 24)) {
+                    GroupEyebrow(stringResource(R.string.home_group_track), Modifier.padding(top = if (compact) 12.dp else 18.dp, bottom = 8.dp))
+                    EditorialShelf(track, compact = compact, onOpen = openWithFeedback)
+                }
             }
 
             Spacer(Modifier.weight(1f))
-            if (mini != null) Box(Modifier.padding(top = 8.dp)) { mini() }
+            if (mini != null) Box(Modifier.padding(top = 8.dp).brumeStaggerEnter(delayMs = 180, offsetY = 16)) { mini() }
             Spacer(Modifier.height(4.dp))
         }
     }
@@ -251,7 +259,7 @@ private fun SanctuaryHeroCard(fn: Fn, compact: Boolean, modifier: Modifier, onCl
         }
 
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = if (compact) 12.dp else 15.dp),
+            Modifier.fillMaxWidth().brumeSkipLookahead().padding(horizontal = 15.dp, vertical = if (compact) 12.dp else 15.dp),
             verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -281,7 +289,7 @@ private fun SanctuaryHeroCard(fn: Fn, compact: Boolean, modifier: Modifier, onCl
                     color = ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.brumeSharedBounds("fn_title:${fn.name}", zIndex = 2f),
+                    modifier = Modifier.brumeSharedText("fn_title:${fn.name}", Alignment.CenterStart, zIndex = 2.5f),
                 )
                 Text(
                     stringResource(fn.line),
@@ -317,7 +325,7 @@ private fun PracticeTile(fn: Fn, compact: Boolean, modifier: Modifier, onClick: 
             .clickable(role = Role.Button, onClick = onClick),
     ) {
         Column(
-            Modifier.fillMaxWidth().heightIn(min = if (compact) 92.dp else 104.dp)
+            Modifier.fillMaxWidth().brumeSkipLookahead().heightIn(min = if (compact) 92.dp else 104.dp)
                 .padding(horizontal = 8.dp, vertical = if (compact) 11.dp else 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
@@ -337,7 +345,7 @@ private fun PracticeTile(fn: Fn, compact: Boolean, modifier: Modifier, onClick: 
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.brumeSharedBounds("fn_title:${fn.name}", zIndex = 2f),
+                modifier = Modifier.brumeSharedText("fn_title:${fn.name}", Alignment.Center, zIndex = 2.5f),
             )
         }
     }
@@ -376,14 +384,14 @@ private fun EditorialShelf(items: List<Fn>, compact: Boolean, onOpen: (Fn) -> Un
                     discFill = if (style == AppStyle.CALQUE || style == AppStyle.MIDORI) Color.Transparent else null,
                     ringColor = if (style == AppStyle.CALQUE || style == AppStyle.MIDORI) pigments.cardBorder else null,
                 )
-                Column(Modifier.weight(1f).padding(start = 13.dp, end = 8.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Column(Modifier.weight(1f).brumeSkipLookahead().padding(start = 13.dp, end = 8.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Text(
                         stringResource(fn.title),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = scheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.brumeSharedBounds("fn_title:${fn.name}", zIndex = 2f),
+                        modifier = Modifier.brumeSharedText("fn_title:${fn.name}", Alignment.CenterStart, zIndex = 2.5f),
                     )
                     Text(
                         stringResource(fn.line),

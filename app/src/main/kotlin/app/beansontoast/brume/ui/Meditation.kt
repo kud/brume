@@ -315,16 +315,23 @@ fun MeditateScreen(
                         onChange(setup.copy(music = !setup.music))
                     },
                 )
+                val optShape = RoundedCornerShape(pigments.ctaRadius)
                 Row(
-                    Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(pigments.tileRadius))
-                        .clickable(role = Role.Button) { feedback?.tap(); open = true }.padding(horizontal = 6.dp),
+                    Modifier
+                        .weight(1f)
+                        .heightIn(min = 44.dp)
+                        .clip(optShape)
+                        .background(scheme.surfaceContainerLowest.copy(alpha = 0.94f))
+                        .border(pigments.borderWidth, pigments.cardBorder, optShape)
+                        .clickable(role = Role.Button) { feedback?.tap(); open = true }
+                        .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.End,
+                    horizontalArrangement = Arrangement.Center,
                 ) {
                     Text(
                         stringResource(R.string.med_options),
                         style = MaterialTheme.typography.labelLarge,
-                        color = scheme.onSurfaceVariant,
+                        color = scheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
