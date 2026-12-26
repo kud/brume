@@ -790,5 +790,30 @@
     <string name="settings_media_controls">Media controls</string>
     <string name="settings_media_controls_summary">Player on lock screen and quick settings</string>
     <string name="action_stop">Stop</string>
+
+    <!-- Google TV / Android TV experience -->
+    <string name="tv_oled_mode">OLED night screen</string>
+    <string name="tv_oled_short">OLED screen</string>
+    <string name="tv_oled_hint">Pure black · OK play/pause · Back to return</string>
+    <string name="tv_play">Play</string>
+    <string name="tv_pause">Pause</string>
+    <string name="tv_timer_label">Sleep timer</string>
+    <string name="tv_timer_off">Continuous</string>
+    <string name="tv_timer_min">%1$d min</string>
+    <string name="tv_presets_title">Curated scenes</string>
+    <string name="tv_mix_title">Compose your mix</string>
+    <string name="tv_preset_night_rain">Night rain</string>
+    <string name="tv_preset_warm_brown">Warm brown mist</string>
+    <string name="tv_preset_ocean">Quiet sea</string>
+    <string name="tv_preset_forest_wind">Cedar wind</string>
+    <string name="tv_preset_hearth">Soft hearth</string>
+    <string name="tv_preset_terrace">Rain on terrace</string>
+    <string name="tv_breath_start">Start breathing</string>
+    <string name="tv_meditate_start">Start meditation</string>
+    <string name="tv_remote_hint">OK select · Back return · Play/Pause audio</string>
+    <string name="tv_nothing_playing">Quiet</string>
+    <string name="tv_back">Back</string>
+    <string name="tv_ambient_sound_on">Background sound · On</string>
+    <string name="tv_ambient_sound_off">Background sound · Off</string>
 </resources>
 
