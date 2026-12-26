@@ -384,7 +384,7 @@ fun FnSymbol(fn: Fn, modifier: Modifier = Modifier) {
  * flat style and light/dark pigments without gradients or glossy shading.
  */
 @Composable
-private fun BrumeMark(modifier: Modifier = Modifier) {
+internal fun BrumeMark(modifier: Modifier = Modifier) {
     val pigments = brumePigments()
     val disc = pigments.sleepSurface
     val moon = pigments.sleepAccent
