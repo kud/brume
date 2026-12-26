@@ -96,6 +96,7 @@ import app.beansontoast.brume.ui.MeditationSetup
 import app.beansontoast.brume.ui.LocalSharedNav
 import app.beansontoast.brume.ui.SharedNav
 import app.beansontoast.brume.ui.SleepingCatAlcove
+import app.beansontoast.brume.ui.SoundscapeDiorama
 import app.beansontoast.brume.ui.ThemeMode
 import app.beansontoast.brume.ui.brumePigments
 import app.beansontoast.brume.ui.brumeSharedBounds
@@ -421,6 +422,8 @@ fun BrumeTvRoot(graph: AppGraph, intro: LaunchIntro) {
                                         timerRemaining = player.timerRemainingMinutes,
                                         clockText = clockText,
                                         onTogglePlay = { graph.player.toggle() },
+                                        mix = player.mix,
+                                        levels = player.levels,
                                     )
                                 }
 
@@ -583,17 +586,21 @@ internal fun TvHomeScreen(
                             )
                         }
 
-                        // Living sleeping cat perched on an engraved ink horizon rule.
+                        // Living soundscape diorama perched on an engraved ink horizon rule.
                         Column(
                             Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            SleepingCatAlcove(
-                                Modifier
-                                    .brumeSharedElement("tv_cat", durationMs = 520, zIndex = 3f)
-                                    .size(width = 172.dp, height = 66.dp),
-                                still = still,
+                            SoundscapeDiorama(
+                                layers = player.mix,
+                                levels = player.levels,
+                                playing = player.playing,
+                                showCat = true,
                                 showFloor = false,
+                                still = still,
+                                modifier = Modifier
+                                    .brumeSharedElement("tv_cat", durationMs = 520, zIndex = 3f)
+                                    .size(width = 236.dp, height = 74.dp),
                             )
                             HorizontalDivider(
                                 color = scheme.onSurface.copy(alpha = 0.24f),
@@ -1098,6 +1105,8 @@ internal fun TvOledSanctuary(
     clockText: String,
     onTogglePlay: () -> Unit,
     still: Boolean = false,
+    mix: List<MixLayer> = emptyList(),
+    levels: Map<Sound, Float> = emptyMap(),
 ) {
     val reduced = rememberReducedMotion() || still
     val focusRequester = remember { FocusRequester() }
@@ -1161,12 +1170,16 @@ internal fun TvOledSanctuary(
                 color = dimSand,
                 modifier = Modifier.brumeSharedText("tv_clock", Alignment.Center, durationMs = 520, zIndex = 3f),
             )
-            SleepingCatAlcove(
-                Modifier
-                    .brumeSharedElement("tv_cat", durationMs = 520, zIndex = 3f)
-                    .size(width = 160.dp, height = 62.dp),
-                still = still,
+            SoundscapeDiorama(
+                layers = mix,
+                levels = levels,
+                playing = playing,
+                showCat = true,
                 showFloor = true,
+                still = still,
+                modifier = Modifier
+                    .brumeSharedElement("tv_cat", durationMs = 520, zIndex = 3f)
+                    .size(width = 224.dp, height = 70.dp),
             )
             Text(
                 buildString {
