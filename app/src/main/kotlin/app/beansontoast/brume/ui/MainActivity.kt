@@ -103,6 +103,10 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     val modules by graph.settings.modules.collectAsStateWithLifecycle()
     val uiFeedback by graph.settings.uiFeedback.collectAsStateWithLifecycle()
     val developerMode by graph.settings.developerMode.collectAsStateWithLifecycle()
+    val themeModeName by graph.settings.themeMode.collectAsStateWithLifecycle()
+    val appStyleName by graph.settings.appStyle.collectAsStateWithLifecycle()
+    val themeMode = ThemeMode.fromStored(themeModeName)
+    val appStyle = AppStyle.fromStored(appStyleName)
     val chosenCountry by graph.settings.country.collectAsStateWithLifecycle()
     val guessedCountry = remember { guessCountry(context) }
     val chosen = chosenCountry?.let { name -> Country.entries.firstOrNull { it.name == name } }
@@ -294,6 +298,8 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
             language = if (Build.VERSION.SDK_INT >= 33) remember { LanguageChoice(currentLanguage(context)) { applyLanguage(context, it) } } else null,
             uiFeedback = uiFeedback, onUiFeedback = graph.settings::setUiFeedback,
             developerMode = developerMode, onDeveloperMode = graph.settings::setDeveloperMode,
+            themeMode = themeMode, onThemeMode = { graph.settings.setThemeMode(it.name) },
+            appStyle = appStyle, onAppStyle = { graph.settings.setAppStyle(it.name) },
             onUpdates = if (HAS_IN_APP_UPDATES) ({ showUpdate = true }) else null,
             onAbout = { push("about") },
             onCopyDiagnostic = {
@@ -328,7 +334,13 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
         ))
     }
 
-    BrumeTheme(dark = isSystemInDarkTheme(), night = night) {
+    val systemDark = isSystemInDarkTheme()
+    val effectiveDark = when (themeMode) {
+        ThemeMode.SYSTEM -> systemDark
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
+    BrumeTheme(dark = effectiveDark, night = night, style = appStyle) {
         CompositionLocalProvider(
             LocalCountry provides country,
             app.beansontoast.brume.playback.LocalFeedback provides graph.feedback,

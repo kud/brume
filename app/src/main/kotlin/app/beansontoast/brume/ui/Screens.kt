@@ -782,6 +782,7 @@ fun AboutScreen(
  * Settings, one row away from Home/Learn, in one frame: night hours as a switch, and one row per
  * setting, its current value written beside it, each opening a compact quiet sheet.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     nightHours: Boolean,
@@ -801,6 +802,10 @@ fun SettingsScreen(
     onUiFeedback: (Boolean) -> Unit = {},
     developerMode: Boolean = false,
     onDeveloperMode: (Boolean) -> Unit = {},
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    onThemeMode: (ThemeMode) -> Unit = {},
+    appStyle: AppStyle = AppStyle.CALQUE,
+    onAppStyle: (AppStyle) -> Unit = {},
     onUpdates: (() -> Unit)? = null,
     onAbout: (() -> Unit)? = null,
     onCopyDiagnostic: (() -> Boolean)? = null,
@@ -812,8 +817,10 @@ fun SettingsScreen(
     val scheme = MaterialTheme.colorScheme
     val pigments = brumePigments()
     val feedback = app.beansontoast.brume.playback.LocalFeedback.current
-    val line = scheme.outlineVariant.copy(alpha = 0.7f)
-    val cardShape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
+    val line = pigments.cardBorder.copy(alpha = 0.65f)
+    val cardShape = androidx.compose.foundation.shape.RoundedCornerShape(pigments.cardRadius)
+    val modeLabel = stringResource(themeMode.label())
+    val styleLabel = stringResource(appStyle.label())
     Box(Modifier.fillMaxSize()) {
         Column(
             Modifier.fillMaxSize().then(gutter).underChrome().padding(top = 4.dp),
@@ -821,12 +828,12 @@ fun SettingsScreen(
         ) {
             Column(
                 Modifier.fillMaxWidth().clip(cardShape)
-                    .background(scheme.surfaceContainerLowest.copy(alpha = 0.96f))
-                    .border(0.75.dp, pigments.cardBorder, cardShape)
+                    .background(scheme.surfaceContainerLowest)
+                    .border(pigments.borderWidth, pigments.cardBorder, cardShape)
                     .padding(horizontal = 16.dp, vertical = 2.dp),
             ) {
-                SwitchRow(stringResource(R.string.settings_night), stringResource(R.string.settings_night_summary), nightHours) {
-                    feedback?.tap(); onNightHours(it)
+                NavRow(stringResource(R.string.settings_appearance), trailing = "$modeLabel · $styleLabel") {
+                    feedback?.tap(); open = SettingsSheet.APPEARANCE
                 }
                 HorizontalDivider(color = line)
                 SwitchRow(stringResource(R.string.settings_feedback), stringResource(R.string.settings_feedback_summary), uiFeedback) {
@@ -852,8 +859,8 @@ fun SettingsScreen(
             }
             Column(
                 Modifier.fillMaxWidth().clip(cardShape)
-                    .background(scheme.surfaceContainerLowest.copy(alpha = 0.96f))
-                    .border(0.75.dp, pigments.cardBorder, cardShape)
+                    .background(scheme.surfaceContainerLowest)
+                    .border(pigments.borderWidth, pigments.cardBorder, cardShape)
                     .padding(horizontal = 16.dp, vertical = 2.dp),
             ) {
                 NavRow(stringResource(R.string.sync_title), if (sync.hasFolder) syncSummary(sync) else stringResource(R.string.sync_row_off)) {
@@ -882,6 +889,52 @@ fun SettingsScreen(
                 SettingsActionPill(stringResource(R.string.settings_developer_pill), Modifier.weight(1f)) {
                     feedback?.tap(); copied = false; open = SettingsSheet.DEVELOPER
                 }
+            }
+        }
+        QuietSheet(open == SettingsSheet.APPEARANCE, { open = null }, stringResource(R.string.settings_appearance)) {
+            Text(stringResource(R.string.appearance_mode_title), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
+            Row(
+                Modifier.fillMaxWidth().padding(top = 6.dp).selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                ThemeMode.entries.forEach { mode ->
+                    app.beansontoast.design.SelectChip(
+                        stringResource(mode.label()),
+                        themeMode == mode,
+                        { feedback?.tap(); onThemeMode(mode) },
+                        Modifier.weight(1f),
+                    )
+                }
+            }
+            Text(
+                stringResource(R.string.appearance_style_title),
+                style = MaterialTheme.typography.labelLarge,
+                color = scheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+            androidx.compose.foundation.layout.FlowRow(
+                Modifier.fillMaxWidth().padding(top = 6.dp).selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                AppStyle.entries.forEach { st ->
+                    app.beansontoast.design.SelectChip(
+                        stringResource(st.label()),
+                        appStyle == st,
+                        { feedback?.confirm(); onAppStyle(st) },
+                    )
+                }
+            }
+            Text(
+                stringResource(appStyle.description()),
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+                minLines = 2,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+            HorizontalDivider(Modifier.padding(vertical = 8.dp), color = line)
+            SwitchRow(stringResource(R.string.settings_night), stringResource(R.string.settings_night_summary), nightHours) {
+                feedback?.tap(); onNightHours(it)
             }
         }
         QuietSheet(open == SettingsSheet.MODULES, { open = null }, stringResource(R.string.modules_title)) { ModuleLines(modules, onModules) }
@@ -935,17 +988,37 @@ fun SettingsScreen(
     }
 }
 
+@StringRes private fun ThemeMode.label(): Int = when (this) {
+    ThemeMode.SYSTEM -> R.string.theme_mode_system
+    ThemeMode.LIGHT -> R.string.theme_mode_light
+    ThemeMode.DARK -> R.string.theme_mode_dark
+}
+
+@StringRes private fun AppStyle.label(): Int = when (this) {
+    AppStyle.CALQUE -> R.string.style_calque
+    AppStyle.RISO -> R.string.style_riso
+    AppStyle.MIDORI -> R.string.style_midori
+    AppStyle.ESTAMPE -> R.string.style_estampe
+}
+
+@StringRes private fun AppStyle.description(): Int = when (this) {
+    AppStyle.CALQUE -> R.string.style_calque_desc
+    AppStyle.RISO -> R.string.style_riso_desc
+    AppStyle.MIDORI -> R.string.style_midori_desc
+    AppStyle.ESTAMPE -> R.string.style_estampe_desc
+}
+
 @Composable
 private fun SettingsActionPill(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val pigments = brumePigments()
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(pigments.tileRadius)
     Box(
         modifier
             .heightIn(min = 48.dp)
             .clip(shape)
-            .background(scheme.surfaceContainerLowest.copy(alpha = 0.96f))
-            .border(0.75.dp, pigments.cardBorder, shape)
+            .background(scheme.surfaceContainerLowest)
+            .border(pigments.borderWidth, pigments.cardBorder, shape)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
@@ -961,7 +1034,7 @@ private fun SettingsActionPill(label: String, modifier: Modifier = Modifier, onC
     }
 }
 
-enum class SettingsSheet { MODULES, LANGUAGE, COUNTRY, SYNC, IMPORT, DEVELOPER }
+enum class SettingsSheet { APPEARANCE, MODULES, LANGUAGE, COUNTRY, SYNC, IMPORT, DEVELOPER }
 
 /**
  * The switchable modules. Listen is always there, said in words rather than shown as a switch

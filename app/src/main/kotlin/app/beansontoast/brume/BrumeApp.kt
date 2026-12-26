@@ -206,6 +206,24 @@ class Settings(context: Context) {
         BrumeLog.record("settings", "developer_mode=$on")
     }
 
+    private val _themeMode = MutableStateFlow(prefs.getString(THEME_MODE, "SYSTEM") ?: "SYSTEM")
+    /** Explicit colour mode: SYSTEM, LIGHT or DARK. Independent from night hours (22:00–06:00). */
+    val themeMode: StateFlow<String> = _themeMode
+    fun setThemeMode(name: String) {
+        prefs.edit().putString(THEME_MODE, name).apply()
+        _themeMode.value = name
+        BrumeLog.record("settings", "theme_mode=$name")
+    }
+
+    private val _appStyle = MutableStateFlow(prefs.getString(APP_STYLE, "CALQUE") ?: "CALQUE")
+    /** Visual flat style: CALQUE, RISO, MIDORI or ESTAMPE. */
+    val appStyle: StateFlow<String> = _appStyle
+    fun setAppStyle(name: String) {
+        prefs.edit().putString(APP_STYLE, name).apply()
+        _appStyle.value = name
+        BrumeLog.record("settings", "app_style=$name")
+    }
+
     var breathMusic: Boolean
         get() = prefs.getBoolean(BREATH_MUSIC, false)
         set(v) = prefs.edit().putBoolean(BREATH_MUSIC, v).apply()
@@ -248,6 +266,8 @@ class Settings(context: Context) {
         const val MEDITATION_VOICE = "meditation_voice"
         const val UI_FEEDBACK = "ui_feedback"
         const val DEVELOPER_MODE = "developer_mode"
+        const val THEME_MODE = "theme_mode"
+        const val APP_STYLE = "app_style"
         const val HOLD_NOTE_SEEN = "hold_note_seen"
         const val NIGHT_HOURS = "night_hours"
         const val NIGHT_HOURS_AT = "night_hours_at"

@@ -44,17 +44,6 @@ fun TitleCard(modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     Box(modifier.fillMaxSize().background(scheme.background)) {
         Landscape(Land.HOME, mood = LandMood.DEFAULT)
-        Canvas(Modifier.fillMaxSize()) {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(scheme.primary.copy(alpha = 0.14f), scheme.primary.copy(alpha = 0f)),
-                    center = Offset(size.width * 0.5f, size.height * 0.42f),
-                    radius = size.minDimension * 0.65f,
-                ),
-                radius = size.minDimension * 0.65f,
-                center = Offset(size.width * 0.5f, size.height * 0.42f),
-            )
-        }
         Column(
             Modifier.fillMaxSize().padding(horizontal = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

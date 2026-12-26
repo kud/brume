@@ -238,11 +238,11 @@ fun MeditateScreen(
                     Text(stringResource(R.string.breath_minutes, setup.length), style = MaterialTheme.typography.titleLarge.tabular(), color = scheme.onSurface, textAlign = TextAlign.Center)
                 }
             }
-            val blockShape = RoundedCornerShape(22.dp)
+            val blockShape = RoundedCornerShape(pigments.cardRadius)
             Column(
                 Modifier.fillMaxWidth().padding(top = 8.dp).clip(blockShape)
-                    .background(scheme.surfaceContainerLowest.copy(alpha = 0.96f))
-                    .border(0.75.dp, pigments.cardBorder, blockShape)
+                    .background(scheme.surfaceContainerLowest)
+                    .border(pigments.borderWidth, pigments.cardBorder, blockShape)
                     .padding(horizontal = 6.dp, vertical = 6.dp),
             ) {
                 Text(
@@ -308,7 +308,7 @@ fun MeditateScreen(
                     },
                 )
                 Row(
-                    Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+                    Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(pigments.tileRadius))
                         .clickable(role = Role.Button) { feedback?.tap(); open = true }.padding(horizontal = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.End,
@@ -327,7 +327,7 @@ fun MeditateScreen(
             Button(
                 { startFeedback?.confirm(); onStart() },
                 Modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 54.dp),
-                shape = RoundedCornerShape(999.dp),
+                shape = RoundedCornerShape(pigments.ctaRadius),
             ) {
                 Icon(painterResource(R.drawable.ic_play), null, modifier = Modifier.size(20.dp))
                 Text(stringResource(R.string.scene_start), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 8.dp))
@@ -507,13 +507,13 @@ private fun DurationChip(
 ) {
     val scheme = MaterialTheme.colorScheme
     val pigments = brumePigments()
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(pigments.tileRadius)
     Box(
         modifier
             .heightIn(min = 48.dp)
             .clip(shape)
-            .background(if (selected) scheme.primaryContainer else scheme.surfaceContainerLowest.copy(alpha = 0.96f))
-            .border(if (selected) 1.5.dp else 0.75.dp, if (selected) scheme.primary else pigments.cardBorder, shape)
+            .background(if (selected) scheme.primaryContainer else scheme.surfaceContainerLowest)
+            .border(if (selected) 1.5.dp else pigments.borderWidth, if (selected) scheme.primary else pigments.cardBorder, shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 4.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,

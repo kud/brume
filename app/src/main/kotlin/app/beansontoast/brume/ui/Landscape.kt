@@ -13,12 +13,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.unit.dp
 import app.beansontoast.design.rememberReducedMotion
 import kotlin.math.PI
 import kotlin.math.sin
@@ -50,6 +50,7 @@ internal fun duskTheme(): Boolean = MaterialTheme.colorScheme.background.luminan
 @Composable
 fun Landscape(land: Land = Land.HOME, modifier: Modifier = Modifier, mood: LandMood = LandMood.DEFAULT) {
     val scheme = MaterialTheme.colorScheme
+    val pigments = brumePigments()
     val night = duskTheme()
     val reduced = rememberReducedMotion()
 
@@ -76,93 +77,30 @@ fun Landscape(land: Land = Land.HOME, modifier: Modifier = Modifier, mood: LandM
         driftB = sin(b * 2f * PI.toFloat())
     }
 
-    val baseTint = scheme.background
-    val topTint = when (mood) {
-        LandMood.SLEEP -> if (night) Color(0xFF15121B) else Color(0xFFEBE6EE)
-        LandMood.SETTLE -> if (night) Color(0xFF121814) else Color(0xFFEDF2E8)
-        LandMood.BREATHE -> if (night) Color(0xFF181310) else Color(0xFFF6ECE1)
-        LandMood.MEDITATE -> if (night) Color(0xFF121714) else Color(0xFFECF1EA)
-        LandMood.TONES -> if (night) Color(0xFF12151A) else Color(0xFFECEFF3)
-        LandMood.DEFAULT -> if (night) Color(0xFF151310) else Color(0xFFF6F1E6)
-    }
-    val footTint = when (mood) {
-        LandMood.SLEEP -> if (night) Color(0xFF1B1722) else Color(0xFFE1DBE5)
-        LandMood.SETTLE -> if (night) Color(0xFF162019) else Color(0xFFDFE8D8)
-        LandMood.BREATHE -> if (night) Color(0xFF211812) else Color(0xFFEEDBCA)
-        LandMood.MEDITATE -> if (night) Color(0xFF17201A) else Color(0xFFDFE7DC)
-        LandMood.TONES -> if (night) Color(0xFF171B22) else Color(0xFFDFE5EC)
-        LandMood.DEFAULT -> if (night) Color(0xFF191612) else Color(0xFFE6DDD0)
-    }
-    val auraColor = when (mood) {
-        LandMood.SLEEP -> if (night) Color(0xFF3A2D4A) else Color(0xFFCBBFD6)
-        LandMood.SETTLE -> if (night) Color(0xFF26382B) else Color(0xFFC8DAC0)
-        LandMood.BREATHE -> if (night) Color(0xFF472F1E) else Color(0xFFEBC8A6)
-        LandMood.MEDITATE -> if (night) Color(0xFF26362B) else Color(0xFFC6D8C3)
-        LandMood.TONES -> if (night) Color(0xFF253040) else Color(0xFFC5D2E0)
-        LandMood.DEFAULT -> if (night) Color(0xFF3E2E1D) else Color(0xFFE6CEAE)
-    }
-    val hillFar = when (mood) {
-        LandMood.SLEEP -> if (night) Color(0xFF1D1A26) else Color(0xFFDFD8E3)
-        LandMood.SETTLE, LandMood.MEDITATE -> if (night) Color(0xFF18221C) else Color(0xFFDCE6D6)
-        LandMood.BREATHE -> if (night) Color(0xFF221A14) else Color(0xFFECDAC8)
-        LandMood.TONES -> if (night) Color(0xFF181D25) else Color(0xFFDCE3EB)
-        LandMood.DEFAULT -> if (night) Color(0xFF1B1814) else Color(0xFFE2E5DB)
-    }
-    val hillNear = when (mood) {
-        LandMood.SLEEP -> if (night) Color(0xFF16131C) else Color(0xFFD5CEDB)
-        LandMood.SETTLE, LandMood.MEDITATE -> if (night) Color(0xFF141C17) else Color(0xFFD2DEC9)
-        LandMood.BREATHE -> if (night) Color(0xFF1A140F) else Color(0xFFE4CFBA)
-        LandMood.TONES -> if (night) Color(0xFF141820) else Color(0xFFD2DBE4)
-        LandMood.DEFAULT -> if (night) Color(0xFF161310) else Color(0xFFE5DAC9)
-    }
     val ink = scheme.onSurface
-    val brass = scheme.primary
+    val accent = scheme.primary
 
     Canvas(modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
         val px = density
 
-        // 1. Painterly vertical atmosphere wash.
-        drawRect(
-            brush = Brush.verticalGradient(
-                0f to topTint,
-                0.52f to baseTint,
-                1f to footTint,
-            ),
-        )
+        // 1. Flat matte paper/sumi ground — zero muddy gradients or radial blurs.
+        drawRect(color = scheme.background)
 
-        // 2. Soft sunlit / candlelit ambient halo in the upper canopy.
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(auraColor.copy(alpha = if (night) 0.28f else 0.36f), auraColor.copy(alpha = 0f)),
-                center = Offset(w * 0.82f, h * 0.14f),
-                radius = w * 0.92f,
-            ),
-            radius = w * 0.92f,
-            center = Offset(w * 0.82f, h * 0.14f),
-        )
-
-        // 3. Whisper-fine deterministic washi paper grain (or hushed starlight motes at night).
-        var seed = 42197L
-        fun nextRand(): Float {
-            seed = seed * 6364136223846793005L + 1442695040888963407L
-            return ((seed ushr 33) % 10_000L).toFloat() / 10_000f
-        }
-        val grainColor = if (night) brass.copy(alpha = 0.045f) else ink.copy(alpha = 0.032f)
-        repeat(72) {
-            val gx = nextRand() * w
-            val gy = nextRand() * h
-            val gr = (0.55f + 0.75f * nextRand()) * px
-            drawCircle(grainColor, gr, Offset(gx, gy))
-        }
-        if (night || mood == LandMood.SLEEP) {
-            val starColor = brass.copy(alpha = if (night) 0.34f else 0.22f)
-            repeat(10) {
-                val sx = (0.08f + 0.84f * nextRand()) * w
-                val sy = (0.06f + 0.26f * nextRand()) * h
-                val sr = (0.7f + 0.7f * nextRand()) * px
-                drawCircle(starColor, sr, Offset(sx, sy))
+        // 2. Crisp technical stationery dot grid for Midori style.
+        if (pigments.dottedGrid) {
+            val step = 18.dp.toPx()
+            val dotColor = ink.copy(alpha = if (night) 0.11f else 0.10f)
+            val r = 0.85.dp.toPx()
+            var y = step
+            while (y < h) {
+                var x = step
+                while (x < w) {
+                    drawCircle(dotColor, r, Offset(x, y))
+                    x += step
+                }
+                y += step
             }
         }
 
@@ -203,45 +141,37 @@ fun Landscape(land: Land = Land.HOME, modifier: Modifier = Modifier, mood: LandM
             drawPath(p, color, style = Stroke(strokeDp * px, cap = StrokeCap.Round))
         }
 
-        val lineScale = if (night) 0.65f else 1f
+        val lineScale = if (night) 0.7f else 1f
         if (land.far) {
             contour(
-                yFrac = if (land.near) 0.73f else 0.78f,
-                ampFrac = 0.022f,
+                yFrac = if (land.near) 0.77f else 0.82f,
+                ampFrac = 0.019f,
                 phase = 0.4f,
-                shiftX = driftA * 22f * px,
-                color = ink.copy(alpha = 0.10f * lineScale),
-                strokeDp = 1.1f,
-                fillBelow = hillFar.copy(alpha = if (land.near) 0.72f else 0.48f),
+                shiftX = driftA * 20f * px,
+                color = ink.copy(alpha = 0.14f * lineScale),
+                strokeDp = 1.0f,
+                fillBelow = pigments.hillFar,
             )
         }
         if (land.mist) {
             contour(
-                yFrac = if (land.near) 0.80f else 0.85f,
-                ampFrac = 0.017f,
+                yFrac = if (land.near) 0.84f else 0.88f,
+                ampFrac = 0.015f,
                 phase = 2.1f,
-                shiftX = -driftB * 20f * px,
-                color = brass.copy(alpha = 0.24f * lineScale),
-                strokeDp = 1.2f,
+                shiftX = -driftB * 18f * px,
+                color = accent.copy(alpha = 0.28f * lineScale),
+                strokeDp = 1.0f,
             )
         }
         if (land.near) {
             contour(
-                yFrac = 0.85f,
-                ampFrac = 0.016f,
+                yFrac = 0.88f,
+                ampFrac = 0.014f,
                 phase = 3.7f,
-                shiftX = driftA * 16f * px,
-                color = ink.copy(alpha = 0.09f * lineScale),
+                shiftX = driftA * 14f * px,
+                color = ink.copy(alpha = 0.14f * lineScale),
                 strokeDp = 1.0f,
-                fillBelow = hillNear.copy(alpha = 0.78f),
-            )
-            contour(
-                yFrac = 0.92f,
-                ampFrac = 0.012f,
-                phase = 5.0f,
-                shiftX = -driftB * 14f * px,
-                color = brass.copy(alpha = 0.16f * lineScale),
-                strokeDp = 1.0f,
+                fillBelow = pigments.hillNear,
             )
         }
     }

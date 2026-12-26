@@ -767,5 +767,21 @@
     <string name="zen_music_summary">Douce ambiance musicale zen pendant la séance</string>
     <string name="zen_music_on">Musique zen · Oui</string>
     <string name="zen_music_off">Musique zen · Non</string>
+
+    <!-- Appearance: Theme mode & 4 flat schematic styles -->
+    <string name="settings_appearance">Apparence</string>
+    <string name="appearance_mode_title">Thème</string>
+    <string name="theme_mode_system">Système</string>
+    <string name="theme_mode_light">Clair</string>
+    <string name="theme_mode_dark">Sombre</string>
+    <string name="appearance_style_title">Style</string>
+    <string name="style_calque">Calque</string>
+    <string name="style_calque_desc">Papier riz mat, filets fins d’encre et astrolabe de respiration en pointillés.</string>
+    <string name="style_riso">Risographie</string>
+    <string name="style_riso_desc">Aplats minéraux mats (indigo, sauge, argile, ardoise) cerclés d’encre nette.</string>
+    <string name="style_midori">Midori</string>
+    <string name="style_midori_desc">Grille pointillée discrète, viseur technique et touche vermillon signal.</string>
+    <string name="style_estampe">Estampe</string>
+    <string name="style_estampe_desc">Blocs structurés, contours d’encre francs et géométrie plate d’estampe.</string>
 </resources>
 
