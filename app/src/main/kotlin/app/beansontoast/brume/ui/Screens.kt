@@ -800,6 +800,8 @@ fun SettingsScreen(
     voicePicker: VoicePickerState = VoicePickerState(),
     uiFeedback: Boolean = true,
     onUiFeedback: (Boolean) -> Unit = {},
+    mediaControls: Boolean = true,
+    onMediaControls: (Boolean) -> Unit = {},
     developerMode: Boolean = false,
     onDeveloperMode: (Boolean) -> Unit = {},
     themeMode: ThemeMode = ThemeMode.SYSTEM,
@@ -870,6 +872,10 @@ fun SettingsScreen(
                 NavRow(stringResource(R.string.import_title)) { feedback?.tap(); open = SettingsSheet.IMPORT }
                 HorizontalDivider(color = line)
                 NavRow(stringResource(R.string.settings_output)) { feedback?.tap(); onOutput() }
+                HorizontalDivider(color = line)
+                SwitchRow(stringResource(R.string.settings_media_controls), stringResource(R.string.settings_media_controls_summary), mediaControls) {
+                    feedback?.tap(); onMediaControls(it)
+                }
             }
             // Quick utility pills: Updates (github flavor), About, and Diagnostic / Developer tools.
             Row(

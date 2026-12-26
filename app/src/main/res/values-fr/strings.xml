@@ -783,5 +783,10 @@
     <string name="style_midori_desc">Grille pointillée discrète, viseur technique et touche vermillon signal.</string>
     <string name="style_estampe">Estampe</string>
     <string name="style_estampe_desc">Blocs structurés, contours d’encre francs et géométrie plate d’estampe.</string>
+
+    <!-- System Media Controls -->
+    <string name="settings_media_controls">Contrôles média</string>
+    <string name="settings_media_controls_summary">Lecteur sur l’écran verrouillé et les raccourcis</string>
+    <string name="action_stop">Arrêter</string>
 </resources>
 

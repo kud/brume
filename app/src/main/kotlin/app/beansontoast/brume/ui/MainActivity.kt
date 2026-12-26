@@ -102,6 +102,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     val fn = place?.let { name -> Fn.entries.firstOrNull { it.name == name } }
     val modules by graph.settings.modules.collectAsStateWithLifecycle()
     val uiFeedback by graph.settings.uiFeedback.collectAsStateWithLifecycle()
+    val mediaControls by graph.settings.mediaControls.collectAsStateWithLifecycle()
     val developerMode by graph.settings.developerMode.collectAsStateWithLifecycle()
     val themeModeName by graph.settings.themeMode.collectAsStateWithLifecycle()
     val appStyleName by graph.settings.appStyle.collectAsStateWithLifecycle()
@@ -138,6 +139,31 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     val bells = graph.bells
     val pickerHint = remember { !graph.settings.pickerHintSeen }
     val player by graph.player.ui.collectAsStateWithLifecycle()
+    val requestNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted && graph.player.ui.value.playing) {
+            runCatching {
+                context.startService(
+                    android.content.Intent(context, app.beansontoast.brume.playback.PlaybackService::class.java)
+                        .setAction(app.beansontoast.brume.playback.PlaybackService.ACTION_REFRESH),
+                )
+            }
+        }
+    }
+    fun ensureNotificationPermission(explicit: Boolean) {
+        if (Build.VERSION.SDK_INT < 33) return
+        val granted = androidx.core.content.ContextCompat.checkSelfPermission(
+            context,
+            android.Manifest.permission.POST_NOTIFICATIONS,
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (granted) return
+        if (explicit || !graph.settings.notificationsAsked) {
+            graph.settings.notificationsAsked = true
+            requestNotifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+    LaunchedEffect(player.playing, mediaControls) {
+        if (player.playing && mediaControls) ensureNotificationPermission(explicit = false)
+    }
     LaunchedEffect(fn, player.playing, player.mode) {
         if (player.playing && player.mode == SoundEngine.Mode.TONES && fn != Fn.TONES) graph.player.pause(EndedBy.USER)
     }
@@ -297,6 +323,11 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
             country = CountryChoice(chosen, guessedCountry) { graph.settings.setCountry(it?.name) },
             language = if (Build.VERSION.SDK_INT >= 33) remember { LanguageChoice(currentLanguage(context)) { applyLanguage(context, it) } } else null,
             uiFeedback = uiFeedback, onUiFeedback = graph.settings::setUiFeedback,
+            mediaControls = mediaControls,
+            onMediaControls = { on ->
+                graph.settings.setMediaControls(on)
+                if (on) ensureNotificationPermission(explicit = true)
+            },
             developerMode = developerMode, onDeveloperMode = graph.settings::setDeveloperMode,
             themeMode = themeMode, onThemeMode = { graph.settings.setThemeMode(it.name) },
             appStyle = appStyle, onAppStyle = { graph.settings.setAppStyle(it.name) },

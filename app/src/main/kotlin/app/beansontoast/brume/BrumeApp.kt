@@ -224,6 +224,19 @@ class Settings(context: Context) {
         BrumeLog.record("settings", "app_style=$name")
     }
 
+    private val _mediaControls = MutableStateFlow(prefs.getBoolean(MEDIA_CONTROLS, true))
+    /** Show Brume in Android lock-screen and quick-settings Media Controls while listening. */
+    val mediaControls: StateFlow<Boolean> = _mediaControls
+    fun setMediaControls(on: Boolean) {
+        prefs.edit().putBoolean(MEDIA_CONTROLS, on).apply()
+        _mediaControls.value = on
+        BrumeLog.record("settings", "media_controls=$on")
+    }
+
+    var notificationsAsked: Boolean
+        get() = prefs.getBoolean(NOTIFICATIONS_ASKED, false)
+        set(v) = prefs.edit().putBoolean(NOTIFICATIONS_ASKED, v).apply()
+
     var breathMusic: Boolean
         get() = prefs.getBoolean(BREATH_MUSIC, false)
         set(v) = prefs.edit().putBoolean(BREATH_MUSIC, v).apply()
@@ -268,6 +281,8 @@ class Settings(context: Context) {
         const val DEVELOPER_MODE = "developer_mode"
         const val THEME_MODE = "theme_mode"
         const val APP_STYLE = "app_style"
+        const val MEDIA_CONTROLS = "media_controls"
+        const val NOTIFICATIONS_ASKED = "notifications_asked"
         const val HOLD_NOTE_SEEN = "hold_note_seen"
         const val NIGHT_HOURS = "night_hours"
         const val NIGHT_HOURS_AT = "night_hours_at"

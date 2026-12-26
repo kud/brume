@@ -785,5 +785,10 @@
     <string name="style_midori_desc">Technical dot-grid stationery, crosshair reticle and a single vermilion signal.</string>
     <string name="style_estampe">Woodblock</string>
     <string name="style_estampe_desc">Structured low-radius blocks, bold ink frames and flat geometric emblems.</string>
+
+    <!-- System Media Controls -->
+    <string name="settings_media_controls">Media controls</string>
+    <string name="settings_media_controls_summary">Player on lock screen and quick settings</string>
+    <string name="action_stop">Stop</string>
 </resources>
 
