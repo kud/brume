@@ -83,7 +83,12 @@ fun Modules.fns(): List<Fn> = Fn.entries.filter {
 fun Modules.allows(fn: Fn) = fn == Fn.SETTINGS || fn in fns()
 
 @Composable
-fun HomeScreen(fns: List<Fn>, onOpen: (Fn) -> Unit, mini: (@Composable () -> Unit)? = null) {
+fun HomeScreen(
+    fns: List<Fn>,
+    onOpen: (Fn) -> Unit,
+    mini: (@Composable () -> Unit)? = null,
+    drawBackdrop: Boolean = true,
+) {
     val scheme = MaterialTheme.colorScheme
     val pigments = brumePigments()
     val feedback = app.beansontoast.brume.playback.LocalFeedback.current
@@ -93,8 +98,8 @@ fun HomeScreen(fns: List<Fn>, onOpen: (Fn) -> Unit, mini: (@Composable () -> Uni
     val track = fns.filter { it == Fn.EAR || it == Fn.JOURNAL || it == Fn.LEARN }
     val compact = mini != null
 
-    Box(Modifier.fillMaxSize().background(scheme.background)) {
-        Landscape(Land.HOME)
+    Box(Modifier.fillMaxSize().then(if (drawBackdrop) Modifier.background(scheme.background) else Modifier)) {
+        if (drawBackdrop) Landscape(Land.HOME)
         Column(
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
                 .padding(horizontal = 20.dp, vertical = 6.dp),
@@ -110,12 +115,14 @@ fun HomeScreen(fns: List<Fn>, onOpen: (Fn) -> Unit, mini: (@Composable () -> Uni
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        BrumeMark(Modifier.size(30.dp))
+                        BrumeMark(Modifier.brumeSharedElement("launch_mark", durationMs = 540, zIndex = 3f).size(30.dp))
                         Text(
                             stringResource(R.string.app_name).lowercase(),
                             style = MaterialTheme.typography.headlineLarge,
                             color = scheme.onBackground,
-                            modifier = Modifier.semantics { heading() },
+                            modifier = Modifier
+                                .brumeSharedBounds("launch_wordmark", durationMs = 540, zIndex = 3f)
+                                .semantics { heading() },
                         )
                     }
                     Text(
@@ -128,13 +135,19 @@ fun HomeScreen(fns: List<Fn>, onOpen: (Fn) -> Unit, mini: (@Composable () -> Uni
                 }
                 val settings = stringResource(R.string.settings_title)
                 Box(
-                    Modifier.size(48.dp).clip(CircleShape)
+                    Modifier
+                        .brumeSharedBounds("fn_card:${Fn.SETTINGS.name}", CircleShape)
+                        .size(48.dp)
+                        .clip(CircleShape)
                         .clickable(role = Role.Button, onClickLabel = settings) { openWithFeedback(Fn.SETTINGS) }
                         .semantics { contentDescription = settings },
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(
-                        Modifier.size(40.dp).clip(CircleShape)
+                        Modifier
+                            .brumeSharedElement("fn_icon:${Fn.SETTINGS.name}", zIndex = 2f)
+                            .size(40.dp)
+                            .clip(CircleShape)
                             .background(scheme.surfaceContainerLowest.copy(alpha = 0.92f))
                             .border(0.75.dp, pigments.cardBorder, CircleShape),
                         contentAlignment = Alignment.Center,
@@ -153,7 +166,14 @@ fun HomeScreen(fns: List<Fn>, onOpen: (Fn) -> Unit, mini: (@Composable () -> Uni
                     modifier = Modifier.fillMaxWidth().padding(bottom = 5.5.dp),
                     color = scheme.onSurface.copy(alpha = 0.22f),
                 )
-                SleepingCatAlcove(Modifier.padding(end = 6.dp).size(width = 96.dp, height = 36.dp), compact = true, showFloor = false)
+                SleepingCatAlcove(
+                    Modifier
+                        .brumeSharedElement("launch_cat", durationMs = 540, zIndex = 3f)
+                        .padding(end = 6.dp)
+                        .size(width = 96.dp, height = 36.dp),
+                    compact = true,
+                    showFloor = false,
+                )
             }
 
             // 2. Painted Sanctuary Hero Duo: Dormir (midnight ink) & Se poser (matcha sage).
@@ -213,6 +233,7 @@ private fun SanctuaryHeroCard(fn: Fn, compact: Boolean, modifier: Modifier, onCl
 
     Box(
         modifier
+            .brumeSharedBounds("fn_card:${fn.name}", shape)
             .clip(shape)
             .background(bgColor)
             .border(pigments.borderWidth, borderColor, shape)
@@ -237,7 +258,7 @@ private fun SanctuaryHeroCard(fn: Fn, compact: Boolean, modifier: Modifier, onCl
                 val discBg = if (style == AppStyle.CALQUE || style == AppStyle.MIDORI) Color.Transparent else accent.copy(alpha = 0.16f)
                 EngravedMedallion(
                     fn = fn,
-                    modifier = Modifier.size(if (compact) 36.dp else 40.dp),
+                    modifier = Modifier.brumeSharedElement("fn_icon:${fn.name}", zIndex = 2f).size(if (compact) 36.dp else 40.dp),
                     tint = ink,
                     accent = accent,
                     discFill = discBg,
@@ -260,6 +281,7 @@ private fun SanctuaryHeroCard(fn: Fn, compact: Boolean, modifier: Modifier, onCl
                     color = ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.brumeSharedBounds("fn_title:${fn.name}", zIndex = 2f),
                 )
                 Text(
                     stringResource(fn.line),
@@ -288,6 +310,7 @@ private fun PracticeTile(fn: Fn, compact: Boolean, modifier: Modifier, onClick: 
     val tileBorder = if (style == AppStyle.RISO) accent.copy(alpha = 0.34f) else pigments.cardBorder
     Box(
         modifier
+            .brumeSharedBounds("fn_card:${fn.name}", shape)
             .clip(shape)
             .background(bg)
             .border(pigments.borderWidth, tileBorder, shape)
@@ -301,7 +324,7 @@ private fun PracticeTile(fn: Fn, compact: Boolean, modifier: Modifier, onClick: 
         ) {
             EngravedMedallion(
                 fn = fn,
-                modifier = Modifier.size(38.dp),
+                modifier = Modifier.brumeSharedElement("fn_icon:${fn.name}", zIndex = 2f).size(38.dp),
                 tint = scheme.onSurface,
                 accent = accent,
                 discFill = if (style == AppStyle.CALQUE || style == AppStyle.MIDORI) Color.Transparent else chip,
@@ -314,6 +337,7 @@ private fun PracticeTile(fn: Fn, compact: Boolean, modifier: Modifier, onClick: 
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
+                modifier = Modifier.brumeSharedBounds("fn_title:${fn.name}", zIndex = 2f),
             )
         }
     }
@@ -339,6 +363,7 @@ private fun EditorialShelf(items: List<Fn>, compact: Boolean, onOpen: (Fn) -> Un
             }
             Row(
                 Modifier.fillMaxWidth()
+                    .brumeSharedBounds("fn_card:${fn.name}", RoundedCornerShape(pigments.tileRadius))
                     .heightIn(min = if (compact) 52.dp else 58.dp)
                     .clickable(role = Role.Button) { onOpen(fn) }
                     .padding(horizontal = 14.dp, vertical = if (compact) 7.dp else 10.dp),
@@ -346,7 +371,7 @@ private fun EditorialShelf(items: List<Fn>, compact: Boolean, onOpen: (Fn) -> Un
             ) {
                 EngravedMedallion(
                     fn = fn,
-                    modifier = Modifier.size(38.dp),
+                    modifier = Modifier.brumeSharedElement("fn_icon:${fn.name}", zIndex = 2f).size(38.dp),
                     accent = accent,
                     discFill = if (style == AppStyle.CALQUE || style == AppStyle.MIDORI) Color.Transparent else null,
                     ringColor = if (style == AppStyle.CALQUE || style == AppStyle.MIDORI) pigments.cardBorder else null,
@@ -358,6 +383,7 @@ private fun EditorialShelf(items: List<Fn>, compact: Boolean, onOpen: (Fn) -> Un
                         color = scheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.brumeSharedBounds("fn_title:${fn.name}", zIndex = 2f),
                     )
                     Text(
                         stringResource(fn.line),

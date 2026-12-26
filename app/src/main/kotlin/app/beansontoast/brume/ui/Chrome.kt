@@ -67,18 +67,24 @@ fun FnFrame(
     onBack: (() -> Unit)? = null,
     land: Land = Land.QUIET,
     mood: LandMood = LandMood.DEFAULT,
+    sharedFn: Fn? = null,
+    drawBackdrop: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val inner = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<InnerClaim?>(null) }
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        Landscape(land, mood = mood)
+    val frameMod = Modifier
+        .fillMaxSize()
+        .then(if (sharedFn != null) Modifier.brumeSharedBounds("fn_card:${sharedFn.name}") else Modifier)
+        .then(if (drawBackdrop) Modifier.background(MaterialTheme.colorScheme.background) else Modifier)
+    Box(frameMod) {
+        if (drawBackdrop) Landscape(land, mood = mood)
         CompositionLocalProvider(LocalChromeBottom provides nav, LocalInnerBack provides inner) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
                 val claimed = inner.value
-                if (claimed != null) CloseBar(title, claimed.onBack, back = !claimed.close)
-                else if (onClose != null) CloseBar(title, onClose)
-                else if (onBack != null) CloseBar(title, onBack, back = true)
+                if (claimed != null) CloseBar(title, claimed.onBack, back = !claimed.close, sharedFn = sharedFn)
+                else if (onClose != null) CloseBar(title, onClose, sharedFn = sharedFn)
+                else if (onBack != null) CloseBar(title, onBack, back = true, sharedFn = sharedFn)
                 Box(Modifier.fillMaxWidth().weight(1f)) { content() }
             }
         }
@@ -87,10 +93,11 @@ fun FnFrame(
 
 /**
  * The ✕ home (or ‹ back, for a page inside a function), top-left, a 48 dp target inside a soft
- * tactile ceramic disc, with the screen's serif name centred on the same row.
+ * tactile ceramic disc, with the screen's serif name centred on the same row and the sanctuary's
+ * engraved medallion landing symmetrically on the right.
  */
 @Composable
-fun CloseBar(title: String?, onClose: () -> Unit, back: Boolean = false) {
+fun CloseBar(title: String?, onClose: () -> Unit, back: Boolean = false, sharedFn: Fn? = null) {
     val scheme = MaterialTheme.colorScheme
     val pigments = brumePigments()
     val close = stringResource(if (back) R.string.learn_back else R.string.home_close)
@@ -117,8 +124,51 @@ fun CloseBar(title: String?, onClose: () -> Unit, back: Boolean = false) {
             textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.align(Alignment.Center).padding(horizontal = 58.dp).semantics { heading() },
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(horizontal = 58.dp)
+                .then(if (sharedFn != null) Modifier.brumeSharedBounds("fn_title:${sharedFn.name}", zIndex = 2f) else Modifier)
+                .semantics { heading() },
         )
+        if (sharedFn != null) {
+            Box(
+                Modifier.align(Alignment.CenterEnd).size(48.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (sharedFn == Fn.SETTINGS) {
+                    Box(
+                        Modifier
+                            .brumeSharedElement("fn_icon:${sharedFn.name}", zIndex = 2f)
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(scheme.surfaceContainerLowest.copy(alpha = 0.92f))
+                            .border(0.75.dp, pigments.cardBorder, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(painterResource(R.drawable.ic_tune), null, tint = scheme.onSurface, modifier = Modifier.size(16.dp))
+                    }
+                } else {
+                    val accent = when (sharedFn) {
+                        Fn.SLEEP -> pigments.sleepAccent
+                        Fn.SETTLE -> pigments.settleAccent
+                        Fn.BREATHE -> pigments.breathAccent
+                        Fn.MEDITATE -> pigments.meditateAccent
+                        Fn.TONES -> pigments.tonesAccent
+                        Fn.EAR -> pigments.breathAccent
+                        Fn.JOURNAL -> scheme.primary
+                        else -> pigments.meditateAccent
+                    }
+                    EngravedMedallion(
+                        fn = sharedFn,
+                        modifier = Modifier.brumeSharedElement("fn_icon:${sharedFn.name}", zIndex = 2f).size(34.dp),
+                        tint = scheme.onSurface,
+                        accent = accent,
+                        discFill = accent.copy(alpha = 0.14f),
+                        ringColor = accent.copy(alpha = 0.34f),
+                    )
+                }
+            }
+        }
     }
 }
 

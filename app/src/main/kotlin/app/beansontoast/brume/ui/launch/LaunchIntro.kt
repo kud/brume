@@ -112,10 +112,107 @@ private fun android.view.View.centreInWindow(): Offset? {
 }
 
 /**
- * The overlay: seamlessly covers the system splash on its first frame, then plays a calm 3-act
- * choreography: (1) Brume emblem glides up and the wordmark blooms, (2) the ink horizon draws and
- * the sleeping cat settles in, (3) everything lifts softly away to reveal Home underneath.
- * A tap skips smoothly straight to Act 3 (never a hard cut).
+ * Shared-transition launch stage: plays Act 1 (Brume emblem & wordmark) and Act 2 (horizon &
+ * sleeping cat), then finishes so [SharedTransitionLayout] physically flies the emblem, wordmark,
+ * and sleeping cat straight into Home's header and horizon line.
+ */
+@Composable
+fun LaunchIntroStage(intro: LaunchIntro, drawBackdrop: Boolean = false) {
+    val reduced = rememberReducedMotion()
+    val fullChoreo = intro.kind == IntroKind.COLD && !reduced
+    val emblemScale = remember { Animatable(if (fullChoreo) 1.24f else 1f) }
+    val emblemOffsetDp = remember { Animatable(if (fullChoreo) 42f else 0f) }
+    val brandAlpha = remember { Animatable(if (fullChoreo) 0f else 1f) }
+    val brandOffsetDp = remember { Animatable(if (fullChoreo) 16f else 0f) }
+    val ruleProgress = remember { Animatable(if (fullChoreo) 0f else 1f) }
+    val horizonProgress = remember { Animatable(if (fullChoreo) 0f else 1f) }
+    val catAlpha = remember { Animatable(if (fullChoreo) 0f else 1f) }
+    val catScale = remember { Animatable(if (fullChoreo) 0.94f else 1f) }
+    val catOffsetDp = remember { Animatable(if (fullChoreo) 14f else 0f) }
+    var skipped by remember { mutableStateOf(false) }
+
+    LaunchedEffect(intro) {
+        withFrameNanos { }
+        withFrameNanos { }
+        intro.covered()
+        val ease = FastOutSlowInEasing
+        if (fullChoreo) {
+            coroutineScope {
+                val sequence = launch {
+                    val act1 = launch {
+                        launch { emblemScale.animateTo(1f, tween(500, easing = ease)) }
+                        launch { emblemOffsetDp.animateTo(0f, tween(500, easing = ease)) }
+                        delay(140L)
+                        launch { brandAlpha.animateTo(1f, tween(440, easing = ease)) }
+                        launch { brandOffsetDp.animateTo(0f, tween(440, easing = ease)) }
+                        delay(110L)
+                        ruleProgress.animateTo(1f, tween(380, easing = ease))
+                    }
+                    act1.join()
+                    delay(140L)
+                    val act2 = launch {
+                        launch { horizonProgress.animateTo(1f, tween(380, easing = ease)) }
+                        delay(120L)
+                        launch { catAlpha.animateTo(1f, tween(460, easing = ease)) }
+                        launch { catScale.animateTo(1f, tween(460, easing = ease)) }
+                        catOffsetDp.animateTo(0f, tween(460, easing = ease))
+                    }
+                    act2.join()
+                    delay(760L)
+                }
+                val skipWatcher = launch {
+                    snapshotFlow { skipped }.first { it }
+                    sequence.cancel()
+                }
+                sequence.join()
+                skipWatcher.cancel()
+            }
+            // Ensure hero elements are visible before they fly into Home on tap-to-skip.
+            if (skipped) {
+                emblemScale.snapTo(1f)
+                emblemOffsetDp.snapTo(0f)
+                brandAlpha.snapTo(1f)
+                brandOffsetDp.snapTo(0f)
+                catAlpha.snapTo(1f)
+                catScale.snapTo(1f)
+                catOffsetDp.snapTo(0f)
+            }
+        } else {
+            val hold = if (intro.kind == IntroKind.COLD) 900L else 600L
+            withTimeoutOrNull(hold) {
+                snapshotFlow { skipped }.first { it }
+            }
+        }
+        intro.finish()
+    }
+
+    TitleCard(
+        stage = TitleStage(
+            groundAlpha = 1f,
+            landscapeAlpha = 1f,
+            emblemAlpha = 1f,
+            emblemScale = emblemScale.value,
+            emblemOffsetDp = emblemOffsetDp.value,
+            brandAlpha = brandAlpha.value,
+            brandOffsetDp = brandOffsetDp.value,
+            ruleProgress = ruleProgress.value,
+            horizonProgress = horizonProgress.value,
+            catAlpha = catAlpha.value,
+            catScale = catScale.value,
+            catOffsetDp = catOffsetDp.value,
+        ),
+        drawBackdrop = drawBackdrop,
+        modifier = Modifier.pointerInput(intro) {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false).consume()
+                skipped = true
+            }
+        },
+    )
+}
+
+/**
+ * Overlay variant used where launch sits above a non-shared host.
  */
 @Composable
 fun LaunchIntroOverlay(intro: LaunchIntro) {
@@ -142,10 +239,8 @@ fun LaunchIntroOverlay(intro: LaunchIntro) {
         intro.covered()
         val ease = FastOutSlowInEasing
         if (fullChoreo) {
-            // Run Acts 1 & 2 inside a cancellable race against tap-to-skip so tapping never cuts hard.
             coroutineScope {
                 val sequence = launch {
-                    // Act 1: "le premier Brume" — emblem glides smoothly up, wordmark & hairline bloom.
                     val act1 = launch {
                         launch { emblemScale.animateTo(1f, tween(540, easing = ease)) }
                         launch { emblemOffsetDp.animateTo(0f, tween(540, easing = ease)) }
@@ -157,9 +252,7 @@ fun LaunchIntroOverlay(intro: LaunchIntro) {
                         ruleProgress.animateTo(1f, tween(420, easing = ease))
                     }
                     act1.join()
-                    // Quiet breath on Brume alone before the cat arrives.
                     delay(180L)
-                    // Act 2: "puis le chat" — horizon draws outward and the living sleeping cat settles in.
                     val act2 = launch {
                         launch { horizonProgress.animateTo(1f, tween(420, easing = ease)) }
                         delay(140L)
@@ -168,7 +261,6 @@ fun LaunchIntroOverlay(intro: LaunchIntro) {
                         catOffsetDp.animateTo(0f, tween(520, easing = ease))
                     }
                     act2.join()
-                    // Calm hold so the user enjoys the breathing sleeping cat.
                     delay(920L)
                 }
                 val skipWatcher = launch {
@@ -178,7 +270,6 @@ fun LaunchIntroOverlay(intro: LaunchIntro) {
                 sequence.join()
                 skipWatcher.cancel()
             }
-            // Act 3: "puis la page" — staggered poetic lift into Home underneath.
             coroutineScope {
                 launch { emblemOffsetDp.animateTo(-18f, tween(380, easing = ease)) }
                 launch { emblemAlpha.animateTo(0f, tween(360, easing = ease)) }
@@ -217,7 +308,6 @@ fun LaunchIntroOverlay(intro: LaunchIntro) {
             catOffsetDp = catOffsetDp.value,
         ),
         modifier = Modifier.pointerInput(intro) {
-            // A tap skips smoothly to Act 3's dissolve; nothing leaks through while the card is up.
             awaitEachGesture {
                 awaitFirstDown(requireUnconsumed = false).consume()
                 skipped = true

@@ -232,7 +232,15 @@ fun MeditateScreen(
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().padding(horizontal = 20.dp).padding(bottom = LocalChromeBottom.current + 12.dp)) {
-            RestingOrb(previewAt ?: clock, still = reduced && previewAt == null, modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp)) {
+            RestingOrb(
+                previewAt ?: clock,
+                still = reduced && previewAt == null,
+                modifier = Modifier
+                    .brumeSharedElement("meditation_orb", durationMs = 500, zIndex = 2f)
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+            ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     ZenPebblesAlcove(Modifier.size(width = 72.dp, height = 32.dp), still = still)
                     Text(stringResource(R.string.breath_minutes, setup.length), style = MaterialTheme.typography.titleLarge.tabular(), color = scheme.onSurface, textAlign = TextAlign.Center)
@@ -459,7 +467,15 @@ fun MeditationSession(
             }
         } else {
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                RestingOrb(orbAt, still = reduced, modifier = Modifier.fillMaxSize().padding(horizontal = 40.dp, vertical = 24.dp).alpha(fade))
+                RestingOrb(
+                    orbAt,
+                    still = reduced,
+                    modifier = Modifier
+                        .brumeSharedElement("meditation_orb", durationMs = 500, zIndex = 2f)
+                        .fillMaxSize()
+                        .padding(horizontal = 40.dp, vertical = 24.dp)
+                        .alpha(fade),
+                )
                 Crossfade(place.part.word(setup.meditation), Modifier.align(Alignment.Center), animationSpec = tween(if (reduced) 0 else 1500), label = "part") { id ->
                     if (id != null) Text(
                         stringResource(id),

@@ -3,6 +3,7 @@ package app.beansontoast.brume.ui
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -19,6 +20,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
+import app.beansontoast.design.Motion
 import app.beansontoast.design.rememberReducedMotion
 import kotlin.math.PI
 import kotlin.math.sin
@@ -31,7 +33,8 @@ import kotlin.math.sin
  *  - Land.HOME: soft warm paper/velvet mist wash + 4 engraved horizon strata anchored low.
  *  - Land.QUIET: airy atmospheric wash + 2 delicate distant contour lines (for scenes & practices).
  *  - Land.SKY: pure subtle tonal wash with zero lines behind reading screens.
- * Drifts smoothly on incommensurate cycles when motion is enabled, and rests still under reduced motion.
+ * Strata alpha and horizon depth animate smoothly so one persistent world travels with the user
+ * across screens rather than cutting and reloading.
  */
 
 /** Which atmospheric strata a screen shows. */
@@ -54,9 +57,23 @@ fun Landscape(land: Land = Land.HOME, modifier: Modifier = Modifier, mood: LandM
     val night = duskTheme()
     val reduced = rememberReducedMotion()
 
+    val spec = Motion.travel<Float>(reduced, 520)
+    val farAlpha by animateFloatAsState(if (land.far) 1f else 0f, spec, label = "farAlpha")
+    val mistAlpha by animateFloatAsState(if (land.mist) 1f else 0f, spec, label = "mistAlpha")
+    val nearAlpha by animateFloatAsState(if (land.near) 1f else 0f, spec, label = "nearAlpha")
+    val horizonDrop by animateFloatAsState(
+        targetValue = when (land) {
+            Land.HOME -> 0f
+            Land.QUIET -> 0.045f
+            Land.SKY -> 0.10f
+        },
+        animationSpec = spec,
+        label = "horizonDrop",
+    )
+
     val driftA: Float
     val driftB: Float
-    if (reduced || !land.far) {
+    if (reduced || (farAlpha <= 0.01f && mistAlpha <= 0.01f)) {
         driftA = 0f
         driftB = 0f
     } else {
@@ -142,36 +159,36 @@ fun Landscape(land: Land = Land.HOME, modifier: Modifier = Modifier, mood: LandM
         }
 
         val lineScale = if (night) 0.7f else 1f
-        if (land.far) {
+        if (farAlpha > 0.01f) {
             contour(
-                yFrac = if (land.near) 0.77f else 0.82f,
+                yFrac = 0.77f + horizonDrop,
                 ampFrac = 0.019f,
                 phase = 0.4f,
                 shiftX = driftA * 20f * px,
-                color = ink.copy(alpha = 0.14f * lineScale),
+                color = ink.copy(alpha = 0.14f * lineScale * farAlpha),
                 strokeDp = 1.0f,
-                fillBelow = pigments.hillFar,
+                fillBelow = pigments.hillFar.copy(alpha = pigments.hillFar.alpha * farAlpha),
             )
         }
-        if (land.mist) {
+        if (mistAlpha > 0.01f) {
             contour(
-                yFrac = if (land.near) 0.84f else 0.88f,
+                yFrac = 0.84f + horizonDrop,
                 ampFrac = 0.015f,
                 phase = 2.1f,
                 shiftX = -driftB * 18f * px,
-                color = accent.copy(alpha = 0.28f * lineScale),
+                color = accent.copy(alpha = 0.28f * lineScale * mistAlpha),
                 strokeDp = 1.0f,
             )
         }
-        if (land.near) {
+        if (nearAlpha > 0.01f) {
             contour(
-                yFrac = 0.88f,
+                yFrac = 0.88f + horizonDrop,
                 ampFrac = 0.014f,
                 phase = 3.7f,
                 shiftX = driftA * 14f * px,
-                color = ink.copy(alpha = 0.14f * lineScale),
+                color = ink.copy(alpha = 0.14f * lineScale * nearAlpha),
                 strokeDp = 1.0f,
-                fillBelow = pigments.hillNear,
+                fillBelow = pigments.hillNear.copy(alpha = pigments.hillNear.alpha * nearAlpha),
             )
         }
     }

@@ -17,8 +17,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import app.beansontoast.brume.ui.launch.LaunchIntro
-import app.beansontoast.brume.ui.launch.LaunchIntroOverlay
+import app.beansontoast.brume.ui.launch.LaunchIntroStage
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -389,143 +391,219 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
             },
         )
     }
+    @OptIn(ExperimentalSharedTransitionApi::class)
     BrumeTheme(dark = effectiveDark, night = night, style = appStyle) {
         CompositionLocalProvider(
             LocalCountry provides country,
             app.beansontoast.brume.playback.LocalFeedback provides graph.feedback,
         ) {
+            val reducedNav = app.beansontoast.design.rememberReducedMotion()
+            val stage: AppStage = when {
+                intro.icon != null -> AppStage.Launch
+                showIntro -> AppStage.Intro
+                breathStartedAt != null -> AppStage.Breath(breathStartedAt!!)
+                breathPrelude -> AppStage.Prelude
+                meditationStartedAt != null -> AppStage.Meditation(meditationStartedAt!!)
+                else -> AppStage.Place(fn, stack.lastOrNull(), stack.size)
+            }
+            val activeLand = when (stage) {
+                AppStage.Launch -> Land.HOME
+                AppStage.Intro -> Land.SKY
+                AppStage.Prelude, is AppStage.Breath, is AppStage.Meditation -> Land.QUIET
+                is AppStage.Place -> when (stage.fn) {
+                    null -> Land.HOME
+                    Fn.BREATHE, Fn.MEDITATE, Fn.SLEEP, Fn.SETTLE, Fn.TONES -> Land.QUIET
+                    else -> Land.SKY
+                }
+            }
+            val activeMood = when (stage) {
+                is AppStage.Breath, AppStage.Prelude -> LandMood.BREATHE
+                is AppStage.Meditation -> LandMood.MEDITATE
+                is AppStage.Place -> when (stage.fn) {
+                    Fn.SLEEP -> LandMood.SLEEP
+                    Fn.SETTLE -> LandMood.SETTLE
+                    Fn.BREATHE -> LandMood.BREATHE
+                    Fn.MEDITATE -> LandMood.MEDITATE
+                    Fn.TONES -> LandMood.TONES
+                    else -> LandMood.DEFAULT
+                }
+                else -> LandMood.DEFAULT
+            }
+
             Box(Modifier.fillMaxSize().background(androidx.compose.material3.MaterialTheme.colorScheme.background)) {
-                val reducedNav = app.beansontoast.design.rememberReducedMotion()
-                val route = when {
-                    showIntro -> Route(Route.INTRO)
-                    breathStartedAt != null -> Route(Route.BREATH, breathStartedAt)
-                    breathPrelude -> Route(Route.PRELUDE)
-                    meditationStartedAt != null -> Route(Route.MEDITATION, meditationStartedAt)
-                    else -> Route(Route.HOME)
-                }
-                AnimatedContent(
-                    targetState = route,
-                    modifier = Modifier.fillMaxSize(),
-                    transitionSpec = { Motion.immerse(reducedNav, entering = targetState.kind != Route.HOME) },
-                    label = "route",
-                ) { r ->
-                if (r.kind == Route.INTRO) {
-                    Onboarding(onFinish = { setPitch ->
-                        graph.settings.setIntroSeen()
-                        showIntro = false
-                        if (setPitch) { if (!modules.tones) graph.settings.setModules(modules.copy(tones = true)); open(Fn.TONES); pages = "tones" }
-                    })
-                } else if (r.kind == Route.PRELUDE) {
-                    BackHandler { endBreath() }
-                    BreathPrelude(breath, safety = breath.pattern.holds && !graph.settings.holdNoteSeen, onStart = ::beginBreath, onBack = ::endBreath)
-                } else if (r.kind == Route.BREATH) {
-                    BackHandler { endBreath() }
-                    BreathSession(
-                        breath.plan(), r.at!!, night, breath.haptics, onEnd = ::endBreath,
-                        speak = null,
-                        active = route.kind == Route.BREATH && route.at == r.at,
-                    )
-                } else if (r.kind == Route.MEDITATION) {
-                    BackHandler { endBreath() }
-                    MeditationSession(
-                        meditation, r.at!!, night, onEnd = ::endBreath,
-                        onBell = { bells.ring(Bell.gain(bellLevel, it.strength)) },
-                        speak = null,
-                        active = route.kind == Route.MEDITATION && route.at == r.at,
-                    )
-                } else {
-                    AnimatedContent(Place(fn, stack.lastOrNull(), stack.size), Modifier.fillMaxSize(), label = "place",
-                        transitionSpec = { Motion.push(reducedNav, forward = targetState.depth >= initialState.depth) }) { (shownFn, page, _) ->
-                    if (shownFn == null) {
-                        HomeScreen(modules.fns(), onOpen = ::open,
-                            mini = if (player.playing && player.mode == SoundEngine.Mode.SOUNDS) {
-                                { MiniPlayer(chosenSound(context, player), onPause = { graph.player.pause(EndedBy.USER) },
-                                    onOpen = { open(if (scene.sounds) Fn.entries.first { it.name == scene.name } else Fn.SETTLE) }) }
-                            } else null)
-                        return@AnimatedContent
-                    }
-                    BackHandler { if (page != null) pop() else home() }
-                    val title = when {
-                        page == null -> stringResource(shownFn.title)
-                        page.startsWith("topic:") -> topicName(context, page.removePrefix("topic:").toInt())
-                        page.startsWith("card:") -> Learn.card(page.removePrefix("card:"))?.let { topicName(context, it.topic) }
-                        page == "about" -> stringResource(R.string.about_brume)
-                        page == "tones-how" -> stringResource(R.string.tones_how)
-                        page == "sounds" -> stringResource(R.string.scene_sounds)
-                        page == "tones" -> stringResource(R.string.tab_tones)
-                        page == "settings" -> stringResource(R.string.settings_title)
-                        page == "finder" -> stringResource(R.string.finder_title)
-                        else -> stringResource(shownFn.title)
-                    }
-                    val mood = when (shownFn) {
-                        Fn.SLEEP -> LandMood.SLEEP
-                        Fn.SETTLE -> LandMood.SETTLE
-                        Fn.BREATHE -> LandMood.BREATHE
-                        Fn.MEDITATE -> LandMood.MEDITATE
-                        Fn.TONES -> LandMood.TONES
-                        else -> LandMood.DEFAULT
-                    }
-                    FnFrame(onClose = if (page == null) ::home else null, onBack = if (page != null) ::pop else null, title = title,
-                        land = if (shownFn == Fn.BREATHE || shownFn == Fn.MEDITATE || shownFn == Fn.SLEEP || shownFn == Fn.SETTLE || shownFn == Fn.TONES) Land.QUIET else Land.SKY,
-                        mood = mood) {
-                    when {
-                        page?.startsWith("topic:") == true -> LearnTopicScreen(page.removePrefix("topic:").toInt(), onBack = ::pop, onCard = { push("card:$it") })
-                        page == "about" -> AboutScreen(version = BuildConfig.VERSION_NAME, onIntro = { showIntro = true }, onBack = ::pop,
-                            updates = { UpdatesAbout(onOpen = { showUpdate = true }) })
-                        page == "tones-how" -> TonesHowScreen(onBack = ::pop)
-                        page == "sounds" -> SoundsScreen(player, actions, onBack = ::pop, hint = pickerHint, onHintSeen = graph.settings::setPickerHintSeen)
-                        page == "tones" -> TonesScreen(player, actions, onHow = { push("tones-how") }, onFinder = { push("finder") })
-                        page == "settings" -> settingsPage(::pop)
-                        page == "finder" -> finderPage(::pop)
-                        page?.startsWith("card:") == true -> {
-                            val card = Learn.card(page.removePrefix("card:"))
-                            if (card == null) LaunchedEffect(page) { pop() }
-                            else LearnCardScreen(card, backLabel = stringResource(R.string.learn_back), onBack = ::pop,
-                                onNext = { pages = (stack.dropLast(1) + "card:$it").joinToString("/") })
-                        }
-                        else -> when (shownFn) {
-                        Fn.SLEEP, Fn.SETTLE, Fn.TONES -> SoloScene(
-                            scene = Scene.valueOf(shownFn.name), ui = player, actions = actions,
-                            onSounds = { push("sounds") }, onTonesSetup = { push("tones") },
-                            onSuggest = { mix ->
-                                graph.player.setMix(mix.layers); graph.player.setTimer(mix.timer)
-                                keepMix(); graph.player.play()
-                            },
-                        )
-                        Fn.BREATHE -> BreatheScreen(
-                            breath, onChange = ::keepBreath, onStart = ::startBreath,
-                            soundName = chosenSound(context, player).ifEmpty { null },
-                        )
-                        Fn.MEDITATE -> MeditateScreen(
-                            meditation, chosenSound(context, player).ifEmpty { null }, Voice.State.IDLE,
-                            onChange = ::keepMeditation, onStart = ::startMeditation,
-                        )
-                        Fn.EAR -> finderPage(::home)
-                        Fn.JOURNAL -> JournalScreen(
-                            checkIns = checkIns,
-                            weekSeconds = weekSeconds,
-                            today = today,
-                            message = journalMessage,
-                            onSave = { loudness, bother, note ->
-                                scope.launch {
-                                    graph.journal.save(CheckIn.of(today, loudness, bother, note))
-                                    journalMessage = resources.getString(R.string.journal_saved)
+                // One continuous living landscape behind the entire app: hills & mist shift smoothly
+                // in depth and density across every screen without ever cutting or resetting.
+                Landscape(activeLand, mood = activeMood)
+                SharedTransitionLayout(Modifier.fillMaxSize()) {
+                    AnimatedContent(
+                        targetState = stage,
+                        modifier = Modifier.fillMaxSize(),
+                        transitionSpec = {
+                            val from = initialState
+                            val to = targetState
+                            when {
+                                from is AppStage.Launch && to is AppStage.Place && to.fn == null ->
+                                    Motion.story(reducedNav, 540)
+                                from is AppStage.Place && to is AppStage.Place &&
+                                    ((from.fn == null && to.fn != null && to.page == null) ||
+                                        (from.fn != null && from.page == null && to.fn == null)) ->
+                                    Motion.story(reducedNav, 440)
+                                (from is AppStage.Place && from.fn == Fn.BREATHE && to is AppStage.Breath) ||
+                                    (from is AppStage.Breath && to is AppStage.Place && to.fn == Fn.BREATHE) ||
+                                    (from is AppStage.Place && from.fn == Fn.MEDITATE && to is AppStage.Meditation) ||
+                                    (from is AppStage.Meditation && to is AppStage.Place && to.fn == Fn.MEDITATE) ->
+                                    Motion.story(reducedNav, 500)
+                                from is AppStage.Place && to is AppStage.Place ->
+                                    Motion.push(reducedNav, forward = to.depth >= from.depth)
+                                else ->
+                                    Motion.immerse(reducedNav, entering = to !is AppStage.Place)
+                            }
+                        },
+                        label = "stage",
+                    ) { current ->
+                        CompositionLocalProvider(LocalSharedNav provides SharedNav(this@SharedTransitionLayout, this@AnimatedContent, reducedNav)) {
+                            when (current) {
+                                AppStage.Launch -> LaunchIntroStage(intro, drawBackdrop = false)
+                                AppStage.Intro -> Onboarding(onFinish = { setPitch ->
+                                    graph.settings.setIntroSeen()
+                                    showIntro = false
+                                    if (setPitch) {
+                                        if (!modules.tones) graph.settings.setModules(modules.copy(tones = true))
+                                        open(Fn.TONES)
+                                        pages = "tones"
+                                    }
+                                })
+                                AppStage.Prelude -> {
+                                    BackHandler { endBreath() }
+                                    BreathPrelude(breath, safety = breath.pattern.holds && !graph.settings.holdNoteSeen, onStart = ::beginBreath, onBack = ::endBreath)
                                 }
-                            },
-                            onExport = { export.launch("brume-export-$today.json") },
-                            onCard = { push("card:$it") },
-                        )
-                        Fn.LEARN -> LearnScreen(onFinder = { open(Fn.EAR) }, onTopic = { push("topic:$it") }, onSettings = { open(Fn.SETTINGS) }, onAbout = { push("about") }, onCard = { push("card:$it") })
-                        Fn.SETTINGS -> settingsPage(::home)
+                                is AppStage.Breath -> {
+                                    BackHandler { endBreath() }
+                                    BreathSession(
+                                        breath.plan(), current.at, night, breath.haptics, onEnd = ::endBreath,
+                                        speak = null,
+                                        active = stage is AppStage.Breath && stage.at == current.at,
+                                        drawBackdrop = false,
+                                    )
+                                }
+                                is AppStage.Meditation -> {
+                                    BackHandler { endBreath() }
+                                    MeditationSession(
+                                        meditation, current.at, night, onEnd = ::endBreath,
+                                        onBell = { bells.ring(Bell.gain(bellLevel, it.strength)) },
+                                        speak = null,
+                                        active = stage is AppStage.Meditation && stage.at == current.at,
+                                    )
+                                }
+                                is AppStage.Place -> {
+                                    val shownFn = current.fn
+                                    val page = current.page
+                                    if (shownFn == null) {
+                                        HomeScreen(
+                                            modules.fns(),
+                                            onOpen = ::open,
+                                            mini = if (player.playing && player.mode == SoundEngine.Mode.SOUNDS) {
+                                                {
+                                                    MiniPlayer(
+                                                        chosenSound(context, player),
+                                                        onPause = { graph.player.pause(EndedBy.USER) },
+                                                        onOpen = { open(if (scene.sounds) Fn.entries.first { it.name == scene.name } else Fn.SETTLE) },
+                                                    )
+                                                }
+                                            } else null,
+                                            drawBackdrop = false,
+                                        )
+                                    } else {
+                                        BackHandler { if (page != null) pop() else home() }
+                                        val title = when {
+                                            page == null -> stringResource(shownFn.title)
+                                            page.startsWith("topic:") -> topicName(context, page.removePrefix("topic:").toInt())
+                                            page.startsWith("card:") -> Learn.card(page.removePrefix("card:"))?.let { topicName(context, it.topic) }
+                                            page == "about" -> stringResource(R.string.about_brume)
+                                            page == "tones-how" -> stringResource(R.string.tones_how)
+                                            page == "sounds" -> stringResource(R.string.scene_sounds)
+                                            page == "tones" -> stringResource(R.string.tab_tones)
+                                            page == "settings" -> stringResource(R.string.settings_title)
+                                            page == "finder" -> stringResource(R.string.finder_title)
+                                            else -> stringResource(shownFn.title)
+                                        }
+                                        val mood = when (shownFn) {
+                                            Fn.SLEEP -> LandMood.SLEEP
+                                            Fn.SETTLE -> LandMood.SETTLE
+                                            Fn.BREATHE -> LandMood.BREATHE
+                                            Fn.MEDITATE -> LandMood.MEDITATE
+                                            Fn.TONES -> LandMood.TONES
+                                            else -> LandMood.DEFAULT
+                                        }
+                                        FnFrame(
+                                            onClose = if (page == null) ::home else null,
+                                            onBack = if (page != null) ::pop else null,
+                                            title = title,
+                                            land = if (shownFn == Fn.BREATHE || shownFn == Fn.MEDITATE || shownFn == Fn.SLEEP || shownFn == Fn.SETTLE || shownFn == Fn.TONES) Land.QUIET else Land.SKY,
+                                            mood = mood,
+                                            sharedFn = if (page == null) shownFn else null,
+                                            drawBackdrop = false,
+                                        ) {
+                                            when {
+                                                page?.startsWith("topic:") == true -> LearnTopicScreen(page.removePrefix("topic:").toInt(), onBack = ::pop, onCard = { push("card:$it") })
+                                                page == "about" -> AboutScreen(version = BuildConfig.VERSION_NAME, onIntro = { showIntro = true }, onBack = ::pop,
+                                                    updates = { UpdatesAbout(onOpen = { showUpdate = true }) })
+                                                page == "tones-how" -> TonesHowScreen(onBack = ::pop)
+                                                page == "sounds" -> SoundsScreen(player, actions, onBack = ::pop, hint = pickerHint, onHintSeen = graph.settings::setPickerHintSeen)
+                                                page == "tones" -> TonesScreen(player, actions, onHow = { push("tones-how") }, onFinder = { push("finder") })
+                                                page == "settings" -> settingsPage(::pop)
+                                                page == "finder" -> finderPage(::pop)
+                                                page?.startsWith("card:") == true -> {
+                                                    val card = Learn.card(page.removePrefix("card:"))
+                                                    if (card == null) LaunchedEffect(page) { pop() }
+                                                    else LearnCardScreen(card, backLabel = stringResource(R.string.learn_back), onBack = ::pop,
+                                                        onNext = { pages = (stack.dropLast(1) + "card:$it").joinToString("/") })
+                                                }
+                                                else -> when (shownFn) {
+                                                    Fn.SLEEP, Fn.SETTLE, Fn.TONES -> SoloScene(
+                                                        scene = Scene.valueOf(shownFn.name), ui = player, actions = actions,
+                                                        onSounds = { push("sounds") }, onTonesSetup = { push("tones") },
+                                                        onSuggest = { mix ->
+                                                            graph.player.setMix(mix.layers); graph.player.setTimer(mix.timer)
+                                                            keepMix(); graph.player.play()
+                                                        },
+                                                    )
+                                                    Fn.BREATHE -> BreatheScreen(
+                                                        breath, onChange = ::keepBreath, onStart = ::startBreath,
+                                                        soundName = chosenSound(context, player).ifEmpty { null },
+                                                    )
+                                                    Fn.MEDITATE -> MeditateScreen(
+                                                        meditation, chosenSound(context, player).ifEmpty { null }, Voice.State.IDLE,
+                                                        onChange = ::keepMeditation, onStart = ::startMeditation,
+                                                    )
+                                                    Fn.EAR -> finderPage(::home)
+                                                    Fn.JOURNAL -> JournalScreen(
+                                                        checkIns = checkIns,
+                                                        weekSeconds = weekSeconds,
+                                                        today = today,
+                                                        message = journalMessage,
+                                                        onSave = { loudness, bother, note ->
+                                                            scope.launch {
+                                                                graph.journal.save(CheckIn.of(today, loudness, bother, note))
+                                                                journalMessage = resources.getString(R.string.journal_saved)
+                                                            }
+                                                        },
+                                                        onExport = { export.launch("brume-export-$today.json") },
+                                                        onCard = { push("card:$it") },
+                                                    )
+                                                    Fn.LEARN -> LearnScreen(onFinder = { open(Fn.EAR) }, onTopic = { push("topic:$it") }, onSettings = { open(Fn.SETTINGS) }, onAbout = { push("about") }, onCard = { push("card:$it") })
+                                                    Fn.SETTINGS -> settingsPage(::home)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
-                    }
-                    }
                 }
-                }
-                LaunchIntroOverlay(intro)
-                // A newer build found on opening offers itself once, never over the introduction or a session.
-                UpdatesOnOpen(canAnnounce = { !showIntro && !breathPrelude && breathStartedAt == null && meditationStartedAt == null }, onFound = { showUpdate = true })
+                // A newer build found on opening offers itself once, never over the launch card, introduction or a session.
+                UpdatesOnOpen(canAnnounce = { intro.icon == null && !showIntro && !breathPrelude && breathStartedAt == null && meditationStartedAt == null }, onFound = { showUpdate = true })
                 // Always composed, so it fades and rises like every quiet sheet rather than popping.
                 UpdateSheet(open = showUpdate, onDismiss = { showUpdate = false })
             }
@@ -533,12 +611,14 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     }
 }
 
-/** Where the app stands: the introduction, a session started at [at], or home. */
-private data class Route(val kind: Int, val at: Long? = null) {
-    companion object { const val INTRO = 0; const val BREATH = 1; const val MEDITATION = 2; const val HOME = 3; const val PRELUDE = 4 }
-}
-
-/** Where navigation stands: home ([fn] null), a function, or a page [depth] deep inside it. */
-private data class Place(val fn: Fn?, val page: String?, val pages: Int) {
-    val depth get() = if (fn == null) 0 else 1 + pages
+/** Unified app navigation stage so Launch, Home, Sanctuaries, and Sessions share one SharedTransitionLayout. */
+private sealed interface AppStage {
+    data object Launch : AppStage
+    data object Intro : AppStage
+    data object Prelude : AppStage
+    data class Breath(val at: Long) : AppStage
+    data class Meditation(val at: Long) : AppStage
+    data class Place(val fn: Fn?, val page: String?, val pages: Int) : AppStage {
+        val depth get() = if (fn == null) 0 else 1 + pages
+    }
 }

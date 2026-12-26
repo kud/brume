@@ -5,6 +5,8 @@ import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -91,9 +93,13 @@ import app.beansontoast.brume.ui.Landscape
 import app.beansontoast.brume.ui.Meditation
 import app.beansontoast.brume.ui.MeditationSession
 import app.beansontoast.brume.ui.MeditationSetup
+import app.beansontoast.brume.ui.LocalSharedNav
+import app.beansontoast.brume.ui.SharedNav
 import app.beansontoast.brume.ui.SleepingCatAlcove
 import app.beansontoast.brume.ui.ThemeMode
 import app.beansontoast.brume.ui.brumePigments
+import app.beansontoast.brume.ui.brumeSharedBounds
+import app.beansontoast.brume.ui.brumeSharedElement
 import app.beansontoast.brume.ui.chosenSound
 import app.beansontoast.brume.ui.hint
 import app.beansontoast.brume.ui.label
@@ -294,6 +300,7 @@ fun BrumeTvRoot(graph: AppGraph, intro: LaunchIntro) {
     val reduced = rememberReducedMotion()
     val activeSoundLabel = chosenSound(context, player).ifBlank { stringResource(R.string.tv_nothing_playing) }
 
+    @OptIn(ExperimentalSharedTransitionApi::class)
     BrumeTheme(dark = effectiveDark, night = night, style = appStyle) {
         CompositionLocalProvider(LocalFeedback provides graph.feedback) {
             Box(
@@ -322,122 +329,124 @@ fun BrumeTvRoot(graph: AppGraph, intro: LaunchIntro) {
                         }
                     },
             ) {
-                AnimatedContent(
-                    targetState = dest,
-                    modifier = Modifier.fillMaxSize(),
-                    transitionSpec = {
-                        val immersive = targetState == TvDestination.OLED_SANCTUARY ||
-                            targetState == TvDestination.BREATH_SESSION ||
-                            targetState == TvDestination.MEDITATION_SESSION ||
-                            initialState == TvDestination.OLED_SANCTUARY ||
-                            initialState == TvDestination.BREATH_SESSION ||
-                            initialState == TvDestination.MEDITATION_SESSION
-                        if (immersive) {
-                            Motion.immerse(reduced, entering = targetState != TvDestination.HOME)
-                        } else {
-                            Motion.push(reduced, forward = targetState != TvDestination.HOME)
-                        }
-                    },
-                    label = "tv_dest",
-                ) { screen ->
-                    when (screen) {
-                        TvDestination.HOME -> TvHomeScreen(
-                            player = player,
-                            activeSound = activeSoundLabel,
-                            clockText = clockText,
-                            themeMode = themeMode,
-                            appStyle = appStyle,
-                            onTogglePlay = { graph.player.toggle() },
-                            onOpen = { dest = it },
-                            onCycleStyle = ::cycleStyle,
-                            onCycleTheme = ::cycleTheme,
-                        )
+                SharedTransitionLayout(Modifier.fillMaxSize()) {
+                    AnimatedContent(
+                        targetState = dest,
+                        modifier = Modifier.fillMaxSize(),
+                        transitionSpec = {
+                            val from = initialState
+                            val to = targetState
+                            val story = (from == TvDestination.HOME && to != TvDestination.HOME) ||
+                                (to == TvDestination.HOME && from != TvDestination.HOME)
+                            if (story) {
+                                Motion.story(reduced, 480)
+                            } else {
+                                Motion.immerse(reduced, entering = to != TvDestination.HOME)
+                            }
+                        },
+                        label = "tv_dest",
+                    ) { screen ->
+                        CompositionLocalProvider(LocalSharedNav provides SharedNav(this@SharedTransitionLayout, this@AnimatedContent, reduced)) {
+                            when (screen) {
+                                TvDestination.HOME -> TvHomeScreen(
+                                    player = player,
+                                    activeSound = activeSoundLabel,
+                                    clockText = clockText,
+                                    themeMode = themeMode,
+                                    appStyle = appStyle,
+                                    onTogglePlay = { graph.player.toggle() },
+                                    onOpen = { dest = it },
+                                    onCycleStyle = ::cycleStyle,
+                                    onCycleTheme = ::cycleTheme,
+                                )
 
-                        TvDestination.SLEEP, TvDestination.SETTLE -> {
-                            BackHandler { dest = TvDestination.HOME }
-                            val isSleep = screen == TvDestination.SLEEP
-                            TvSoundScreen(
-                                isSleep = isSleep,
-                                player = player,
-                                activeSound = activeSoundLabel,
-                                presets = if (isSleep) TV_SLEEP_PRESETS else TV_SETTLE_PRESETS,
-                                onApplyPreset = ::applyPreset,
-                                onToggleSound = ::toggleSound,
-                                onTimer = { graph.player.setTimer(it) },
-                                onTogglePlay = { graph.player.toggle() },
-                                onOled = { dest = TvDestination.OLED_SANCTUARY },
-                                onBack = { dest = TvDestination.HOME },
-                            )
-                        }
+                                TvDestination.SLEEP, TvDestination.SETTLE -> {
+                                    BackHandler { dest = TvDestination.HOME }
+                                    val isSleep = screen == TvDestination.SLEEP
+                                    TvSoundScreen(
+                                        isSleep = isSleep,
+                                        player = player,
+                                        activeSound = activeSoundLabel,
+                                        presets = if (isSleep) TV_SLEEP_PRESETS else TV_SETTLE_PRESETS,
+                                        onApplyPreset = ::applyPreset,
+                                        onToggleSound = ::toggleSound,
+                                        onTimer = { graph.player.setTimer(it) },
+                                        onTogglePlay = { graph.player.toggle() },
+                                        onOled = { dest = TvDestination.OLED_SANCTUARY },
+                                        onBack = { dest = TvDestination.HOME },
+                                    )
+                                }
 
-                        TvDestination.BREATHE_SETUP -> {
-                            BackHandler { dest = TvDestination.HOME }
-                            TvBreathSetupScreen(
-                                setup = breath,
-                                onChange = {
-                                    breath = it
-                                    graph.settings.breathPattern = it.technique.name
-                                    graph.settings.breathMinutes = it.minutes
-                                    graph.settings.breathRounds = it.rounds
-                                    graph.settings.breathSound = it.sound
-                                    graph.settings.breathMusic = it.music
-                                },
-                                onStart = ::startBreathSession,
-                                onBack = { dest = TvDestination.HOME },
-                            )
-                        }
+                                TvDestination.BREATHE_SETUP -> {
+                                    BackHandler { dest = TvDestination.HOME }
+                                    TvBreathSetupScreen(
+                                        setup = breath,
+                                        onChange = {
+                                            breath = it
+                                            graph.settings.breathPattern = it.technique.name
+                                            graph.settings.breathMinutes = it.minutes
+                                            graph.settings.breathRounds = it.rounds
+                                            graph.settings.breathSound = it.sound
+                                            graph.settings.breathMusic = it.music
+                                        },
+                                        onStart = ::startBreathSession,
+                                        onBack = { dest = TvDestination.HOME },
+                                    )
+                                }
 
-                        TvDestination.MEDITATE_SETUP -> {
-                            BackHandler { dest = TvDestination.HOME }
-                            TvMeditateSetupScreen(
-                                setup = meditation,
-                                onChange = {
-                                    meditation = it
-                                    graph.settings.meditationChoice = it.meditation.name
-                                    graph.settings.meditationMinutes = it.minutes
-                                    graph.settings.meditationSound = it.sound
-                                    graph.settings.meditationMusic = it.music
-                                },
-                                onStart = ::startMeditationSession,
-                                onBack = { dest = TvDestination.HOME },
-                            )
-                        }
+                                TvDestination.MEDITATE_SETUP -> {
+                                    BackHandler { dest = TvDestination.HOME }
+                                    TvMeditateSetupScreen(
+                                        setup = meditation,
+                                        onChange = {
+                                            meditation = it
+                                            graph.settings.meditationChoice = it.meditation.name
+                                            graph.settings.meditationMinutes = it.minutes
+                                            graph.settings.meditationSound = it.sound
+                                            graph.settings.meditationMusic = it.music
+                                        },
+                                        onStart = ::startMeditationSession,
+                                        onBack = { dest = TvDestination.HOME },
+                                    )
+                                }
 
-                        TvDestination.OLED_SANCTUARY -> {
-                            BackHandler { dest = TvDestination.HOME }
-                            TvOledSanctuary(
-                                playing = player.playing,
-                                activeSound = activeSoundLabel,
-                                timerRemaining = player.timerRemainingMinutes,
-                                clockText = clockText,
-                                onTogglePlay = { graph.player.toggle() },
-                            )
-                        }
+                                TvDestination.OLED_SANCTUARY -> {
+                                    BackHandler { dest = TvDestination.HOME }
+                                    TvOledSanctuary(
+                                        playing = player.playing,
+                                        activeSound = activeSoundLabel,
+                                        timerRemaining = player.timerRemainingMinutes,
+                                        clockText = clockText,
+                                        onTogglePlay = { graph.player.toggle() },
+                                    )
+                                }
 
-                        TvDestination.BREATH_SESSION -> {
-                            BackHandler { endSession() }
-                            BreathSession(
-                                plan = breath.plan(),
-                                startedAt = sessionStartedAt ?: SystemClock.elapsedRealtime(),
-                                night = night,
-                                haptics = false,
-                                onEnd = ::endSession,
-                                speak = null,
-                                active = dest == TvDestination.BREATH_SESSION,
-                            )
-                        }
+                                TvDestination.BREATH_SESSION -> {
+                                    BackHandler { endSession() }
+                                    BreathSession(
+                                        plan = breath.plan(),
+                                        startedAt = sessionStartedAt ?: SystemClock.elapsedRealtime(),
+                                        night = night,
+                                        haptics = false,
+                                        onEnd = ::endSession,
+                                        speak = null,
+                                        active = dest == TvDestination.BREATH_SESSION,
+                                    )
+                                }
 
-                        TvDestination.MEDITATION_SESSION -> {
-                            BackHandler { endSession() }
-                            MeditationSession(
-                                setup = meditation,
-                                startedAt = sessionStartedAt ?: SystemClock.elapsedRealtime(),
-                                night = night,
-                                onEnd = ::endSession,
-                                onBell = { graph.bells.ring(Bell.gain(bellLevel, it.strength)) },
-                                speak = null,
-                                active = dest == TvDestination.MEDITATION_SESSION,
-                            )
+                                TvDestination.MEDITATION_SESSION -> {
+                                    BackHandler { endSession() }
+                                    MeditationSession(
+                                        setup = meditation,
+                                        startedAt = sessionStartedAt ?: SystemClock.elapsedRealtime(),
+                                        night = night,
+                                        onEnd = ::endSession,
+                                        onBell = { graph.bells.ring(Bell.gain(bellLevel, it.strength)) },
+                                        speak = null,
+                                        active = dest == TvDestination.MEDITATION_SESSION,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -499,6 +508,7 @@ internal fun TvHomeScreen(
                         clockText,
                         style = MaterialTheme.typography.titleMedium.tabular(),
                         color = scheme.onSurfaceVariant,
+                        modifier = Modifier.brumeSharedBounds("tv_clock", durationMs = 520, zIndex = 3f),
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -576,7 +586,9 @@ internal fun TvHomeScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             SleepingCatAlcove(
-                                Modifier.size(width = 172.dp, height = 66.dp),
+                                Modifier
+                                    .brumeSharedElement("tv_cat", durationMs = 520, zIndex = 3f)
+                                    .size(width = 172.dp, height = 66.dp),
                                 still = still,
                                 showFloor = false,
                             )
@@ -706,10 +718,13 @@ internal fun TvSoundScreen(
     onBack: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val pigments = brumePigments()
+    val fn = if (isSleep) Fn.SLEEP else Fn.SETTLE
+    val accent = if (isSleep) pigments.sleepAccent else pigments.settleAccent
     val firstFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { try { firstFocus.requestFocus() } catch (_: Exception) { } }
 
-    Box(Modifier.fillMaxSize().background(scheme.background)) {
+    Box(Modifier.fillMaxSize().brumeSharedBounds("tv_card:${fn.name}").background(scheme.background)) {
         Landscape(Land.QUIET, mood = if (isSleep) LandMood.SLEEP else LandMood.SETTLE)
         Column(
             Modifier
@@ -725,11 +740,20 @@ internal fun TvSoundScreen(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     TvFocusChip(label = stringResource(R.string.tv_back), selected = false, onClick = onBack)
+                    EngravedMedallion(
+                        fn = fn,
+                        modifier = Modifier.brumeSharedElement("tv_icon:${fn.name}", zIndex = 2f).size(38.dp),
+                        tint = scheme.onBackground,
+                        accent = accent,
+                        discFill = accent.copy(alpha = 0.14f),
+                        ringColor = accent.copy(alpha = 0.35f),
+                    )
                     Column {
                         Text(
                             stringResource(if (isSleep) R.string.scene_sleep else R.string.scene_settle),
                             style = MaterialTheme.typography.headlineSmall,
                             color = scheme.onBackground,
+                            modifier = Modifier.brumeSharedBounds("tv_title:${fn.name}", zIndex = 2f),
                         )
                         Text(
                             activeSound,
@@ -854,10 +878,11 @@ private fun TvBreathSetupScreen(
     onBack: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val pigments = brumePigments()
     val startFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { try { startFocus.requestFocus() } catch (_: Exception) { } }
 
-    Box(Modifier.fillMaxSize().background(scheme.background)) {
+    Box(Modifier.fillMaxSize().brumeSharedBounds("tv_card:${Fn.BREATHE.name}").background(scheme.background)) {
         Landscape(Land.QUIET, mood = LandMood.BREATHE)
         Column(
             Modifier
@@ -872,10 +897,19 @@ private fun TvBreathSetupScreen(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     TvFocusChip(label = stringResource(R.string.tv_back), selected = false, onClick = onBack)
+                    EngravedMedallion(
+                        fn = Fn.BREATHE,
+                        modifier = Modifier.brumeSharedElement("tv_icon:${Fn.BREATHE.name}", zIndex = 2f).size(38.dp),
+                        tint = scheme.onBackground,
+                        accent = pigments.breathAccent,
+                        discFill = pigments.breathAccent.copy(alpha = 0.14f),
+                        ringColor = pigments.breathAccent.copy(alpha = 0.35f),
+                    )
                     Text(
                         stringResource(R.string.tab_breath),
                         style = MaterialTheme.typography.headlineSmall,
                         color = scheme.onBackground,
+                        modifier = Modifier.brumeSharedBounds("tv_title:${Fn.BREATHE.name}", zIndex = 2f),
                     )
                 }
                 TvFocusChip(
@@ -955,10 +989,11 @@ private fun TvMeditateSetupScreen(
     onBack: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val pigments = brumePigments()
     val startFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { try { startFocus.requestFocus() } catch (_: Exception) { } }
 
-    Box(Modifier.fillMaxSize().background(scheme.background)) {
+    Box(Modifier.fillMaxSize().brumeSharedBounds("tv_card:${Fn.MEDITATE.name}").background(scheme.background)) {
         Landscape(Land.QUIET, mood = LandMood.MEDITATE)
         Column(
             Modifier
@@ -973,10 +1008,19 @@ private fun TvMeditateSetupScreen(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     TvFocusChip(label = stringResource(R.string.tv_back), selected = false, onClick = onBack)
+                    EngravedMedallion(
+                        fn = Fn.MEDITATE,
+                        modifier = Modifier.brumeSharedElement("tv_icon:${Fn.MEDITATE.name}", zIndex = 2f).size(38.dp),
+                        tint = scheme.onBackground,
+                        accent = pigments.meditateAccent,
+                        discFill = pigments.meditateAccent.copy(alpha = 0.14f),
+                        ringColor = pigments.meditateAccent.copy(alpha = 0.35f),
+                    )
                     Text(
                         stringResource(R.string.fn_meditate),
                         style = MaterialTheme.typography.headlineSmall,
                         color = scheme.onBackground,
+                        modifier = Modifier.brumeSharedBounds("tv_title:${Fn.MEDITATE.name}", zIndex = 2f),
                     )
                 }
                 TvFocusChip(
@@ -1108,9 +1152,12 @@ internal fun TvOledSanctuary(
                 clockText,
                 style = MaterialTheme.typography.displayMedium.tabular(),
                 color = dimSand,
+                modifier = Modifier.brumeSharedBounds("tv_clock", durationMs = 520, zIndex = 3f),
             )
             SleepingCatAlcove(
-                Modifier.size(width = 160.dp, height = 62.dp),
+                Modifier
+                    .brumeSharedElement("tv_cat", durationMs = 520, zIndex = 3f)
+                    .size(width = 160.dp, height = 62.dp),
                 still = still,
                 showFloor = true,
             )
@@ -1161,6 +1208,7 @@ private fun TvSanctuaryTile(
 
     Box(
         modifier
+            .brumeSharedBounds("tv_card:${fn.name}", shape)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(shape)
             .background(surface)
@@ -1184,7 +1232,7 @@ private fun TvSanctuaryTile(
             ) {
                 EngravedMedallion(
                     fn = fn,
-                    modifier = Modifier.size(44.dp),
+                    modifier = Modifier.brumeSharedElement("tv_icon:${fn.name}", zIndex = 2f).size(44.dp),
                     tint = ink,
                     accent = accent,
                     discFill = accent.copy(alpha = 0.14f),
@@ -1206,6 +1254,7 @@ private fun TvSanctuaryTile(
                     color = ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.brumeSharedBounds("tv_title:${fn.name}", zIndex = 2f),
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
