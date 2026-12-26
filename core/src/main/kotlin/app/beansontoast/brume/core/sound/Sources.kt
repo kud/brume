@@ -17,10 +17,12 @@ enum class NoiseColour { WHITE, PINK, BROWN, GREY, BLUE }
  * SOUNDS.md. [file] is the raw resource's name. RAIN and WIND keep their names from the synthesised
  * ones they replace, so a stored choice carries over; SURF became [SEA] ([stored]).
  */
-enum class Ambience(val file: String) {
+enum class Ambience(val file: String, val isMusic: Boolean = false) {
     RAIN("sound_rain"), RAIN_TERRACE("sound_rain_terrace"), STORM("sound_storm"), WIND("sound_wind"),
     SEA("sound_sea"), STREAM("sound_stream"), BIRDS("sound_birds"), NIGHT("sound_night"),
-    FIRE("sound_fire"), CAFE("sound_cafe"), TRAIN("sound_train");
+    FIRE("sound_fire"), CAFE("sound_cafe"), TRAIN("sound_train"),
+    KISSATEN("sound_kissaten", isMusic = true),
+    INTROSPECTION("sound_introspection", isMusic = true);
 
     companion object {
         /** A name stored by any version: the synthesised surf is now the recorded sea. */

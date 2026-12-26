@@ -617,5 +617,32 @@ fun DrawScope.texture(noise: NoiseColour?, ambience: Ambience?, color: Color) {
                 x += 14f * px
             }
         }
+        ambience == Ambience.KISSATEN -> {
+            // Concentric vinyl grooves & gentle tonearm line.
+            val cx = w * 0.50f; val cy = h * 0.54f
+            listOf(0.16f, 0.27f, 0.38f).forEachIndexed { i, rf ->
+                val rad = minOf(w, h) * rf
+                drawCircle(color.copy(alpha = color.alpha * (1f - 0.16f * i)), rad, Offset(cx, cy), style = Stroke(1.25f * px))
+            }
+            drawCircle(color, 1.8f * px, Offset(cx, cy))
+            drawLine(color.copy(alpha = color.alpha * 0.85f), Offset(w * 0.82f, h * 0.16f), Offset(cx + minOf(w, h) * 0.24f, cy - minOf(w, h) * 0.08f), 1.3f * px, StrokeCap.Round)
+        }
+        ambience == Ambience.INTROSPECTION -> {
+            // Slow-drifting ambient arcs & floating harmonics.
+            val cx = w * 0.50f; val cy = h * 0.52f
+            listOf(0.20f, 0.34f, 0.48f).forEachIndexed { i, rf ->
+                val rad = minOf(w, h) * rf
+                drawArc(
+                    color.copy(alpha = color.alpha * (0.95f - 0.22f * i)),
+                    startAngle = 195f + i * 12f,
+                    sweepAngle = 150f - i * 16f,
+                    useCenter = false,
+                    topLeft = Offset(cx - rad, cy - rad),
+                    size = androidx.compose.ui.geometry.Size(rad * 2, rad * 2),
+                    style = Stroke(1.3f * px, cap = StrokeCap.Round),
+                )
+            }
+            drawCircle(color.copy(alpha = color.alpha * 0.85f), 2.0f * px, Offset(cx, cy - minOf(w, h) * 0.04f))
+        }
     }
 }

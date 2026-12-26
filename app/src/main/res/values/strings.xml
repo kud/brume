@@ -512,7 +512,10 @@
     <string name="nature_fire">Fireplace</string>
     <string name="nature_cafe">Café</string>
     <string name="nature_train">Night train</string>
+    <string name="nature_kissaten">Amber Kissaten</string>
+    <string name="nature_introspection">Introspection</string>
     <string name="mixer_recording">Recording</string>
+    <string name="mixer_music">Music</string>
     <string name="mixer_add">Add a sound</string>
     <string name="mixer_noises">Noises</string>
     <string name="mixer_recordings">Recordings</string>

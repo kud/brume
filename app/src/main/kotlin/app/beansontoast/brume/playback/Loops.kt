@@ -16,7 +16,7 @@ import java.nio.ByteOrder
  * About 7 MB a layer for a 75 s loop at 48 kHz.
  */
 object Loops {
-    @RawRes fun Ambience.raw(): Int = when (this) {
+    @RawRes fun Ambience.rawOrNull(): Int? = when (this) {
         Ambience.RAIN -> R.raw.sound_rain
         Ambience.RAIN_TERRACE -> R.raw.sound_rain_terrace
         Ambience.STORM -> R.raw.sound_storm
@@ -28,11 +28,13 @@ object Loops {
         Ambience.FIRE -> R.raw.sound_fire
         Ambience.CAFE -> R.raw.sound_cafe
         Ambience.TRAIN -> R.raw.sound_train
+        else -> FlavorSounds.rawOrNull(this)
     }
 
     fun decode(context: Context, ambience: Ambience): Loop {
+        val rawRes = ambience.rawOrNull() ?: throw IllegalStateException("Ambience $ambience is not bundled in this build")
         val extractor = MediaExtractor()
-        context.resources.openRawResourceFd(ambience.raw()).use { fd -> extractor.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length) }
+        context.resources.openRawResourceFd(rawRes).use { fd -> extractor.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length) }
         try {
             extractor.selectTrack(0)
             val format = extractor.getTrackFormat(0)

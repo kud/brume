@@ -116,6 +116,7 @@ fun SoundscapeDiorama(
                     Ambience.BIRDS -> drawBirdsLayer(lvl, slow, medium, ink)
                     Ambience.TRAIN -> drawTrainHorizon(lvl, drift, ink, fine, horizonY)
                     Ambience.WIND -> drawWindLayer(lvl, medium, drift, ink, brass, horizonY)
+                    Ambience.INTROSPECTION -> drawIntrospectionLayer(lvl, slow, medium, ink, brass)
                     else -> Unit
                 }
             }
@@ -137,11 +138,12 @@ fun SoundscapeDiorama(
                 }
             }
 
-            // 5. Cozy foreground vignettes (Cafe on left, Hearth Fire on right, Resting Cat at center).
+            // 5. Cozy foreground vignettes (Cafe on left, Hearth Fire on right, Kissaten lamp/vinyl, Resting Cat at center).
             for ((amb, lvl) in ambiences) {
                 when (amb) {
                     Ambience.CAFE -> drawCafeVoicesLayer(lvl, medium, drift, ink, card, brass, stroke, horizonY)
                     Ambience.FIRE -> drawFireLayer(lvl, fast, medium, ink, brass, stroke, horizonY)
+                    Ambience.KISSATEN -> drawKissatenLayer(lvl, slow, medium, ink, card, brass, stroke, fine, horizonY)
                     else -> Unit
                 }
             }
@@ -659,3 +661,110 @@ private fun DrawScope.drawCenterCat(
         }
     }
 }
+
+private fun DrawScope.drawKissatenLayer(
+    level: Float,
+    slow: Float,
+    medium: Float,
+    ink: Color,
+    card: Color,
+    brass: Color,
+    stroke: Stroke,
+    fine: Stroke,
+    horizonY: Float,
+) {
+    val alpha = (0.45f + 0.55f * level).coerceAtMost(1f)
+    // 1. Warm hanging kissaten pendant lamp on the left-center (x = 74), gently swaying.
+    val lampX = 74f
+    val sway = dSine(slow) * 1.4f
+    drawLine(ink.copy(alpha = alpha * 0.65f), Offset(lampX, 0f), Offset(lampX + sway, 14f), 1.0f, StrokeCap.Round)
+    val shade = Path().apply {
+        moveTo(lampX + sway - 7.5f, 20f)
+        quadraticTo(lampX + sway, 12.5f, lampX + sway + 7.5f, 20f)
+        close()
+    }
+    drawPath(shade, card)
+    drawPath(shade, ink.copy(alpha = alpha * 0.85f), style = stroke)
+    val glowPulse = 0.75f + 0.25f * dSine01(medium)
+    drawCircle(brass.copy(alpha = alpha * 0.90f * glowPulse), 2.0f, Offset(lampX + sway, 20.8f))
+    // Soft warm lamp glow cone.
+    val cone = Path().apply {
+        moveTo(lampX + sway - 5.5f, 21f)
+        lineTo(lampX + sway - 16f, 44f)
+        lineTo(lampX + sway + 16f, 44f)
+        lineTo(lampX + sway + 5.5f, 21f)
+        close()
+    }
+    drawPath(cone, brass.copy(alpha = alpha * 0.09f * glowPulse))
+
+    // 2. Minimalist kissaten turntable / vinyl vignette on the right-center (x = 166) resting on horizon.
+    val vx = 166f
+    val deck = Path().apply {
+        moveTo(vx - 11f, horizonY)
+        lineTo(vx - 11f, horizonY - 5f)
+        lineTo(vx + 11f, horizonY - 5f)
+        lineTo(vx + 11f, horizonY)
+    }
+    drawPath(deck, card)
+    drawPath(deck, ink.copy(alpha = alpha * 0.82f), style = stroke)
+    // Spinning vinyl ellipse & warm brass label dot.
+    val spin = dSine(medium) * 0.8f
+    drawOval(
+        ink.copy(alpha = alpha * 0.78f),
+        topLeft = Offset(vx - 8.5f, horizonY - 8.2f),
+        size = Size(17f, 4.4f),
+        style = fine,
+    )
+    drawCircle(brass.copy(alpha = alpha * 0.9f), 1.4f, Offset(vx + spin * 0.4f, horizonY - 6.0f))
+    // Tiny tonearm resting gently on the vinyl.
+    drawLine(ink.copy(alpha = alpha * 0.8f), Offset(vx + 9.2f, horizonY - 7.5f), Offset(vx + 3.2f, horizonY - 6.2f), 1.0f, StrokeCap.Round)
+
+    // 3. Two delicate floating acoustic jazz arcs rising softly above the turntable.
+    for (i in 0 until 2) {
+        val p = (medium + i * 0.5f) % 1f
+        val fade = sin(p * PI.toFloat())
+        val nx = vx - 3f + i * 6f + dSine((slow + i * 0.4f) % 1f) * 3f
+        val ny = horizonY - 12f - p * 14f
+        val arc = Path().apply {
+            moveTo(nx - 3f, ny + 1.5f)
+            quadraticTo(nx, ny - 2.2f, nx + 3f, ny + 1.5f)
+        }
+        drawPath(arc, brass.copy(alpha = alpha * fade * 0.82f), style = Stroke(1.1f, cap = StrokeCap.Round))
+    }
+}
+
+private fun DrawScope.drawIntrospectionLayer(
+    level: Float,
+    slow: Float,
+    medium: Float,
+    ink: Color,
+    brass: Color,
+) {
+    val alpha = (0.35f + 0.55f * level).coerceAtMost(0.92f)
+    val cx = 120f
+    val cy = 22f
+    // Slow-breathing concentric harmonic rings in the upper stillness.
+    for (i in 0 until 3) {
+        val phase = (slow + i * 0.33f) % 1f
+        val rad = 10f + phase * (28f + 10f * level)
+        val fade = sin(phase * PI.toFloat())
+        val col = if (i == 1) brass else ink
+        drawArc(
+            col.copy(alpha = alpha * fade * (0.48f - i * 0.08f)),
+            startAngle = 195f,
+            sweepAngle = 150f,
+            useCenter = false,
+            topLeft = Offset(cx - rad, cy - rad * 0.55f),
+            size = Size(rad * 2f, rad * 1.1f),
+            style = Stroke(1.05f, cap = StrokeCap.Round),
+        )
+    }
+    // Three softly pulsing mist motes drifting slowly above the horizon.
+    listOf(92f to 16f, 120f to 11f, 148f to 17f).forEachIndexed { i, (mx, my) ->
+        val driftY = dSine((slow + i * 0.28f) % 1f) * 2.5f
+        val glow = 0.35f + 0.65f * dSine01((medium + i * 0.31f) % 1f)
+        drawCircle(brass.copy(alpha = alpha * glow * 0.78f), 1.35f, Offset(mx, my + driftY))
+        drawCircle(brass.copy(alpha = alpha * glow * 0.18f), 3.4f, Offset(mx, my + driftY))
+    }
+}
+

@@ -219,7 +219,7 @@ private fun Empty(@StringRes text: Int) =
 
 @StringRes internal fun Sound.kind() = when (this) {
     is Sound.Noise -> R.string.listen_noise
-    is Sound.Recorded -> R.string.mixer_recording
+    is Sound.Recorded -> if (ambience.isMusic) R.string.mixer_music else R.string.mixer_recording
     is Sound.Band -> R.string.sound_band_kind
 }
 
@@ -229,6 +229,7 @@ private val RECORDINGS: List<Sound> = listOf(
     Ambience.RAIN, Ambience.RAIN_TERRACE, Ambience.STORM, Ambience.SEA, Ambience.STREAM, Ambience.WIND,
     Ambience.BIRDS, Ambience.NIGHT, Ambience.FIRE, Ambience.CAFE, Ambience.TRAIN,
 ).map { Sound.Recorded(it) }
+private val MUSIC: List<Sound> = app.beansontoast.brume.playback.FlavorSounds.music.map { Sound.Recorded(it) }
 
 /** A tone told in words: « Soft 4 », « Even », « Bright 2 », never a bare number or a colour. */
 @Composable
@@ -427,7 +428,11 @@ private fun MixPages(ui: PlayerUi, actions: ListenActions, modifier: Modifier) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AddSoundsPager(ui: PlayerUi, actions: ListenActions) {
-    val groups = listOf(R.string.mixer_noises to NOISES, R.string.mixer_recordings to RECORDINGS)
+    val groups = buildList {
+        add(R.string.mixer_noises to NOISES)
+        add(R.string.mixer_recordings to RECORDINGS)
+        if (MUSIC.isNotEmpty()) add(R.string.mixer_music to MUSIC)
+    }
     val pager = rememberPagerState { groups.size }
     PagerWords(pager, groups.map { stringResource(it.first) })
     HorizontalPager(pager, Modifier.fillMaxWidth().height(232.dp).padding(top = 8.dp), verticalAlignment = Alignment.Top, pageSpacing = 24.dp,
