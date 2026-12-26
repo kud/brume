@@ -128,8 +128,8 @@ fun Scene.suggestion(): Mix? = when (this) {
     else -> null
 }
 
-/** The scenes the modules leave on: Tones while Tones is. */
-fun Modules.scenes(): List<Scene> = Scene.entries.filter { it != Scene.TONES || tones }
+/** The scenes the modules leave on: Tones while both Tones and Tinnitus tools are on. */
+fun Modules.scenes(): List<Scene> = Scene.entries.filter { it != Scene.TONES || (tones && tinnitus) }
 
 
 /**

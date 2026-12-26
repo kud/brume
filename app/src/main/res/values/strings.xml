@@ -212,6 +212,12 @@
     <string name="module_listen_summary">Comfort sounds. Always on.</string>
     <string name="module_tones_summary">The tone pattern, set to your pitch.</string>
     <string name="module_breath_summary">Paced breathing, with a sound underneath if you like.</string>
+    <string name="module_tinnitus_title">Tinnitus tools</string>
+    <string name="module_tinnitus_summary">My tinnitus, Tones, and Learn.</string>
+    <string name="settings_tinnitus_title">My tinnitus &amp; frequencies</string>
+    <string name="settings_tinnitus_none">Not set</string>
+    <string name="settings_tinnitus_count">%1$d profiles</string>
+    <string name="tones_profiles_label">Saved profiles</string>
     <string name="learn_topic_1">What tinnitus is</string>
     <string name="learn_topic_2">What helps most</string>
     <string name="learn_topic_3">Everyday life: myths and facts</string>

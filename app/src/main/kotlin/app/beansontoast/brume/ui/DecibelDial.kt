@@ -11,7 +11,9 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import app.beansontoast.design.tabular
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -180,40 +182,46 @@ fun DecibelExplorer(initial: Int = 60, still: Boolean? = null, onCard: (String) 
         if (titled) Text(stringResource(R.string.db_intro), style = MaterialTheme.typography.bodyMedium, color = quiet, modifier = Modifier.padding(top = 4.dp))
 
         // The ear, with the sound coming in on its left and, past 85, a ringing at its back.
-        if (roomy) Ear(shown, phase, ink, glow, Modifier.align(Alignment.CenterHorizontally).padding(top = if (titled) 12.dp else 0.dp).size(width = if (titled) 240.dp else 136.dp, height = if (titled) 156.dp else 88.dp))
+        if (roomy) Ear(shown, phase, ink, glow, Modifier.align(Alignment.CenterHorizontally).padding(top = if (titled) 12.dp else 0.dp).size(width = if (titled) 220.dp else 108.dp, height = if (titled) 140.dp else 68.dp))
         Text(
             stringResource(strain.word()), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
         )
 
         // Time before harm: the key readout.
-        // On Learn's page every step is a little tighter, so the dial, the rule and the card fit one frame (no scroll).
-        val gap = if (titled) 12.dp else 6.dp
+        val gap = if (titled) 16.dp else 11.dp
         Row(Modifier.fillMaxWidth().padding(top = gap).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-            Hourglass(Decibels.sand(db), shown, phase, reduced, ink, Modifier.size(width = 36.dp, height = 56.dp))
+            Hourglass(Decibels.sand(db), shown, phase, reduced, ink, Modifier.size(width = 34.dp, height = 52.dp))
             Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(stringResource(R.string.db_at, db), style = MaterialTheme.typography.labelLarge, color = quiet)
                 Text(safeTimeText(db), style = if (roomy) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge)
             }
         }
 
-        // The everyday sound at about this level, paired with a living haiga vignette.
-        Row(Modifier.fillMaxWidth().padding(top = gap).heightIn(min = 56.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-            val vignetteShape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+        // The everyday sound at about this level, featured prominently with a large living haiga vignette.
+        val vignetteShape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+        Row(
+            Modifier.fillMaxWidth().padding(top = gap).heightIn(min = 84.dp)
+                .clip(vignetteShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.92f))
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, vignetteShape)
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+                .semantics(mergeDescendants = true) {},
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Box(
-                Modifier.size(52.dp)
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, vignetteShape)
-                    .padding(4.dp),
+                Modifier.size(76.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                DecibelAlcove(db = db, still = reduced, modifier = Modifier.size(44.dp))
+                if (sound != null) ScaleArt(sound.id, Modifier.size(72.dp))
+                else DecibelAlcove(db = db, still = reduced, modifier = Modifier.size(64.dp))
             }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                if (sound == null) Text(stringResource(R.string.db_silence), style = MaterialTheme.typography.bodyLarge)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                if (sound == null) Text(stringResource(R.string.db_silence), style = MaterialTheme.typography.titleSmall)
                 else {
-                    Text(everydayLabel(sound.id), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                    Text(everydayLabel(sound.id), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.db_typical, sound.db), style = MaterialTheme.typography.bodyMedium, color = quiet)
                         if (sound.measure == Measure.UNWEIGHTED) UnweightedMark(Modifier.padding(start = 8.dp))
@@ -225,7 +233,7 @@ fun DecibelExplorer(initial: Int = 60, still: Boolean? = null, onCard: (String) 
         Row(Modifier.fillMaxWidth().padding(top = gap),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             StepButton("−", stringResource(R.string.db_decrease)) { db = (db - Decibels.STEP).coerceAtLeast(Decibels.MIN) }
-            Dial(db, onChange = { db = it }, modifier = Modifier.padding(horizontal = 12.dp).size(if (titled) 184.dp else if (roomy) 120.dp else 104.dp), strainWord = stringResource(strain.word()))
+            Dial(db, onChange = { db = it }, modifier = Modifier.padding(horizontal = 14.dp).size(if (titled) 184.dp else if (roomy) 120.dp else 104.dp), strainWord = stringResource(strain.word()))
             StepButton("+", stringResource(R.string.db_increase)) { db = (db + Decibels.STEP).coerceAtMost(Decibels.MAX) }
         }
 
@@ -237,7 +245,7 @@ fun DecibelExplorer(initial: Int = 60, still: Boolean? = null, onCard: (String) 
         } else {
             // On Learn's page the rule and the unweighted note share one place, laid out in both at once so
             // nothing below moves: the note takes it for the steps measured off the dBA scale (the rocket).
-            Box(Modifier.fillMaxWidth().padding(top = gap)) {
+            Box(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                 Text(stringResource(R.string.db_rule), style = MaterialTheme.typography.bodySmall, color = quiet,
                     modifier = Modifier.alpha(calmAlpha(!unweighted)).then(if (unweighted) Modifier.clearAndSetSemantics { } else Modifier))
                 Text(stringResource(R.string.db_unweighted_note), style = MaterialTheme.typography.bodySmall, color = quiet,
@@ -245,7 +253,7 @@ fun DecibelExplorer(initial: Int = 60, still: Boolean? = null, onCard: (String) 
             }
         }
         Learn.card("c5_1")?.let { card ->
-            HorizontalDivider(Modifier.padding(top = gap), color = MaterialTheme.colorScheme.outlineVariant)
+            HorizontalDivider(Modifier.padding(top = 10.dp), color = MaterialTheme.colorScheme.outlineVariant)
             NavRow(cardTitle(card)) { onCard(card.id) }
         }
     }
@@ -365,13 +373,13 @@ private fun Dial(db: Int, onChange: (Int) -> Unit, strainWord: String, modifier:
                 val spot = if (v == Decibels.REL) Offset(p.x, p.y - 6.dp.toPx()) else Offset((p.x + q.x) / 2, q.y + 14.dp.toPx())
                 drawText(layout, topLeft = Offset(spot.x - layout.size.width / 2, spot.y - layout.size.height / 2))
             }
-            // The knob in the new look (Iris, phase 4): a veil of mist inside a hairline, not a slab,
-            // the arc of the level drawn over it, and the notch that points at the level.
+            // Clean ring progress arc with a crisp bead sitting directly on the rim, never crossing the dB digits.
             drawCircle(knob.copy(alpha = 0.55f), ring - 2.dp.toPx(), c)
             drawCircle(track, ring - 2.dp.toPx(), c, style = Stroke(1.dp.toPx()))
-            drawArc(ink, START, SWEEP * db / Decibels.MAX, false, Offset(c.x - ring, c.y - ring), Size(2 * ring, 2 * ring), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
-            val a = angle(db)
-            drawLine(ink, on(ring - 18.dp.toPx(), a), on(ring - 8.dp.toPx(), a), 2.dp.toPx(), StrokeCap.Round)
+            drawArc(ink, START, SWEEP * db / Decibels.MAX, false, Offset(c.x - ring, c.y - ring), Size(2 * ring, 2 * ring), style = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round))
+            val tip = on(ring, angle(db))
+            drawCircle(knob, 4.5.dp.toPx(), tip)
+            drawCircle(ink, 3.0.dp.toPx(), tip)
         }
         // The number is part of the drawing, sized to the ring rather than the font scale, so it never runs into
         // the ticks at large text; « À 100 dB » above says it in words that do scale (Iris, 2026-11-01).

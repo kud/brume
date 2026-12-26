@@ -1,9 +1,6 @@
 package app.beansontoast.brume.ui
 
 import app.beansontoast.design.Motion
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
@@ -152,9 +149,14 @@ private fun Header(@StringRes title: Int, icon: Painter) {
 
 @Composable
 private fun Body(@StringRes text: Int, modifier: Modifier = Modifier, muted: Boolean = false) =
-    Text(stringResource(text), style = if (muted) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
+    Text(
+        stringResource(text),
+        style = (if (muted) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge).copy(
+            lineHeight = androidx.compose.ui.unit.TextUnit(if (muted) 22f else 25f, androidx.compose.ui.unit.TextUnitType.Sp),
+        ),
         color = if (muted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-        modifier = gutter.then(modifier))
+        modifier = gutter.then(modifier),
+    )
 
 /** The splash's Horizon and the wordmark, centred in the mist, then what Brume is and is not. */
 @Composable

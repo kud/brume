@@ -416,8 +416,8 @@ fun JournalScreen(
                     Icon(painterResource(R.drawable.ic_export), null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                 }
             }
-            WeekRow(today, day, byDay, Modifier.padding(top = 12.dp)) { day = it }
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            WeekRow(today, day, byDay, Modifier.padding(top = 14.dp)) { day = it }
+            Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     (if (day == today) stringResource(R.string.journal_today) + " · " else "") + day.format(dayFormat),
                     style = MaterialTheme.typography.titleMedium,
@@ -425,13 +425,14 @@ fun JournalScreen(
                 )
                 GinkgoHankoAlcove(Modifier.size(width = 64.dp, height = 32.dp))
             }
-            Crossfade(day == today, Modifier.weight(1f), animationSpec = Motion.tween(Motion.CALM), label = "day") { isToday ->
+            Crossfade(day == today, Modifier.weight(1f).padding(top = 8.dp), animationSpec = Motion.tween(Motion.CALM), label = "day") { isToday ->
                 if (isToday) Column(Modifier.fillMaxSize()) {
-                    Question(stringResource(R.string.journal_q_loud), stringResource(R.string.journal_loudness), loudness,
-                        stringResource(R.string.journal_q_loud_low), stringResource(R.string.journal_q_loud_high)) { loudness = it }
-                    Spacer(Modifier.height(4.dp))
                     Question(stringResource(R.string.journal_q_place), stringResource(R.string.journal_bother), bother,
                         stringResource(R.string.journal_q_place_low), stringResource(R.string.journal_q_place_high)) { bother = it }
+                    Spacer(Modifier.height(16.dp))
+                    Question(stringResource(R.string.journal_q_loud), stringResource(R.string.journal_loudness), loudness,
+                        stringResource(R.string.journal_q_loud_low), stringResource(R.string.journal_q_loud_high)) { loudness = it }
+                    HorizontalDivider(Modifier.padding(top = 16.dp, bottom = 4.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
                     // The note as one line that opens its sheet: the words written so far, or an invitation.
                     val written = listOf(tagWords(tags), note.trim()).filter { it.isNotEmpty() }.joinToString(" · ")
                     NavRow(stringResource(R.string.journal_q_note), written.ifEmpty { stringResource(R.string.journal_note_add) }) { writing = true }
@@ -572,7 +573,7 @@ private fun Question(question: String, name: String, value: Int, low: String, hi
         value = value.toFloat(), onValueChange = { onChange(it.roundToInt()) }, valueRange = 0f..10f, steps = 9, colors = quietSlider(),
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { contentDescription = question; stateDescription = text },
     )
-    Row(Modifier.fillMaxWidth()) {
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
         Text(low, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
         Text(high, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -637,6 +638,7 @@ fun LearnScreen(
     still: Boolean? = null,
     onFinder: () -> Unit = {},
     startPage: Int = 0,
+    onPageChange: (Int) -> Unit = {},
     doctorOpen: Boolean = false,
     /** Where the Décibels page's dial starts (renders and FitTest). */
     loudnessAt: Int = 60,
@@ -646,6 +648,7 @@ fun LearnScreen(
     // One frame, no free scroll (Iris, 2026-11-01): three pages named by words, changed by a tap,
     // so a swipe always belongs to the advice cards; the doctor, settings and About sit at the foot.
     val pager = rememberPagerState(initialPage = startPage) { 3 }
+    androidx.compose.runtime.LaunchedEffect(pager.currentPage) { onPageChange(pager.currentPage) }
     var doctor by remember { mutableStateOf(doctorOpen) }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().then(gutter).underChrome()) {
@@ -733,13 +736,21 @@ fun AboutScreen(
     Column(Modifier.fillMaxSize().then(gutter).underChrome()) {
         PagerWords(pager, listOf(stringResource(R.string.about_page_brume), stringResource(R.string.about_page_privacy), stringResource(R.string.about_sources_title)))
         HorizontalPager(pager, userScrollEnabled = false, verticalAlignment = Alignment.Top,
-            modifier = Modifier.fillMaxWidth().weight(1f).padding(top = 8.dp).clipToBounds()) { page ->
+            modifier = Modifier.fillMaxWidth().weight(1f).padding(top = 12.dp).clipToBounds()) { page ->
             Column(Modifier.fillMaxSize()) {
                 when (page) {
                     0 -> {
-                        Text(stringResource(R.string.about_what), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 4.dp))
-                        Text(stringResource(R.string.about_disclaimer), style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
+                        Text(
+                            stringResource(R.string.about_what),
+                            style = MaterialTheme.typography.bodyLarge.copy(lineHeight = androidx.compose.ui.unit.TextUnit(25f, androidx.compose.ui.unit.TextUnitType.Sp)),
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
+                        Text(
+                            stringResource(R.string.about_disclaimer),
+                            style = MaterialTheme.typography.bodyMedium.copy(lineHeight = androidx.compose.ui.unit.TextUnit(22f, androidx.compose.ui.unit.TextUnitType.Sp)),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 14.dp),
+                        )
                         SectionTitle(stringResource(R.string.about_help_title))
                         RegionLines(listOf(Need.CRISIS, Need.EMERGENCY))
                     }
@@ -749,8 +760,12 @@ fun AboutScreen(
                                 Icon(painterResource(R.drawable.ic_lock), null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp).size(20.dp))
                                 Column(Modifier.padding(start = 12.dp)) {
                                     Text(stringResource(R.string.about_privacy_title), style = MaterialTheme.typography.titleSmall)
-                                    Text(stringResource(R.string.about_privacy), style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
+                                    Text(
+                                        stringResource(R.string.about_privacy),
+                                        style = MaterialTheme.typography.bodyMedium.copy(lineHeight = androidx.compose.ui.unit.TextUnit(21f, androidx.compose.ui.unit.TextUnitType.Sp)),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(top = 4.dp),
+                                    )
                                 }
                             }
                         }
@@ -760,11 +775,19 @@ fun AboutScreen(
                         updates()
                     }
                     else -> {
-                        Text(stringResource(R.string.about_sources), style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                        Text(
+                            stringResource(R.string.about_sources),
+                            style = MaterialTheme.typography.bodyMedium.copy(lineHeight = androidx.compose.ui.unit.TextUnit(22f, androidx.compose.ui.unit.TextUnitType.Sp)),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
                         // The recordings' credits (SOUNDS.md lists each file, its author and its page).
-                        Text(stringResource(R.string.about_sounds_credits), style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+                        Text(
+                            stringResource(R.string.about_sounds_credits),
+                            style = MaterialTheme.typography.bodyMedium.copy(lineHeight = androidx.compose.ui.unit.TextUnit(22f, androidx.compose.ui.unit.TextUnitType.Sp)),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 12.dp),
+                        )
                         Spacer(Modifier.weight(1f))
                         // The brand signs About at its foot, never as a title, paired with the living hanko & ginkgo alcove.
                         Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -814,6 +837,8 @@ fun SettingsScreen(
     onAppStyle: (AppStyle) -> Unit = {},
     onUpdates: (() -> Unit)? = null,
     onAbout: (() -> Unit)? = null,
+    tinnitusSummary: String? = null,
+    onTinnitus: (() -> Unit)? = null,
     onCopyDiagnostic: (() -> Boolean)? = null,
     diagnosticSummary: String = "",
     recentEvents: List<String> = emptyList(),
@@ -830,7 +855,7 @@ fun SettingsScreen(
     Box(Modifier.fillMaxSize()) {
         Column(
             Modifier.fillMaxSize().then(gutter).underChrome().padding(top = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Column(
                 Modifier.fillMaxWidth().clip(cardShape)
@@ -846,9 +871,15 @@ fun SettingsScreen(
                     onUiFeedback(it); if (it) feedback?.confirm()
                 }
                 HorizontalDivider(color = line)
-                val on = listOf(modules.breath, modules.meditation, modules.tones).count { it } + 1
-                NavRow(stringResource(R.string.modules_title), trailing = stringResource(R.string.modules_count, on, 4)) {
+                val on = listOf(modules.breath, modules.meditation, modules.tones, modules.tinnitus).count { it } + 1
+                NavRow(stringResource(R.string.modules_title), trailing = stringResource(R.string.modules_count, on, 5)) {
                     feedback?.tap(); open = SettingsSheet.MODULES
+                }
+                if (onTinnitus != null) {
+                    HorizontalDivider(color = line)
+                    NavRow(stringResource(R.string.settings_tinnitus_title), trailing = tinnitusSummary) {
+                        feedback?.tap(); onTinnitus()
+                    }
                 }
                 if (language != null) {
                     HorizontalDivider(color = line)
@@ -1070,5 +1101,6 @@ internal fun ModuleLines(modules: Modules, onModules: (Modules) -> Unit) {
         SwitchRow(stringResource(R.string.tab_breath), stringResource(R.string.module_breath_summary), modules.breath) { onModules(modules.copy(breath = it)) }
         SwitchRow(stringResource(R.string.practice_meditation), stringResource(R.string.module_meditation_summary), modules.meditation) { onModules(modules.copy(meditation = it)) }
         SwitchRow(stringResource(R.string.tab_tones), stringResource(R.string.module_tones_summary), modules.tones) { onModules(modules.copy(tones = it)) }
+        SwitchRow(stringResource(R.string.module_tinnitus_title), stringResource(R.string.module_tinnitus_summary), modules.tinnitus) { onModules(modules.copy(tinnitus = it)) }
     }
 }

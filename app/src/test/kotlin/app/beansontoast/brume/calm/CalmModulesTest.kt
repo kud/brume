@@ -63,10 +63,20 @@ class CalmModulesTest {
 
     @Test fun `an older sync file without Meditation never switches it off`() {
         val old = mapOf("TONES" to true, "BREATH" to false)
-        assertEquals(Modules(tones = true, breath = false, meditation = true), Modules.fromWire(old))
-        val now = Modules(breath = false, meditation = false).toWire()
+        assertEquals(Modules(tones = true, breath = false, meditation = true, tinnitus = true), Modules.fromWire(old))
+        val now = Modules(breath = false, meditation = false, tinnitus = false).toWire()
         assertEquals(false, now["MEDITATION"])
-        assertEquals(Modules(breath = false, meditation = false), Modules.fromWire(now))
+        assertEquals(false, now["TINNITUS"])
+        assertEquals(Modules(breath = false, meditation = false, tinnitus = false), Modules.fromWire(now))
+    }
+
+    @Test fun `switching tinnitus tools off hides My tinnitus, Tones, and Learn while keeping wellness`() {
+        val calmOnly = Modules(tinnitus = false)
+        val fns = calmOnly.fns()
+        assertFalse(Fn.EAR in fns)
+        assertFalse(Fn.TONES in fns)
+        assertFalse(Fn.LEARN in fns)
+        assertTrue(Fn.SLEEP in fns && Fn.SETTLE in fns && Fn.BREATHE in fns && Fn.MEDITATE in fns && Fn.JOURNAL in fns)
     }
 
     @Test fun `stored meditations from before the bells still open`() {

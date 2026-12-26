@@ -211,6 +211,12 @@
     <string name="module_listen_summary">Les sons de confort. Toujours là.</string>
     <string name="module_tones_summary">Le motif de tons, réglé sur votre hauteur.</string>
     <string name="module_breath_summary">Respiration rythmée, avec un son en fond si vous voulez.</string>
+    <string name="module_tinnitus_title">Espace acouphènes</string>
+    <string name="module_tinnitus_summary">Mon acouphène, Tons et Comprendre.</string>
+    <string name="settings_tinnitus_title">Mes acouphènes et fréquences</string>
+    <string name="settings_tinnitus_none">Non réglé</string>
+    <string name="settings_tinnitus_count">%1$d profils</string>
+    <string name="tones_profiles_label">Profils enregistrés</string>
     <string name="learn_topic_1">Ce qu\'est l\'acouphène</string>
     <string name="learn_topic_2">Ce qui aide le plus</string>
     <string name="learn_topic_3">Au quotidien : idées reçues et faits</string>

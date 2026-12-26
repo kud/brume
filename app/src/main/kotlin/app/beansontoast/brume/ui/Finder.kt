@@ -470,16 +470,24 @@ private fun <T> Chips(options: List<Pair<T, Int>>, chosen: T?, columns: Int = 3,
 }
 
 @Composable
-private fun Body(text: String, weight: FontWeight? = null) = Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = weight)
+private fun Body(text: String, weight: FontWeight? = null) = Text(
+    text,
+    style = MaterialTheme.typography.bodyLarge.copy(lineHeight = androidx.compose.ui.unit.TextUnit(24f, androidx.compose.ui.unit.TextUnitType.Sp)),
+    fontWeight = weight,
+)
 
 @Composable
-private fun Muted(text: String, modifier: Modifier = Modifier) =
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
+private fun Muted(text: String, modifier: Modifier = Modifier) = Text(
+    text,
+    style = MaterialTheme.typography.bodyMedium.copy(lineHeight = androidx.compose.ui.unit.TextUnit(21f, androidx.compose.ui.unit.TextUnitType.Sp)),
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    modifier = modifier,
+)
 
 @Composable
 private fun Bullet(text: String) = Row {
     Text("–", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(18.dp))
-    Text(text, style = MaterialTheme.typography.bodyLarge)
+    Text(text, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = androidx.compose.ui.unit.TextUnit(24f, androidx.compose.ui.unit.TextUnitType.Sp)))
 }
 
 /** A quiet 48 dp target: a minus or plus for the fine dial. */

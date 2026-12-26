@@ -136,8 +136,7 @@ object Motion {
      */
     fun story(reduced: Boolean, ms: Int = 420): ContentTransform = when {
         reduced -> crossfade(CALM)
-        else -> (fadeIn(tween(ms * 3 / 4)) + scaleIn(glide(ms), initialScale = 0.985f)) togetherWith
-            (fadeOut(tween(ms / 2)) + scaleOut(glide(ms), targetScale = 0.99f))
+        else -> (fadeIn(tween(ms * 2 / 3)) togetherWith fadeOut(tween(ms / 2)))
     }
 
     /** A cross-fade, the same with reduced motion: it is opacity alone. */

@@ -75,13 +75,23 @@ private fun AdviceCard(item: AdviceItem, position: Int, of: Int, onCard: (String
         Modifier.fillMaxSize()
             .background(MaterialTheme.colorScheme.surfaceContainerLow, shape)
             .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shape)
-            .padding(20.dp),
+            .padding(22.dp),
     ) {
         Text(stringResource(R.string.advice_position, position, of), style = MaterialTheme.typography.labelMedium.tabular(), color = quiet)
-        Text(adviceText(item, "title"), style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 10.dp).semantics { heading() })
-        Text(adviceText(item, "body"), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface,
-            overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp).weight(1f))
+        Text(
+            adviceText(item, "title"),
+            style = MaterialTheme.typography.titleLarge.copy(lineHeight = androidx.compose.ui.unit.TextUnit(28f, androidx.compose.ui.unit.TextUnitType.Sp)),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 12.dp).semantics { heading() },
+        )
+        Text(
+            adviceText(item, "body"),
+            style = MaterialTheme.typography.bodyLarge.copy(lineHeight = androidx.compose.ui.unit.TextUnit(25f, androidx.compose.ui.unit.TextUnitType.Sp)),
+            color = MaterialTheme.colorScheme.onSurface,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 14.dp).weight(1f),
+        )
         TextButton(onClick = { onCard(item.card) }, contentPadding = PaddingValues(horizontal = 0.dp)) {
             Text(stringResource(R.string.advice_read) + "  ›")
         }

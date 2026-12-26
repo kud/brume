@@ -73,10 +73,22 @@ fun FnFrame(
 ) {
     val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val inner = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<InnerClaim?>(null) }
+    val morphing = sharedFn != null && !drawBackdrop && isSharedTransitionActive()
+    val morphVeil = androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (morphing) 0.94f else 0f,
+        animationSpec = androidx.compose.animation.core.tween(220),
+        label = "morph_veil",
+    ).value
     val frameMod = Modifier
         .fillMaxSize()
-        .then(if (sharedFn != null) Modifier.brumeSharedBounds("fn_card:${sharedFn.name}") else Modifier)
-        .then(if (drawBackdrop) Modifier.background(MaterialTheme.colorScheme.background) else Modifier)
+        .then(if (sharedFn != null) Modifier.brumeSharedBounds("fn_card:${sharedFn.name}", zIndex = 1f) else Modifier)
+        .then(
+            when {
+                drawBackdrop -> Modifier.background(MaterialTheme.colorScheme.background)
+                morphVeil > 0.001f -> Modifier.background(MaterialTheme.colorScheme.background.copy(alpha = morphVeil))
+                else -> Modifier
+            },
+        )
     Box(frameMod) {
         if (drawBackdrop) Landscape(land, mood = mood)
         CompositionLocalProvider(LocalChromeBottom provides nav, LocalInnerBack provides inner) {
@@ -85,7 +97,7 @@ fun FnFrame(
                 if (claimed != null) CloseBar(title, claimed.onBack, back = !claimed.close, sharedFn = sharedFn)
                 else if (onClose != null) CloseBar(title, onClose, sharedFn = sharedFn)
                 else if (onBack != null) CloseBar(title, onBack, back = true, sharedFn = sharedFn)
-                Box(Modifier.fillMaxWidth().weight(1f).brumeStaggerEnter(delayMs = 80, offsetY = 18)) { content() }
+                Box(Modifier.fillMaxWidth().weight(1f).brumeStaggerEnter(delayMs = 50, offsetY = 0)) { content() }
             }
         }
     }

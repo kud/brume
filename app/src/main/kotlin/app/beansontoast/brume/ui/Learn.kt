@@ -196,13 +196,17 @@ private fun TopicCard(card: LearnCard, onCard: (String) -> Unit) {
     val shape = RoundedCornerShape(16.dp)
     Column(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerLow, shape)
-            .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shape).padding(20.dp),
+            .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shape).padding(22.dp),
     ) {
         Text(cardTitle(card), style = MaterialTheme.typography.titleLarge, maxLines = 3, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.semantics { heading() })
-        card.evidence?.let { EvidenceMark(it, Modifier.padding(top = 8.dp)) }
-        Text(learnText(context, card, "body").orEmpty(), style = MaterialTheme.typography.bodyLarge, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 12.dp).weight(1f))
+        card.evidence?.let { EvidenceMark(it, Modifier.padding(top = 10.dp)) }
+        Text(
+            learnText(context, card, "body").orEmpty(),
+            style = MaterialTheme.typography.bodyLarge.copy(lineHeight = androidx.compose.ui.unit.TextUnit(25f, androidx.compose.ui.unit.TextUnitType.Sp)),
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 16.dp).weight(1f),
+        )
         androidx.compose.material3.TextButton(onClick = { onCard(card.id) }, contentPadding = PaddingValues(horizontal = 0.dp)) {
             Text(stringResource(R.string.advice_read) + "  ›")
         }
@@ -221,13 +225,17 @@ fun LearnCardScreen(card: LearnCard, backLabel: String, onBack: () -> Unit, onNe
     val needs = Regions.forCard(card.id)
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().then(gutter).underChrome()) {
-            Text(cardTitle(card), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 4.dp).semantics { heading() })
-            card.evidence?.let { EvidenceMark(it, Modifier.padding(top = 10.dp)) }
-            Text(learnText(context, card, "body").orEmpty(), style = MaterialTheme.typography.bodyLarge, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 14.dp).weight(1f, fill = false))
+            Text(cardTitle(card), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 10.dp).semantics { heading() })
+            card.evidence?.let { EvidenceMark(it, Modifier.padding(top = 12.dp)) }
+            Text(
+                learnText(context, card, "body").orEmpty(),
+                style = MaterialTheme.typography.bodyLarge.copy(lineHeight = androidx.compose.ui.unit.TextUnit(25f, androidx.compose.ui.unit.TextUnitType.Sp)),
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 18.dp).weight(1f, fill = false),
+            )
             Spacer(Modifier.weight(0.001f))
             Text(stringResource(R.string.learn_sources, card.sources), style = MaterialTheme.typography.bodySmall, maxLines = 2,
-                overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
+                overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
             if (tip != null) { HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant); NavRow(stringResource(R.string.learn_try)) { sheet = "try" } }
             if (needs.isNotEmpty()) { HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant); NavRow(stringResource(R.string.learn_where)) { sheet = "where" } }
             val next = if (onNext != null) Learn.cards.getOrNull(Learn.cards.indexOf(card) + 1) else null
@@ -237,11 +245,14 @@ fun LearnCardScreen(card: LearnCard, backLabel: String, onBack: () -> Unit, onNe
             }
         }
         QuietSheet(sheet == "try", { sheet = null }, stringResource(R.string.learn_try)) {
-            Text(tip.orEmpty(), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                tip.orEmpty(),
+                style = MaterialTheme.typography.bodyLarge.copy(lineHeight = androidx.compose.ui.unit.TextUnit(25f, androidx.compose.ui.unit.TextUnitType.Sp)),
+            )
         }
         QuietSheet(sheet == "where", { sheet = null }, stringResource(R.string.learn_where)) {
             RegionLines(needs)
-            RegionFor(onChange = null, modifier = Modifier.padding(top = 10.dp))
+            RegionFor(onChange = null, modifier = Modifier.padding(top = 12.dp))
         }
     }
 }
@@ -253,11 +264,23 @@ fun LearnCardScreen(card: LearnCard, backLabel: String, onBack: () -> Unit, onNe
 @Composable
 fun TonesHowScreen(onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().then(gutter).underChrome()) {
-        EvidenceMark(Evidence.LITTLE, Modifier.padding(top = 4.dp))
-        Text(stringResource(R.string.tones_note), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 14.dp))
-        Text(stringResource(R.string.ux_tones_session), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 10.dp))
-        Text(stringResource(R.string.tones_evidence_note), style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
+        EvidenceMark(Evidence.LITTLE, Modifier.padding(top = 8.dp))
+        Text(
+            stringResource(R.string.tones_note),
+            style = MaterialTheme.typography.bodyLarge.copy(lineHeight = androidx.compose.ui.unit.TextUnit(25f, androidx.compose.ui.unit.TextUnitType.Sp)),
+            modifier = Modifier.padding(top = 18.dp),
+        )
+        Text(
+            stringResource(R.string.ux_tones_session),
+            style = MaterialTheme.typography.bodyMedium.copy(lineHeight = androidx.compose.ui.unit.TextUnit(22f, androidx.compose.ui.unit.TextUnitType.Sp)),
+            modifier = Modifier.padding(top = 14.dp),
+        )
+        Text(
+            stringResource(R.string.tones_evidence_note),
+            style = MaterialTheme.typography.bodyMedium.copy(lineHeight = androidx.compose.ui.unit.TextUnit(22f, androidx.compose.ui.unit.TextUnitType.Sp)),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 14.dp),
+        )
         Spacer(Modifier.height(24.dp))
     }
 }

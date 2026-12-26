@@ -109,24 +109,66 @@ internal fun forMode(ui: PlayerUi, actions: ListenActions, mode: Mode): Pair<Pla
  * pages named by words, as Learn's are, above the dock: the session (its card and the two links),
  * the pitch with the level, and the balance trims.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun TonesScreen(all: PlayerUi, allActions: ListenActions, onHow: () -> Unit = {}, onFinder: () -> Unit = {}, startPage: Int = 0) {
+fun TonesScreen(
+    all: PlayerUi,
+    allActions: ListenActions,
+    onHow: () -> Unit = {},
+    onFinder: () -> Unit = {},
+    startPage: Int = 0,
+    profiles: List<app.beansontoast.brume.core.finder.TinnitusProfile> = emptyList(),
+) {
     val (ui, actions) = forMode(all, allActions, Mode.TONES)
     val pager = androidx.compose.foundation.pager.rememberPagerState(initialPage = startPage) { 3 }
+    val pitchedProfiles = profiles.filter { !it.deleted && it.range != null }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).then(gutter)) {
             PagerWords(pager, listOf(stringResource(R.string.tones_page_session), stringResource(R.string.tones_pitch), stringResource(R.string.tones_balance)))
             androidx.compose.foundation.pager.HorizontalPager(pager, userScrollEnabled = false, verticalAlignment = Alignment.Top,
-                modifier = Modifier.fillMaxWidth().weight(1f).padding(top = 4.dp).then(Modifier.clipToBounds())) { page ->
-                Column(Modifier.fillMaxSize()) {
+                modifier = Modifier.fillMaxWidth().weight(1f).padding(top = 10.dp).then(Modifier.clipToBounds())) { page ->
+                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     when (page) {
                         0 -> {
                             ScreenLead(stringResource(R.string.ux_tones_heading) + " · " + stringResource(R.string.ux_tones_session))
-                            NowPlaying(ui, actions, Modifier.padding(top = 8.dp))
+                            NowPlaying(ui, actions, Modifier.padding(top = 4.dp))
                             QuietLink(stringResource(R.string.tones_how), onHow)
                             QuietLink(stringResource(R.string.finder_entry), onFinder)
                         }
-                        1 -> { PitchCard(ui, actions.tones); ToneLevel(ui, actions.tones) }
+                        1 -> {
+                            if (pitchedProfiles.isNotEmpty()) {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(
+                                        stringResource(R.string.tones_profiles_label),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    FlowRow(
+                                        Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        pitchedProfiles.forEach { p ->
+                                            val hz = p.range?.centre ?: return@forEach
+                                            val sideWord = p.side?.let { s ->
+                                                stringResource(
+                                                    when (s) {
+                                                        app.beansontoast.brume.core.finder.Side.LEFT -> R.string.finder_side_left
+                                                        app.beansontoast.brume.core.finder.Side.RIGHT -> R.string.finder_side_right
+                                                        app.beansontoast.brume.core.finder.Side.BOTH -> R.string.finder_side_both
+                                                        app.beansontoast.brume.core.finder.Side.HEAD -> R.string.finder_side_head
+                                                    },
+                                                )
+                                            }
+                                            val label = listOfNotNull(sideWord ?: p.name.takeIf { it.isNotBlank() }, stringResource(R.string.tones_pitch_value, hz)).joinToString(" · ")
+                                            SelectChip(label, ui.tones.pitch == hz, { actions.tones.pitch(hz) })
+                                        }
+                                    }
+                                }
+                            }
+                            PitchCard(ui, actions.tones)
+                            ToneLevel(ui, actions.tones)
+                        }
                         else -> TrimsCard(ui, actions.tones, titled = false)
                     }
                 }
