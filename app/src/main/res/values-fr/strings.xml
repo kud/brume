@@ -511,7 +511,10 @@
     <string name="nature_fire">Feu de cheminée</string>
     <string name="nature_cafe">Café</string>
     <string name="nature_train">Train de nuit</string>
+    <string name="nature_kissaten">Amber Kissaten</string>
+    <string name="nature_introspection">Introspection</string>
     <string name="mixer_recording">Enregistrement</string>
+    <string name="mixer_music">Musique</string>
     <string name="mixer_add">Ajouter un son</string>
     <string name="mixer_noises">Bruits</string>
     <string name="mixer_recordings">Enregistrements</string>

@@ -28,3 +28,15 @@ Additional sounds: Joseph SARDIN - BigSoundBank.com
 `<originals-dir>` holds each original under the relative path listed in `SOUNDS` at the top of the
 script. The script prints, per loop, where the stretch was taken, its loudness, its peak and the step
 at the seam next to the 99th-percentile step inside the loop (the seam must be no larger).
+
+## GitHub flavour musical tracks
+
+The `github` distribution additionally bundles two seamless mono Opus loops (48 kHz, 64 kbps,
+normalised to −20 LUFS) under `app/src/github/res/raw/`, excluded from the `fdroid` build so
+F-Droid stays strictly CC0 and open-source.
+
+| File | Title | Origin | Notes |
+| --- | --- | --- | --- |
+| `app/src/github/res/raw/sound_kissaten.ogg` | Amber Kissaten | Google Flow Music (author's paid Google AI plan) | Full warm jazz-lounge arc, seamless crossfade, SynthID preserved |
+| `app/src/github/res/raw/sound_introspection.ogg` | Introspection | Google Flow Music (author's paid Google AI plan) | Serene ambient opening section (0:00–1:40), seamless crossfade, SynthID preserved |
+

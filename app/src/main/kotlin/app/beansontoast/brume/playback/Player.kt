@@ -369,10 +369,13 @@ class Player(private val context: Context, private val journal: Journal, private
         val defaults = PlayerUi()
         // Before the mixer: one noise and one nature sound, each with one level. They become the first
         // two layers (surf as the recorded sea), keeping their levels; then the old keys are left alone.
-        val mix = Mix.decode(prefs.getString(MIX, null))?.layers ?: run {
+        val mix = (Mix.decode(prefs.getString(MIX, null))?.layers ?: run {
             val noise = prefs.getString(NOISE, null).let { n -> if (n == NONE) null else NoiseColour.entries.firstOrNull { it.name == n } ?: NoiseColour.PINK }
             val ambience = Ambience.stored(prefs.getString(AMBIENCE, NONE))
             listOfNotNull(noise?.let { MixLayer(Sound.Noise(it)) }, ambience?.let { MixLayer(Sound.Recorded(it)) })
+        }).filter { layer ->
+            val rec = layer.sound as? Sound.Recorded
+            rec == null || FlavorSounds.isAvailable(rec.ambience)
         }
         fun legacy(sound: Sound) = prefs.getFloat(if (sound is Sound.Noise) NOISE_LEVEL else AMBIENCE_LEVEL, LevelRules.DEFAULT_LEVEL)
         return PlayerUi(

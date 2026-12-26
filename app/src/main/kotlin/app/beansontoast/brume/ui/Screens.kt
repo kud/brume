@@ -132,6 +132,8 @@ import kotlin.math.roundToInt
     Ambience.FIRE -> R.string.nature_fire
     Ambience.CAFE -> R.string.nature_cafe
     Ambience.TRAIN -> R.string.nature_train
+    Ambience.KISSATEN -> R.string.nature_kissaten
+    Ambience.INTROSPECTION -> R.string.nature_introspection
 }
 
 @StringRes fun Sound.label() = when (this) {

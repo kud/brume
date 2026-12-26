@@ -151,25 +151,32 @@ internal val TV_SLEEP_PRESETS = listOf(
     TvPreset(R.string.tv_preset_terrace, listOf(Sound.Recorded(Ambience.RAIN_TERRACE)), 45),
 )
 
-private val TV_SETTLE_PRESETS = listOf(
-    TvPreset(R.string.tv_preset_terrace, listOf(Sound.Recorded(Ambience.RAIN_TERRACE)), null),
-    TvPreset(R.string.tv_preset_ocean, listOf(Sound.Recorded(Ambience.SEA)), null),
-    TvPreset(R.string.tv_preset_forest_wind, listOf(Sound.Recorded(Ambience.WIND), Sound.Recorded(Ambience.BIRDS)), null),
-    TvPreset(R.string.tv_preset_hearth, listOf(Sound.Recorded(Ambience.FIRE)), null),
-    TvPreset(R.string.tv_preset_warm_brown, listOf(Sound.Noise(NoiseColour.PINK)), null),
-    TvPreset(R.string.tv_preset_night_rain, listOf(Sound.Recorded(Ambience.STREAM), Sound.Recorded(Ambience.RAIN)), null),
-)
+private val TV_SETTLE_PRESETS: List<TvPreset> = buildList {
+    if (app.beansontoast.brume.playback.FlavorSounds.isAvailable(Ambience.KISSATEN)) {
+        add(TvPreset(R.string.nature_kissaten, listOf(Sound.Recorded(Ambience.KISSATEN), Sound.Recorded(Ambience.CAFE)), null))
+    }
+    if (app.beansontoast.brume.playback.FlavorSounds.isAvailable(Ambience.INTROSPECTION)) {
+        add(TvPreset(R.string.nature_introspection, listOf(Sound.Recorded(Ambience.INTROSPECTION)), null))
+    }
+    add(TvPreset(R.string.tv_preset_terrace, listOf(Sound.Recorded(Ambience.RAIN_TERRACE)), null))
+    add(TvPreset(R.string.tv_preset_ocean, listOf(Sound.Recorded(Ambience.SEA)), null))
+    add(TvPreset(R.string.tv_preset_forest_wind, listOf(Sound.Recorded(Ambience.WIND), Sound.Recorded(Ambience.BIRDS)), null))
+    add(TvPreset(R.string.tv_preset_hearth, listOf(Sound.Recorded(Ambience.FIRE)), null))
+    add(TvPreset(R.string.tv_preset_warm_brown, listOf(Sound.Noise(NoiseColour.PINK)), null))
+    add(TvPreset(R.string.tv_preset_night_rain, listOf(Sound.Recorded(Ambience.STREAM), Sound.Recorded(Ambience.RAIN)), null))
+}
 
-private val TV_MIX_SOUNDS = listOf(
-    Sound.Recorded(Ambience.RAIN),
-    Sound.Recorded(Ambience.RAIN_TERRACE),
-    Sound.Recorded(Ambience.SEA),
-    Sound.Recorded(Ambience.WIND),
-    Sound.Recorded(Ambience.STREAM),
-    Sound.Recorded(Ambience.NIGHT),
-    Sound.Recorded(Ambience.FIRE),
-    Sound.Noise(NoiseColour.BROWN),
-)
+private val TV_MIX_SOUNDS: List<Sound> = buildList {
+    add(Sound.Recorded(Ambience.RAIN))
+    add(Sound.Recorded(Ambience.RAIN_TERRACE))
+    add(Sound.Recorded(Ambience.SEA))
+    add(Sound.Recorded(Ambience.WIND))
+    add(Sound.Recorded(Ambience.STREAM))
+    add(Sound.Recorded(Ambience.NIGHT))
+    add(Sound.Recorded(Ambience.FIRE))
+    add(Sound.Noise(NoiseColour.BROWN))
+    app.beansontoast.brume.playback.FlavorSounds.music.forEach { add(Sound.Recorded(it)) }
+}
 
 private val TV_TIMERS = listOf<Int?>(null, 15, 30, 45, 60, 90)
 private val CLOCK_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
