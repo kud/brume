@@ -44,7 +44,7 @@ val LocalSharedNav = compositionLocalOf<SharedNav?> { null }
 internal fun isSharedTransitionActive(): Boolean = LocalSharedNav.current?.transition?.isTransitionActive == true
 
 /** Shared motion duration for hero element flights & container transforms. */
-internal const val STORY_MS = 460
+internal const val STORY_MS = 380
 
 /** Exponential-out curve: brisk departure, velvety zero-jitter landing, never overshoots. */
 internal val StoryEase = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
@@ -55,8 +55,8 @@ private fun storyBounds(durationMs: Int = STORY_MS): BoundsTransform = BoundsTra
 }
 
 /**
- * Links a container (e.g. a Home sanctuary card and its full-screen destination frame) so it
- * physically morphs in bounds and corner shape across the transition.
+ * Links a source card/tile/row/button so it lifts and morphs cleanly into its destination frame,
+ * fading out quickly as the destination container unfolds and returning smoothly on close.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -64,7 +64,7 @@ fun Modifier.brumeSharedBounds(
     key: String,
     shape: Shape = RectangleShape,
     durationMs: Int = STORY_MS,
-    zIndex: Float = 0f,
+    zIndex: Float = 1f,
 ): Modifier {
     val nav = LocalSharedNav.current ?: return this
     if (nav.reduced) return this
@@ -72,10 +72,40 @@ fun Modifier.brumeSharedBounds(
         this@brumeSharedBounds.sharedBounds(
             sharedContentState = rememberSharedContentState(key = key),
             animatedVisibilityScope = nav.visibility,
-            enter = fadeIn(tween(durationMs * 2 / 3, easing = StoryEase)),
-            exit = fadeOut(tween(durationMs / 2, easing = StoryEase)),
+            enter = fadeIn(tween(durationMs * 2 / 3, delayMillis = 40, easing = StoryEase)),
+            exit = fadeOut(tween(durationMs / 3, easing = StoryEase)),
             boundsTransform = storyBounds(durationMs),
             resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
+            clipInOverlayDuringTransition = OverlayClip(shape),
+            zIndexInOverlay = zIndex,
+        )
+    }
+}
+
+/**
+ * Links a destination full-screen container (`FnFrame`) to the tapped card/tile/row that opened it.
+ * Uses uniform aspect-preserving optical scaling (`ContentScale.Crop`, `Alignment.TopCenter`)
+ * clipped to the card's rounded shape during flight so every pixel blooms directly outward from
+ * the tapped element (never sliding in from off-screen) and folds straight back into it on close.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun Modifier.brumeSharedContainer(
+    key: String,
+    shape: Shape = RectangleShape,
+    durationMs: Int = STORY_MS,
+    zIndex: Float = 1f,
+): Modifier {
+    val nav = LocalSharedNav.current ?: return this
+    if (nav.reduced) return this
+    return with(nav.transition) {
+        this@brumeSharedContainer.sharedBounds(
+            sharedContentState = rememberSharedContentState(key = key),
+            animatedVisibilityScope = nav.visibility,
+            enter = fadeIn(tween(durationMs * 2 / 3, delayMillis = 30, easing = StoryEase)),
+            exit = fadeOut(tween(durationMs * 3 / 5, easing = StoryEase)),
+            boundsTransform = storyBounds(durationMs),
+            resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.Crop, Alignment.TopCenter),
             clipInOverlayDuringTransition = OverlayClip(shape),
             zIndexInOverlay = zIndex,
         )

@@ -377,8 +377,9 @@ private fun EditorialShelf(items: List<Fn>, compact: Boolean, onOpen: (Fn) -> Un
                 else -> pigments.meditateAccent
             }
             Row(
-                Modifier.fillMaxWidth()
+                Modifier
                     .brumeSharedBounds("fn_card:${fn.name}", RoundedCornerShape(pigments.tileRadius), zIndex = 1f)
+                    .fillMaxWidth()
                     .background(scheme.surfaceContainerLowest)
                     .heightIn(min = if (compact) 52.dp else 58.dp)
                     .clickable(role = Role.Button) { onOpen(fn) }

@@ -254,7 +254,10 @@ fun DecibelExplorer(initial: Int = 60, still: Boolean? = null, onCard: (String) 
         }
         Learn.card("c5_1")?.let { card ->
             HorizontalDivider(Modifier.padding(top = 10.dp), color = MaterialTheme.colorScheme.outlineVariant)
-            NavRow(cardTitle(card)) { onCard(card.id) }
+            NavRow(
+                cardTitle(card),
+                modifier = Modifier.brumeSharedBounds("learn_card:${card.id}", androidx.compose.foundation.shape.RoundedCornerShape(12.dp), zIndex = 1f),
+            ) { onCard(card.id) }
         }
     }
 }

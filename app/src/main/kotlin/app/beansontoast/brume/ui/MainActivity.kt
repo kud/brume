@@ -483,16 +483,14 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                             val to = targetState
                             when {
                                 from is AppStage.Launch && to is AppStage.Place && to.fn == null ->
-                                    Motion.story(reducedNav, 540)
-                                from is AppStage.Place && to is AppStage.Place &&
-                                    ((from.fn == null && to.fn != null && to.page == null) ||
-                                        (from.fn != null && from.page == null && to.fn == null)) ->
-                                    Motion.story(reducedNav, 440)
+                                    Motion.story(reducedNav, 540, opening = true)
+                                from is AppStage.Place && to is AppStage.Place && from.depth != to.depth ->
+                                    Motion.story(reducedNav, STORY_MS, opening = to.depth > from.depth)
                                 (from is AppStage.Place && from.fn == Fn.BREATHE && to is AppStage.Breath) ||
                                     (from is AppStage.Breath && to is AppStage.Place && to.fn == Fn.BREATHE) ||
                                     (from is AppStage.Place && from.fn == Fn.MEDITATE && to is AppStage.Meditation) ||
                                     (from is AppStage.Meditation && to is AppStage.Place && to.fn == Fn.MEDITATE) ->
-                                    Motion.story(reducedNav, 500)
+                                    Motion.story(reducedNav, 460, opening = to !is AppStage.Place)
                                 from is AppStage.Place && to is AppStage.Place ->
                                     Motion.push(reducedNav, forward = to.depth >= from.depth)
                                 else ->
@@ -577,6 +575,17 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                                             Fn.TONES -> LandMood.TONES
                                             else -> LandMood.DEFAULT
                                         }
+                                        val pageSharedKey = when {
+                                            page == null -> "fn_card:${shownFn.name}"
+                                            page.startsWith("topic:") -> "topic_card:${page.removePrefix("topic:")}"
+                                            page.startsWith("card:") -> "learn_card:${page.removePrefix("card:")}"
+                                            page == "sounds" -> "page_sounds"
+                                            page == "tones" -> "page_tones"
+                                            page == "tones-how" -> "page_tones_how"
+                                            page == "about" -> "page_about"
+                                            page == "finder" -> "page_finder"
+                                            else -> null
+                                        }
                                         FnFrame(
                                             onClose = if (page == null) ::home else null,
                                             onBack = if (page != null) ::pop else null,
@@ -584,7 +593,8 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                                             land = if (shownFn == Fn.BREATHE || shownFn == Fn.MEDITATE || shownFn == Fn.SLEEP || shownFn == Fn.SETTLE || shownFn == Fn.TONES) Land.QUIET else Land.SKY,
                                             mood = mood,
                                             sharedFn = if (page == null) shownFn else null,
-                                            drawBackdrop = false,
+                                            sharedKey = pageSharedKey,
+                                            drawBackdrop = true,
                                         ) {
                                             when {
                                                 page?.startsWith("topic:") == true -> LearnTopicScreen(page.removePrefix("topic:").toInt(), onBack = ::pop, onCard = { push("card:$it") })

@@ -105,9 +105,9 @@ fun EvidenceMark(evidence: Evidence, modifier: Modifier = Modifier) {
 
 /** A row that opens something: the words and a chevron carry it, 56 dp, announced as a button. */
 @Composable
-internal fun NavRow(title: String, summary: String? = null, trailing: String? = null, onClick: () -> Unit) {
+internal fun NavRow(title: String, summary: String? = null, trailing: String? = null, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onClick).padding(vertical = 10.dp),
+        modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onClick).padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(end = 8.dp)) {
@@ -127,9 +127,10 @@ internal fun NavRow(title: String, summary: String? = null, trailing: String? = 
 @Composable
 fun LibraryTiles(onTopic: (Int) -> Unit, onFinder: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val tiles: List<Triple<String, String, () -> Unit>> = (1..Learn.TOPICS).map { topic ->
-        Triple(topicName(context, topic), stringResource(R.string.learn_count, Learn.topic(topic).size)) { onTopic(topic) }
-    } + Triple(stringResource(R.string.finder_title), stringResource(R.string.learn_finder_tile), onFinder)
+    data class LibraryEntry(val key: String, val name: String, val size: String, val open: () -> Unit)
+    val tiles: List<LibraryEntry> = (1..Learn.TOPICS).map { topic ->
+        LibraryEntry("topic_card:$topic", topicName(context, topic), stringResource(R.string.learn_count, Learn.topic(topic).size)) { onTopic(topic) }
+    } + LibraryEntry("fn_card:${Fn.EAR.name}", stringResource(R.string.finder_title), stringResource(R.string.learn_finder_tile), onFinder)
     // At large text, four tiles a page with ‹ 1 / 2 ›, so every name keeps all its words (Iris, 2026-11-01).
     val pages = tiles.chunked(if (largeText()) 4 else tiles.size)
     val pager = rememberPagerState { pages.size }
@@ -141,7 +142,14 @@ fun LibraryTiles(onTopic: (Int) -> Unit, onFinder: () -> Unit, modifier: Modifie
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 pages[p].chunked(2).forEach { row ->
                     Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        row.forEach { (name, size, open) -> Tile(name, size, open, Modifier.weight(1f).fillMaxSize()) }
+                        row.forEach { entry ->
+                            Tile(
+                                entry.name,
+                                entry.size,
+                                entry.open,
+                                Modifier.weight(1f).brumeSharedBounds(entry.key, RoundedCornerShape(12.dp), zIndex = 1f).fillMaxSize(),
+                            )
+                        }
                         if (row.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
@@ -156,7 +164,7 @@ fun LibraryTiles(onTopic: (Int) -> Unit, onFinder: () -> Unit, modifier: Modifie
 private fun Tile(name: String, size: String, onClick: () -> Unit, modifier: Modifier) {
     val shape = RoundedCornerShape(12.dp)
     Column(
-        modifier.clip(shape).border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shape)
+        modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceContainerLowest).border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shape)
             .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -184,19 +192,23 @@ fun LearnTopicScreen(topic: Int, onBack: () -> Unit, onCard: (String) -> Unit) {
             pageSpacing = 12.dp,
             flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = Motion.tween(Motion.CALM)),
             modifier = Modifier.fillMaxWidth().weight(1f).padding(top = 4.dp),
-        ) { page -> TopicCard(cards[page], onCard) }
+        ) { page -> TopicCard(cards[page], active = page == pager.currentPage, onCard = onCard) }
         PageStepper(pager.currentPage, cards.size, { scope.launch { pager.animateScrollToPage(it, animationSpec = Motion.tween(Motion.CALM)) } },
             Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp))
     }
 }
 
 @Composable
-private fun TopicCard(card: LearnCard, onCard: (String) -> Unit) {
+private fun TopicCard(card: LearnCard, active: Boolean, onCard: (String) -> Unit) {
     val context = LocalContext.current
     val shape = RoundedCornerShape(16.dp)
     Column(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerLow, shape)
-            .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shape).padding(22.dp),
+        Modifier
+            .then(if (active) Modifier.brumeSharedBounds("learn_card:${card.id}", shape, zIndex = 1f) else Modifier)
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surfaceContainerLow, shape)
+            .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shape)
+            .padding(22.dp),
     ) {
         Text(cardTitle(card), style = MaterialTheme.typography.titleLarge, maxLines = 3, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.semantics { heading() })

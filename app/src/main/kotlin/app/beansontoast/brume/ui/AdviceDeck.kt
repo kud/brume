@@ -63,16 +63,18 @@ fun AdviceDeck(onCard: (String) -> Unit = {}, startPage: Int = 0, titled: Boolea
             pageSpacing = 12.dp,
             flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = Motion.tween(Motion.CALM)),
             modifier = Modifier.fillMaxWidth().padding(top = if (titled) 12.dp else 0.dp).then(deck),
-        ) { page -> AdviceCard(cards[page], page + 1, cards.size, onCard) }
+        ) { page -> AdviceCard(cards[page], page + 1, cards.size, active = page == pager.currentPage, onCard = onCard) }
     }
 }
 
 @Composable
-private fun AdviceCard(item: AdviceItem, position: Int, of: Int, onCard: (String) -> Unit) {
+private fun AdviceCard(item: AdviceItem, position: Int, of: Int, active: Boolean, onCard: (String) -> Unit) {
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     val shape = RoundedCornerShape(16.dp)
     Column(
-        Modifier.fillMaxSize()
+        Modifier
+            .then(if (active) Modifier.brumeSharedBounds("learn_card:${item.card}", shape, zIndex = 1f) else Modifier)
+            .fillMaxSize()
             .background(MaterialTheme.colorScheme.surfaceContainerLow, shape)
             .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shape)
             .padding(22.dp),

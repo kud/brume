@@ -68,36 +68,32 @@ fun FnFrame(
     land: Land = Land.QUIET,
     mood: LandMood = LandMood.DEFAULT,
     sharedFn: Fn? = null,
+    sharedKey: String? = null,
+    sharedShape: androidx.compose.ui.graphics.Shape? = null,
     drawBackdrop: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val inner = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<InnerClaim?>(null) }
-    val morphing = sharedFn != null && !drawBackdrop && isSharedTransitionActive()
-    val morphVeil = androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (morphing) 0.94f else 0f,
-        animationSpec = androidx.compose.animation.core.tween(220),
-        label = "morph_veil",
-    ).value
+    val pigments = brumePigments()
+    val effectiveKey = sharedKey ?: sharedFn?.let { "fn_card:${it.name}" }
+    val effectiveShape = sharedShape ?: RoundedCornerShape(if (sharedFn == Fn.SETTINGS) 24.dp else pigments.cardRadius)
     val frameMod = Modifier
+        .then(if (effectiveKey != null) Modifier.brumeSharedContainer(effectiveKey, effectiveShape, zIndex = 1f) else Modifier)
         .fillMaxSize()
-        .then(if (sharedFn != null) Modifier.brumeSharedBounds("fn_card:${sharedFn.name}", zIndex = 1f) else Modifier)
         .then(
-            when {
-                drawBackdrop -> Modifier.background(MaterialTheme.colorScheme.background)
-                morphVeil > 0.001f -> Modifier.background(MaterialTheme.colorScheme.background.copy(alpha = morphVeil))
-                else -> Modifier
-            },
+            if (drawBackdrop || effectiveKey != null) Modifier.background(MaterialTheme.colorScheme.background)
+            else Modifier,
         )
     Box(frameMod) {
         if (drawBackdrop) Landscape(land, mood = mood)
         CompositionLocalProvider(LocalChromeBottom provides nav, LocalInnerBack provides inner) {
-            Column(Modifier.fillMaxSize().brumeSkipLookahead().statusBarsPadding()) {
+            Column(Modifier.fillMaxSize().statusBarsPadding()) {
                 val claimed = inner.value
                 if (claimed != null) CloseBar(title, claimed.onBack, back = !claimed.close, sharedFn = sharedFn)
                 else if (onClose != null) CloseBar(title, onClose, sharedFn = sharedFn)
                 else if (onBack != null) CloseBar(title, onBack, back = true, sharedFn = sharedFn)
-                Box(Modifier.fillMaxWidth().weight(1f).brumeStaggerEnter(delayMs = 50, offsetY = 0)) { content() }
+                Box(Modifier.fillMaxWidth().weight(1f)) { content() }
             }
         }
     }
@@ -115,7 +111,7 @@ fun CloseBar(title: String?, onClose: () -> Unit, back: Boolean = false, sharedF
     val close = stringResource(if (back) R.string.learn_back else R.string.home_close)
     Box(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 14.dp)) {
         Box(
-            Modifier.align(Alignment.CenterStart).brumeStaggerEnter(delayMs = 100, offsetY = 0).size(48.dp).clip(CircleShape)
+            Modifier.align(Alignment.CenterStart).size(48.dp).clip(CircleShape)
                 .clickable(role = Role.Button, onClickLabel = close, onClick = onClose)
                 .semantics { contentDescription = close },
             contentAlignment = Alignment.Center,
