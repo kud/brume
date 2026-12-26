@@ -131,12 +131,21 @@ object Motion {
     }
 
     /**
-     * Gentle handoff for shared-element / container-transform stories (Launch -> Home, Home <-> Sanctuary,
-     * Setup <-> Session): non-shared elements exhale smoothly while hero elements fly continuously.
+     * Gentle handoff for container-transform and hero-element stories (Launch -> Home,
+     * Home <-> Sanctuary, Card <-> Detail, Setup <-> Session): the origin screen stays visible
+     * and gently recedes behind the expanding card on open, then returns from behind as the
+     * screen folds back into its origin element on close.
      */
-    fun story(reduced: Boolean, ms: Int = 420): ContentTransform = when {
+    fun story(reduced: Boolean, ms: Int = 380, opening: Boolean = true): ContentTransform = when {
         reduced -> crossfade(CALM)
-        else -> (fadeIn(tween(ms * 2 / 3)) togetherWith fadeOut(tween(ms / 2)))
+        opening -> (
+            fadeIn(tween(ms)) togetherWith
+                (fadeOut(tween(ms)) + scaleOut(tween(ms), targetScale = 0.96f))
+            ).apply { targetContentZIndex = 1f }
+        else -> (
+            (fadeIn(tween(ms)) + scaleIn(tween(ms), initialScale = 0.96f)) togetherWith
+                fadeOut(tween(ms))
+            ).apply { targetContentZIndex = -1f }
     }
 
     /** A cross-fade, the same with reduced motion: it is opacity alone. */

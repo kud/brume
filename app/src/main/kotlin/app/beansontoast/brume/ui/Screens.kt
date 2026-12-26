@@ -667,8 +667,16 @@ fun LearnScreen(
             HorizontalDivider(Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 FootWord(stringResource(R.string.learn_doctor_short)) { doctor = true }
-                FootWord(stringResource(R.string.settings_title), onSettings)
-                FootWord(stringResource(R.string.about_short), onAbout)
+                FootWord(
+                    stringResource(R.string.settings_title),
+                    modifier = Modifier.brumeSharedBounds("fn_card:${Fn.SETTINGS.name}", androidx.compose.foundation.shape.RoundedCornerShape(12.dp), zIndex = 1f),
+                    onClick = onSettings,
+                )
+                FootWord(
+                    stringResource(R.string.about_short),
+                    modifier = Modifier.brumeSharedBounds("page_about", androidx.compose.foundation.shape.RoundedCornerShape(12.dp), zIndex = 1f),
+                    onClick = onAbout,
+                )
             }
         }
         QuietSheet(doctor, { doctor = false }, stringResource(R.string.doctor_title)) { DoctorLines(onSettings, doctorPage) }
@@ -676,9 +684,9 @@ fun LearnScreen(
 }
 
 @Composable
-private fun FootWord(word: String, onClick: () -> Unit) {
+private fun FootWord(word: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Text(word + " ›", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick).padding(vertical = 14.dp, horizontal = 2.dp))
+        modifier = modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick).padding(vertical = 14.dp, horizontal = 2.dp))
 }
 
 /**
@@ -877,7 +885,11 @@ fun SettingsScreen(
                 }
                 if (onTinnitus != null) {
                     HorizontalDivider(color = line)
-                    NavRow(stringResource(R.string.settings_tinnitus_title), trailing = tinnitusSummary) {
+                    NavRow(
+                        stringResource(R.string.settings_tinnitus_title),
+                        trailing = tinnitusSummary,
+                        modifier = Modifier.brumeSharedBounds("page_finder", androidx.compose.foundation.shape.RoundedCornerShape(12.dp), zIndex = 1f),
+                    ) {
                         feedback?.tap(); onTinnitus()
                     }
                 }
@@ -923,7 +935,10 @@ fun SettingsScreen(
                     }
                 }
                 if (onAbout != null) {
-                    SettingsActionPill(stringResource(R.string.settings_about), Modifier.weight(1f)) {
+                    SettingsActionPill(
+                        stringResource(R.string.settings_about),
+                        Modifier.weight(1f).brumeSharedBounds("page_about", androidx.compose.foundation.shape.RoundedCornerShape(pigments.tileRadius), zIndex = 1f),
+                    ) {
                         feedback?.tap(); onAbout()
                     }
                 }

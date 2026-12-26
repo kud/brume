@@ -252,7 +252,14 @@ private fun ScenePage(
                     .then(if (levels.isNotEmpty()) Modifier else Modifier.clearAndSetSemantics { }))
             Spacer(Modifier.weight(1f))
             // All active layers in the mix (up to 4 pills + overflow count) alongside +, never just the first sound.
-            Box(Modifier.fillMaxWidth().heightIn(min = 52.dp), contentAlignment = Alignment.Center) {
+            val dockKey = if (scene == Scene.TONES) "page_tones" else "page_sounds"
+            Box(
+                Modifier
+                    .brumeSharedBounds(dockKey, androidx.compose.foundation.shape.RoundedCornerShape(24.dp), zIndex = 1f)
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp),
+                contentAlignment = Alignment.Center,
+            ) {
                 when (scene) {
                     Scene.TONES -> QuietMore(stringResource(R.string.scene_tones_setup), onTonesSetup)
                     else -> if (suggestion != null) QuietMore(stringResource(R.string.scene_choose_other), onSounds)

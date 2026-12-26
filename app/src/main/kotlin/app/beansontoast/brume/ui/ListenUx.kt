@@ -132,8 +132,16 @@ fun TonesScreen(
                         0 -> {
                             ScreenLead(stringResource(R.string.ux_tones_heading) + " · " + stringResource(R.string.ux_tones_session))
                             NowPlaying(ui, actions, Modifier.padding(top = 4.dp))
-                            QuietLink(stringResource(R.string.tones_how), onHow)
-                            QuietLink(stringResource(R.string.finder_entry), onFinder)
+                            QuietLink(
+                                stringResource(R.string.tones_how),
+                                modifier = Modifier.brumeSharedBounds("page_tones_how", androidx.compose.foundation.shape.RoundedCornerShape(12.dp), zIndex = 1f),
+                                onClick = onHow,
+                            )
+                            QuietLink(
+                                stringResource(R.string.finder_entry),
+                                modifier = Modifier.brumeSharedBounds("page_finder", androidx.compose.foundation.shape.RoundedCornerShape(12.dp), zIndex = 1f),
+                                onClick = onFinder,
+                            )
                         }
                         1 -> {
                             if (pitchedProfiles.isNotEmpty()) {
@@ -180,9 +188,9 @@ fun TonesScreen(
 
 /** A quiet way to read more: words and a chevron in the muted ink, 48 dp, never a button's weight. */
 @Composable
-private fun QuietLink(text: String, onClick: () -> Unit) {
+private fun QuietLink(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(
-        Modifier.padding(top = 4.dp).heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick).padding(end = 12.dp),
+        modifier.padding(top = 4.dp).heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick).padding(end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text + "  ›", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
