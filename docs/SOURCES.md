@@ -27,7 +27,14 @@ What Brume draws on: the research and guidelines we read, the open-source projec
 - Durai & Searchfield, 2017. Nature sounds versus broadband noise, crossover trial. <https://www.pubmed.gov/28337139/>
 - Auckland crossover, 2024. Nature sounds at night. <https://doaj.org/article/8ae6e945e2c94c68bae4d48500698131>
 - Tinnitus UK, 2024. *Sound therapy* information sheet, v2.0. <https://tinnitus.org.uk/wp-content/uploads/2024/07/Sound-therapy-July-2024.pdf>
+- Sound enrichment and counseling systematic review, 2024 (15 studies, n = 2,069): counseling and habituation carry the largest sustained change; sound enrichment supports everyday comfort.
 - Yukhnovich, Sedley et al., 2025. Cross-frequency de-correlating modulated sound, *Hearing Research* 464 (ISRCTN18390012). ‡ <https://www.isrctn.com/ISRCTN18390012>
+
+### Bimodal stimulation (research status, late 2026)
+
+- Conlon et al. / TENT-A3, 2024. Bimodal auditory and tongue stimulation (Lenire), *Nature Communications*. [industry]
+- Real-world retrospective cohort of bimodal auditory-tongue stimulation (n = 220), *Communications Medicine* 2025 (<https://pmc.ncbi.nlm.nih.gov/articles/PMC12037789/>) and 2026 follow-up. [industry] (Note: sound-only control also improved 43.2% in TENT-A3; high out-of-pocket cost.)
+- Jones et al., 2023. Double-blind sham-controlled crossover trial of bisensory auditory-somatosensory stimulation (University of Michigan / Auricle, n = 99 somatic tinnitus), *JAMA Network Open*. (Still without FDA clearance or commercial release as of late 2026.)
 
 ### Tone patterns (acoustic coordinated reset)
 
@@ -59,6 +66,7 @@ What Brume draws on: the research and guidelines we read, the open-source projec
 - Fuller et al., 2020. Cognitive behavioural therapy for tinnitus, Cochrane CD012614. <https://www.cochrane.org/evidence/CD012614>
 - Hesser et al., 2011. Meta-analysis of CBT for tinnitus. <https://pubmed.ncbi.nlm.nih.gov/21237544/>
 - McKenna et al., 2017. Mindfulness-based CBT versus relaxation, *Psychother Psychosom*. <https://researchportal.bath.ac.uk/en/publications/mindfulness-based-cognitive-therapy-for-chronic-tinnitus-evaluati/>
+- Acceptance and Commitment Therapy (ACT) meta-analyses for tinnitus distress (2023, <https://pmc.ncbi.nlm.nih.gov/articles/PMC10645678/>; 2025, <https://pmc.ncbi.nlm.nih.gov/articles/PMC12515982/>): cognitive defusion and stepping back from constant monitoring reduce tinnitus-related distress.
 - Wasano et al., 2026. Sham-app-controlled trial of an app-based programme, *JAMA Otolaryngol*. ‡ <https://www.healthday.com/healthpro-news/ear-nose-and-throat/therapeutic-app-for-tinnitus-improves-tinnitus-related-distress>
 - Marks et al., 2023. CBT for insomnia in tinnitus, *Cogn Behav Ther* (NCT03386123).
 - UNITI, 2025. Combined treatments including hearing aids, *Nat Commun*. <https://clinicaltrials.gov/study/NCT04663828>

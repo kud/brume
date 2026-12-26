@@ -501,6 +501,12 @@ fun DrawScope.texture(noise: NoiseColour?, ambience: Ambience?, color: Color) {
                 drawLine(color.copy(alpha = color.alpha * (1f - 0.18f * i)), Offset(w * inset, h * yf), Offset(w * (1f - inset), h * yf), 1.6f * px, StrokeCap.Round)
             }
         }
+        noise == NoiseColour.BLUE -> {
+            // Fine rising ripples — airy upper-band companion to Pink and White.
+            for (i in 0 until 5) {
+                wave(h * (0.14f + 0.18f * i), h * 0.032f, w * 0.17f, i * 0.9f, 0f, w, color.copy(alpha = color.alpha * (1f - 0.12f * i)), 1.05f * px)
+            }
+        }
         ambience == Ambience.RAIN || ambience == Ambience.RAIN_TERRACE -> {
             val r = Seq(if (ambience == Ambience.RAIN) 7 else 13)
             repeat(28) {

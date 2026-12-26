@@ -8,6 +8,7 @@
     <string name="noise_pink">Rose</string>
     <string name="noise_brown">Brun</string>
     <string name="noise_grey">Gris</string>
+    <string name="noise_blue">Bleu</string>
     <string name="nature_rain">Pluie</string>
     <string name="nature_wind">Vent</string>
     <string name="listen_level">Niveau %1$d sur 20</string>
@@ -66,6 +67,7 @@
     <string name="noise_pink_hint">Plus doux, équilibré</string>
     <string name="noise_brown_hint">Profond et grave</string>
     <string name="noise_grey_hint">Égal à l\'oreille</string>
+    <string name="noise_blue_hint">Léger et aérien</string>
     <string name="listen_state_empty">Choisissez un son plus haut.</string>
     <string name="listen_state_ready">Prêt : %1$s. Le son démarre en douceur.</string>
     <string name="listen_state_playing">En lecture : %1$s</string>
@@ -220,6 +222,12 @@
     <string name="learn_c1_1_body">Un acouphène est un son entendu sans source extérieure. Il est très fréquent, souvent lié à une perte d\'audition, même légère. Son volume compte souvent moins que l\'attention qu\'il capte et ce qu\'il fait ressentir.</string>
     <string name="learn_c1_2_title">« C\'est dans ta tête » ?</string>
     <string name="learn_c1_2_body">Le son est réel : on l\'entend vraiment. Ce qui change avec le temps, c\'est la place qu\'il prend. Comme une horloge qu\'on cesse d\'entendre, le cerveau peut apprendre à le ranger à l\'arrière-plan ; on appelle cela l\'habituation. L\'inquiétude et l\'attention fixée dessus la freinent ; elles se travaillent.</string>
+    <string name="learn_c1_3_title">Vivre avec, sans le surveiller</string>
+    <string name="learn_c1_3_body">Vérifier dix fois par jour si le son est plus fort ou toujours là entraîne le cerveau à le garder au premier plan. Les approches d\'acceptation (ACT, pleine conscience) montrent que lâcher la lutte contre le son aide le cerveau à le reléguer à l\'arrière-plan. Vivre avec, c\'est redonner de la place au reste de sa vie.</string>
+    <string name="learn_c1_3_try">Quand vous vous surprenez à écouter l\'acouphène, nommez trois choses que vous voyez ou sentez autour de vous, puis revenez à votre activité.</string>
+    <string name="learn_c1_4_title">Quand fermer Brume</string>
+    <string name="learn_c1_4_body">Brume est pensé comme un appui discret pour les soirs difficiles, jamais comme une obligation quotidienne. Pas besoin de séries de jours, de notes à chaque heure ni d\'écoute continue. Quand le calme autour de vous suffit, fermer l\'application et reprendre sa journée fait partie de l\'habituation.</string>
+    <string name="learn_c1_4_try">Si vous réalisez que vous n\'avez pas pensé à l\'acouphène depuis un moment, coupez doucement le son et continuez sans vérifier.</string>
     <string name="learn_c2_1_title">La TCC, en premier</string>
     <string name="learn_c2_1_body">Les approches cognitives et comportementales (TCC) sont la seule piste que toutes les recommandations retiennent. Elles ne visent pas le son, mais le poids qu\'il prend dans la vie : sommeil, humeur, concentration. Elles existent en ligne, en groupe ou avec un psychologue.</string>
     <string name="learn_c2_2_title">Les aides auditives, s\'il y a une perte</string>
@@ -227,6 +235,14 @@
     <string name="learn_c2_3_title">Les sons de fond</string>
     <string name="learn_c2_3_body">Un son doux (pluie, ventilateur, bruit rose) rend souvent l\'acouphène moins saillant, et beaucoup de personnes le trouvent apaisant. Les essais n\'ont pas montré qu\'un appareil ou un son fasse mieux qu\'un autre. C\'est un confort réel, pas une solution.</string>
     <string name="learn_c2_3_try">Régler le son juste en dessous de l\'acouphène, pour qu\'ils se mêlent.</string>
+    <string name="learn_c2_4_title">Mêler le son plutôt que tout couvrir</string>
+    <string name="learn_c2_4_body">Couvrir totalement l\'acouphène peut faire du bien un soir difficile, mais couper un son fort accentue souvent le contraste ensuite. Beaucoup de spécialistes suggèrent un « point de mélange » plus doux : assez présent pour adoucir le silence, assez bas pour que l\'acouphène reste discret et sans urgence.</string>
+    <string name="learn_c2_4_try">Baissez Brume jusqu\'à ce que le son de fond se place juste sous votre acouphène, à un volume doux facile à oublier.</string>
+    <string name="learn_c2_5_title">Carnet de la recherche (fin 2026)</string>
+    <string name="learn_c2_5_body">La recherche avance, lentement et de façon inégale. La stimulation bimodale son-langue (Lenire) dispose de données en vie réelle, avec un coût élevé et de bons résultats aussi dans le groupe son seul. Un essai contrôlé son-peau de l\'Université du Michigan (2023) est encourageant, mais reste non autorisé fin 2026. Les séquences de tons ACRN n\'ont pas dépassé le placebo dans RESET2.</string>
+    <string name="learn_c2_5_try">Face à une annonce enthousiaste, demandez-vous : y avait-il un groupe factice, combien de participants, et l\'étude est-elle indépendante ? Ne mettez pas votre vie en pause en attendant un appareil futur.</string>
+    <string name="learn_c2_6_title">Sons encochés et sons modulés</string>
+    <string name="learn_c2_6_body">La musique encochée sur mesure et les sons modulés cherchent à apaiser la zone de fréquence proche du sifflement. Les synthèses récentes (2024–2025) montrent des effets modestes et variables sur de petits groupes, sans formule acoustique qui s\'impose pour tous. Le confort d\'écoute reste le premier critère.</string>
     <string name="learn_c3_1_title">Le café</string>
     <string name="learn_c3_1_body">Arrêter le café ne change pas l\'acouphène, d\'après un essai en double aveugle contre placebo : les jours avec ou sans caféine se valaient, et le sevrage donnait surtout des maux de tête. Une grande cohorte a même trouvé moins de nouveaux acouphènes chez les plus grandes buveuses de café ; c\'est une association, pas une preuve d\'effet.</string>
     <string name="learn_c3_1_try">Garder une consommation régulière ; le tag « café » du journal permet de voir ce qu\'il en est pour vous.</string>

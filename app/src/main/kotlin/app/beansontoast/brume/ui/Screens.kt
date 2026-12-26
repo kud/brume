@@ -109,6 +109,7 @@ import kotlin.math.roundToInt
     NoiseColour.PINK -> R.string.noise_pink
     NoiseColour.BROWN -> R.string.noise_brown
     NoiseColour.GREY -> R.string.noise_grey
+    NoiseColour.BLUE -> R.string.noise_blue
 }
 
 @StringRes private fun NoiseColour.hint() = when (this) {
@@ -116,6 +117,7 @@ import kotlin.math.roundToInt
     NoiseColour.PINK -> R.string.noise_pink_hint
     NoiseColour.BROWN -> R.string.noise_brown_hint
     NoiseColour.GREY -> R.string.noise_grey_hint
+    NoiseColour.BLUE -> R.string.noise_blue_hint
 }
 
 @StringRes fun Ambience.label() = when (this) {
