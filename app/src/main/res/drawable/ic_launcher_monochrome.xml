@@ -1,15 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The emblem in one ink for themed icons: a faint disc, the moon, the far ridge half-tone, the near
-     ridge solid, cut off by the mist's wave. Told apart by alpha and shape. -->
+<!-- Monochrome Vélin & Laiton emblem for Android themed icons: hairline ring, moon, and layered mist waves. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
     <group>
-        <clip-path android:pathData="M54,24 A30,30 0 1,1 54,84 A30,30 0 1,1 54,24 Z" />
-        <path android:fillColor="#FF000000" android:fillAlpha="0.22" android:pathData="M24,24 H84 V84 H24 Z" />
-        <path android:fillColor="#FF000000" android:pathData="M63,36 A9,9 0 1,1 63,54 A9,9 0 1,1 63,36 Z" />
-        <path android:fillColor="#FF000000" android:fillAlpha="0.55"
-            android:pathData="M24,60 C30,57 36,52 42,50 C46,49 49,51 53,53 C57,55 61,52 66,51 C72,50 78,54 84,56 V70 C77,68 70,66 62,67.5 C56,68.5 50,66.5 44,68 C38,69 32,67 24,70 Z" />
+        <clip-path android:pathData="M54,23 A31,31 0 1,1 54,85 A31,31 0 1,1 54,23 Z" />
+        <path android:fillColor="#FF000000" android:fillAlpha="0.14" android:pathData="M23,23 H85 V85 H23 Z" />
         <path android:fillColor="#FF000000"
-            android:pathData="M24,66 C30,61 36,56 41,54 C45,52.5 49,55 54,58 C58,60 63,59 68,61 C74,63 79,64 84,63 V67 C77,68 70,66 62,67.5 C56,68.5 50,66.5 44,68 C38,69 32,67 24,70 Z" />
+            android:pathData="M64,36.5 A7,7 0 1,1 64,50.5 A7,7 0 1,1 64,36.5 Z" />
+        <path android:fillColor="#FF000000" android:fillAlpha="0.48"
+            android:pathData="M23,59 C33,55.5 43,54 53,56.5 C63,59 74,56 85,54 V66 C76,65 66,62.5 55,64 C44,65.5 34,62.5 23,66 Z" />
+        <path android:fillColor="#FF000000"
+            android:pathData="M23,66 C34,62.5 44,65.5 55,64 C66,62.5 76,65 85,63.5 V72.5 C77,73.5 67,71.5 56,73 C45,74.5 34,71.5 23,73.5 Z" />
     </group>
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.6"
+        android:pathData="M54,23 A31,31 0 1,1 54,85 A31,31 0 1,1 54,23 Z" />
 </vector>

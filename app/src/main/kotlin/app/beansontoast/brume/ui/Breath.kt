@@ -112,7 +112,7 @@ data class BreathSetup(
     val rounds: Int = 7,
     val haptics: Boolean = true,
     val sound: Boolean = false,
-    val voice: Boolean = true,
+    val voice: Boolean = false,
 ) {
     val pattern: Pattern get() = technique.pattern(variants[technique])
     val byRounds: Boolean get() = technique.length.unit == LengthUnit.ROUNDS
@@ -243,11 +243,6 @@ private fun BreathSessionOptions(
     onOpenVoice: (() -> Unit)? = null,
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    VoiceRow(setup.voice, voice, R.string.voice_breath_summary) { onChange(setup.copy(voice = it)) }
-    if (voicePicker != null && onOpenVoice != null) {
-        androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        NavRow(stringResource(R.string.voice_configure), trailing = voiceSummaryLabel(voicePicker), onClick = onOpenVoice)
-    }
     SwitchRow(stringResource(R.string.breath_haptics), stringResource(R.string.breath_haptics_summary), setup.haptics) { onChange(setup.copy(haptics = it)) }
     if (soundName != null) SwitchRow(stringResource(R.string.breath_sound), stringResource(R.string.breath_sound_summary, soundName), setup.sound) {
         onChange(setup.copy(sound = it))
@@ -436,21 +431,21 @@ fun BreathSession(
 fun BreathOrb(fullness: Float, holding: Boolean, seconds: Double, modifier: Modifier = Modifier, content: @Composable () -> Unit = {}) {
     val night = duskTheme()
     val scheme = MaterialTheme.colorScheme
-    val inner = if (night) Color(0xFF28221B) else Color(0xFFFDFBF7)
-    val edge = if (night) Color(0xFF1D1914) else Color(0xFFE6DCCB)
-    val back = if (night) Color(0xFF30261D) else Color(0xFFEBE2D3)
-    val glow = if (night) Color(0xFF5A422B) else Color(0xFFF3E9D8)
-    val light = if (night) Color(0xFFE5C8A3).copy(alpha = 0.20f) else Color(0xFFFFFFFF).copy(alpha = 0.85f)
-    val rim = if (night) scheme.primary.copy(alpha = 0.34f) else scheme.primary.copy(alpha = 0.24f)
+    val inner = if (night) Color(0xFF2E2720) else Color(0xFFFFFDF9)
+    val edge = if (night) Color(0xFF1F1B16) else Color(0xFFE0D4C0)
+    val back = if (night) Color(0xFF3A2F24) else Color(0xFFE7DBC8)
+    val glow = if (night) Color(0xFF6B4E32) else Color(0xFFF6EFE1)
+    val light = if (night) Color(0xFFEBD0AC).copy(alpha = 0.24f) else Color(0xFFFFFFFF).copy(alpha = 0.90f)
+    val rim = if (night) scheme.primary.copy(alpha = 0.52f) else scheme.primary.copy(alpha = 0.36f)
     Box(modifier, contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val r = size.minDimension / 2 * 0.86f * (0.64f + 0.36f * fullness)
             val t = seconds.toFloat()
             val wob = if (holding) 0.35f else 1f
-            drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = if (night) 0.28f else 0.85f), glow.copy(alpha = 0f)), center, r * 1.32f), r * 1.32f)
-            drawPath(blob(center + Offset(r * 0.07f, r * 0.05f), r * 1.0f, t + 2.3f, wob), back.copy(alpha = if (night) 0.45f else 0.62f))
+            drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = if (night) 0.30f else 0.85f), glow.copy(alpha = 0f)), center, r * 1.32f), r * 1.32f)
+            drawPath(blob(center + Offset(r * 0.07f, r * 0.05f), r * 1.0f, t + 2.3f, wob), back.copy(alpha = if (night) 0.50f else 0.68f))
             val main = blob(center, r, t, wob)
-            drawPath(main, Brush.radialGradient(listOf(inner.copy(alpha = 0.96f), edge.copy(alpha = 0.86f)), center = center - Offset(r * 0.24f, r * 0.28f), radius = r * 1.35f))
+            drawPath(main, Brush.radialGradient(listOf(inner.copy(alpha = 0.98f), edge.copy(alpha = 0.90f)), center = center - Offset(r * 0.24f, r * 0.28f), radius = r * 1.35f))
             clipPath(main) {
                 // Soft warm mist banks settled low inside the glass.
                 drawOval(Brush.radialGradient(listOf(light.copy(alpha = light.alpha * 0.65f), light.copy(alpha = 0f)), center + Offset(-r * 0.25f, r * 0.62f), r * 0.7f),
@@ -461,20 +456,20 @@ fun BreathOrb(fullness: Float, holding: Boolean, seconds: Double, modifier: Modi
                 drawArc(light, 200f, 70f, false, center - Offset(r * 0.8f, r * 0.8f), Size(r * 1.6f, r * 1.6f),
                     style = Stroke(r * 0.04f, cap = StrokeCap.Round))
             }
-            drawPath(main, rim, style = Stroke(1.35.dp.toPx()))
+            drawPath(main, rim, style = Stroke(1.5.dp.toPx()))
         }
         content()
     }
 }
 
-/** A block of frosted mist over the landscape: translucent ground, a pale hairline, 20 dp corners (phase 9). */
+/** An elevated Vélin card block over the horizon: solid ground, crisp hairline, 18 dp corners. */
 @Composable
 internal fun Modifier.frosted(): Modifier {
     val scheme = MaterialTheme.colorScheme
-    val night = duskTheme()
-    val shape = RoundedCornerShape(20.dp)
-    return clip(shape).background(scheme.surfaceContainerLowest.copy(alpha = if (night) 0.55f else 0.66f))
-        .border(1.dp, if (night) scheme.outlineVariant.copy(alpha = 0.5f) else Color.White.copy(alpha = 0.7f), shape)
+    val shape = RoundedCornerShape(18.dp)
+    return clip(shape)
+        .background(scheme.surfaceContainerLowest)
+        .border(1.dp, scheme.outline, shape)
 }
 
 /** A closed round whose radius wanders a few percent, three slow harmonics, never a spike. */
@@ -503,10 +498,9 @@ internal fun rememberSeconds(still: Boolean): Double {
 }
 
 /**
- * Respirer's own screen (Iris, 2026-11-01): the orb breathing the rhythm chosen, its length at
- * the centre, the five rhythms as light rows (the chosen one has a ground, a hairline and a check,
- * never colour alone), then a link to pace, length and voice (a quiet sheet, like Méditer's), and
- * Start. [previewAt] fixes the orb's clock for renders; [options] opens the sheet.
+ * Respirer's own screen: the orb breathing the rhythm chosen, its length at the centre,
+ * the five rhythms inside a crisp elevated card (the chosen one has a tinted ground, a brass
+ * border and a check, never colour alone), then a link to pace and length, and Start.
  */
 @Composable
 fun BreatheScreen(
@@ -528,28 +522,28 @@ fun BreatheScreen(
     val t = previewAt ?: clock
     val moment = plan.at(t % cycle)
     var open by rememberSaveable { mutableStateOf(options) }
-    var voiceOpen by rememberSaveable { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(bottom = LocalChromeBottom.current + 12.dp)) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 20.dp).padding(bottom = LocalChromeBottom.current + 12.dp)) {
             BreathOrb(
                 if (still && previewAt == null) 0.5f else moment.fullness,
                 moment.phase == Phase.HOLD,
                 if (still && previewAt == null) 0.0 else t,
                 Modifier.weight(1f).fillMaxWidth(),
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     BloomingLotusAlcove(Modifier.size(width = 56.dp, height = 34.dp), still = still)
                     val length = if (setup.byRounds) stringResource(R.string.breath_cycles, setup.length) else stringResource(R.string.scene_minutes, setup.length)
-                    Text(length, style = MaterialTheme.typography.titleLarge.tabular(), textAlign = TextAlign.Center)
+                    Text(length, style = MaterialTheme.typography.titleLarge.tabular(), color = scheme.onSurface, textAlign = TextAlign.Center)
                 }
             }
-            Column(Modifier.fillMaxWidth().padding(top = 8.dp).frosted().padding(horizontal = 4.dp, vertical = 6.dp)) {
+            Column(Modifier.fillMaxWidth().padding(top = 8.dp).frosted().padding(horizontal = 6.dp, vertical = 6.dp)) {
                 Text(
                     stringResource(R.string.breathe_rhythm),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(start = 12.dp, top = 4.dp, bottom = 2.dp).semantics { heading() },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 10.dp, top = 2.dp, bottom = 4.dp).semantics { heading() },
                 )
-                Column(Modifier.fillMaxWidth().selectableGroup()) {
+                Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Technique.entries.forEach { tech ->
                         RhythmRow(stringResource(tech.title()), setup.copy(technique = tech).pattern.phasesText(), tech == setup.technique) {
                             onChange(setup.copy(technique = tech))
@@ -558,14 +552,14 @@ fun BreatheScreen(
                 }
             }
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { open = true }
-                    .padding(horizontal = 12.dp),
+                Modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { open = true }
+                    .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(stringResource(R.string.breathe_more), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                 Text("›", style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant)
             }
-            Button(onStart, Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 52.dp), shape = RoundedCornerShape(16.dp)) {
+            Button(onStart, Modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 52.dp), shape = RoundedCornerShape(16.dp)) {
                 Icon(painterResource(R.drawable.ic_play), null, modifier = Modifier.size(20.dp))
                 Text(stringResource(R.string.scene_start), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 8.dp))
             }
@@ -577,29 +571,22 @@ fun BreatheScreen(
                 voice = voice,
                 onChange = onChange,
                 startPage = optionsPage,
-                voicePicker = voicePicker,
-                onOpenVoice = if (voicePicker != null) ({ open = false; voiceOpen = true }) else null,
             )
-        }
-        if (voicePicker != null) {
-            QuietSheet(voiceOpen, { voiceOpen = false }, stringResource(R.string.voice_settings_title)) {
-                VoiceLines(voicePicker)
-            }
         }
     }
 }
 
-/** One rhythm: its name and phases; chosen, it gains a light ground, a hairline and a check. Both weights laid out at once. */
+/** One rhythm: its name and phases; chosen, it gains a tinted ground, a brass border and a check. Both weights laid out at once. */
 @Composable
 internal fun RhythmRow(name: String, phases: String?, on: Boolean, compact: Boolean = false, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(14.dp)
     Row(
         Modifier.fillMaxWidth().heightIn(min = if (compact) 46.dp else 52.dp).clip(shape)
-            .background(scheme.surfaceContainerLowest.copy(alpha = if (on) 0.92f else 0f))
-            .border(1.dp, if (on) scheme.outline else Color.Transparent, shape)
+            .background(if (on) scheme.primaryContainer.copy(alpha = 0.55f) else Color.Transparent)
+            .border(if (on) 1.5.dp else 1.dp, if (on) scheme.primary else Color.Transparent, shape)
             .selectable(on, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = if (compact) 3.dp else 4.dp),
+            .padding(horizontal = 12.dp, vertical = if (compact) 4.dp else 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

@@ -129,11 +129,6 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     var breathStartedSound by rememberSaveable { mutableStateOf(false) }
     var breathPrelude by rememberSaveable { mutableStateOf(false) }
     val bells = graph.bells
-    val voice = graph.voice
-    val voiceLang = stringResource(R.string.voice_language)
-    val voiceState by voice.state.collectAsStateWithLifecycle()
-    val voiceOptions by voice.voices.collectAsStateWithLifecycle()
-    val voiceConfig by graph.settings.voiceConfig.collectAsStateWithLifecycle()
     val pickerHint = remember { !graph.settings.pickerHintSeen }
     val player by graph.player.ui.collectAsStateWithLifecycle()
     LaunchedEffect(fn, player.playing, player.mode) {
@@ -246,61 +241,34 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
         startUnderneath(breath.sound); breathStartedAt = SystemClock.elapsedRealtime()
     }
     fun startBreath() {
-        if (breath.voice) voice.prepare(voiceLang, voiceConfig)
         if (breath.prelude(graph.settings.holdNoteSeen)) breathPrelude = true else beginBreath()
     }
     fun startMeditation() {
-        if (meditation.voice && meditation.meditation.guided != null) voice.prepare(voiceLang, voiceConfig)
         startUnderneath(meditation.sound); meditationStartedAt = SystemClock.elapsedRealtime()
     }
     fun endBreath() {
         if (breathStartedSound) graph.player.pause(EndedBy.USER)
         breathStartedSound = false
         bells.stop()
-        voice.hush()
         breathPrelude = false
         breathStartedAt = null
         meditationStartedAt = null
     }
 
-    // Bells follow the active session's level (never muted by an unused layer); speech uses its
-    // own intelligible gentle curve so offline TTS is never rendered inaudible at low noise levels.
+    // Bells follow the active session's level (never muted by an unused layer).
     val bellLevel = if (player.playing) player.levels.values.maxOrNull()?.takeIf { it > 0f } ?: LevelRules.DEFAULT_LEVEL else LevelRules.DEFAULT_LEVEL
-    val speechGain = Voice.speechGain(bellLevel, soundPlaying = player.playing)
-
-    // Wake offline TTS whenever Breathe, Meditate, Settings or an active session is near, and keep
-    // language/voice config synchronized across rotations and language switches.
-    val voiceNear = (stack.isEmpty() && (fn == Fn.BREATHE || fn == Fn.MEDITATE || fn == Fn.SETTINGS)) ||
-        stack.lastOrNull() == "settings" || breathStartedAt != null || meditationStartedAt != null
-    LaunchedEffect(voiceNear, voiceLang) { if (voiceNear) voice.prepare(voiceLang, voiceConfig) }
-    LaunchedEffect(voiceConfig, voiceLang) { voice.configure(voiceConfig, voiceLang) }
-
-    val voicePicker = VoicePickerState(
-        state = voiceState,
-        voices = voiceOptions,
-        config = voiceConfig,
-        onConfig = { next ->
-            graph.settings.setVoiceConfig(next)
-            voice.configure(next, voiceLang)
-        },
-        onPreview = { next ->
-            voice.configure(next, voiceLang)
-            voice.preview(resources.getString(R.string.voice_preview_sample), voiceLang, volume = speechGain)
-        },
-        onHush = voice::hush,
-    )
 
     fun keepBreath(it: BreathSetup) {
         breath = it
         graph.settings.breathPattern = it.technique.name; graph.settings.breathMinutes = it.minutes
         graph.settings.breathRounds = it.rounds; graph.settings.breathVariants = it.variants.encode()
-        graph.settings.breathHaptics = it.haptics; graph.settings.breathSound = it.sound; graph.settings.breathVoice = it.voice
+        graph.settings.breathHaptics = it.haptics; graph.settings.breathSound = it.sound; graph.settings.breathVoice = false
     }
     fun keepMeditation(it: MeditationSetup) {
         meditation = it
         graph.settings.meditationChoice = it.meditation.name; graph.settings.meditationMinutes = it.minutes
         graph.settings.meditationHaptics = it.haptics; graph.settings.meditationSound = it.sound
-        graph.settings.meditationVoice = it.voice; graph.settings.meditationInterval = it.intervalMinutes
+        graph.settings.meditationVoice = false; graph.settings.meditationInterval = it.intervalMinutes
     }
     val settingsPage: @Composable (() -> Unit) -> Unit = { onBack ->
         SettingsScreen(
@@ -309,7 +277,6 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
             modules = modules, onModules = graph.settings::setModules, onOutput = { openOutputSwitcher(context) },
             country = CountryChoice(chosen, guessedCountry) { graph.settings.setCountry(it?.name) },
             language = if (Build.VERSION.SDK_INT >= 33) remember { LanguageChoice(currentLanguage(context)) { applyLanguage(context, it) } } else null,
-            voicePicker = voicePicker,
         )
     }
     val finderPage: @Composable (() -> Unit) -> Unit = { onBack ->
@@ -352,7 +319,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                     BackHandler { endBreath() }
                     BreathSession(
                         breath.plan(), r.at!!, night, breath.haptics, onEnd = ::endBreath,
-                        speak = { cue: Cue -> voice.say(resources.getString(cue.spoken()), speechGain, flush = true, lang = voiceLang) }.takeIf { breath.voice },
+                        speak = null,
                         active = route.kind == Route.BREATH && route.at == r.at,
                     )
                 } else if (r.kind == Route.MEDITATION) {
@@ -360,7 +327,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                     MeditationSession(
                         meditation, r.at!!, night, onEnd = ::endBreath,
                         onBell = { bells.ring(Bell.gain(bellLevel, it.strength)) },
-                        speak = { line: Line -> voice.say(resources.getString(line.text()), speechGain, flush = false, lang = voiceLang) }.takeIf { meditation.voice },
+                        speak = null,
                         active = route.kind == Route.MEDITATION && route.at == r.at,
                     )
                 } else {
@@ -416,13 +383,11 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                         )
                         Fn.BREATHE -> BreatheScreen(
                             breath, onChange = ::keepBreath, onStart = ::startBreath,
-                            soundName = chosenSound(context, player).ifEmpty { null }, voice = voiceState,
-                            voicePicker = voicePicker,
+                            soundName = chosenSound(context, player).ifEmpty { null },
                         )
                         Fn.MEDITATE -> MeditateScreen(
-                            meditation, chosenSound(context, player).ifEmpty { null }, voiceState,
+                            meditation, chosenSound(context, player).ifEmpty { null }, Voice.State.IDLE,
                             onChange = ::keepMeditation, onStart = ::startMeditation,
-                            voicePicker = voicePicker,
                         )
                         Fn.EAR -> finderPage(::home)
                         Fn.JOURNAL -> JournalScreen(

@@ -73,9 +73,9 @@ fun Landscape(land: Land = Land.HOME, modifier: Modifier = Modifier) {
         driftB = sin(b * 2f * PI.toFloat())
     }
 
-    val topTint = if (night) Color(0xFF171512) else Color(0xFFF8F5EE)
+    val topTint = if (night) Color(0xFF141210) else Color(0xFFF3EEE4)
     val baseTint = scheme.background
-    val footTint = if (night) Color(0xFF191612) else Color(0xFFECE5D8)
+    val footTint = if (night) Color(0xFF171411) else Color(0xFFE4DCCE)
     val ink = scheme.onSurface
     val brass = scheme.primary
 

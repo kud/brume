@@ -24,15 +24,17 @@ fun EngravedMedallion(
     tint: Color = MaterialTheme.colorScheme.onSurface,
     accent: Color = MaterialTheme.colorScheme.primary,
 ) {
-    val ring = MaterialTheme.colorScheme.outlineVariant
+    val fill = MaterialTheme.colorScheme.surfaceContainerLow
+    val ring = MaterialTheme.colorScheme.outline
     Canvas(modifier) {
         val u = minOf(size.width, size.height) / 40f
         val dx = (size.width - 40f * u) / 2f
         val dy = (size.height - 40f * u) / 2f
         withTransform({ translate(dx, dy); scale(u, u, Offset.Zero) }) {
-            val s = Stroke(width = 1.45f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            val sThin = Stroke(width = 1.25f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawCircle(ring, radius = 18.2f, center = Offset(20f, 20f), style = Stroke(width = 1.15f))
+            val s = Stroke(width = 1.55f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            val sThin = Stroke(width = 1.3f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            drawCircle(fill, radius = 18.2f, center = Offset(20f, 20f))
+            drawCircle(ring, radius = 18.2f, center = Offset(20f, 20f), style = Stroke(width = 1.2f))
 
             when (fn) {
                 Fn.SLEEP -> {

@@ -397,7 +397,7 @@
     <string name="breath_box">Carré</string>
     <string name="breath_478">4-7-8</string>
     <string name="breath_cycles">%d cycles</string>
-    <string name="med_bells_note">Une cloche douce au début, à chaque étape et à la fin, et quelques mots dits si la voix est activée. L\'écran s\'assombrit, les yeux peuvent se fermer.</string>
+    <string name="med_bells_note">Une cloche douce au début, à chaque étape et à la fin, avec des repères écrits discrets. L\'écran s\'assombrit pour fermer les yeux.</string>
     <string name="med_part_arrive">Arriver</string>
     <string name="med_part_breath">Le souffle</string>
     <string name="med_part_body">Le corps</string>
@@ -694,7 +694,7 @@
     <string name="fn_journal_line">Note du jour, votre semaine</string>
     <string name="fn_learn_line">L\'acouphène, en bref</string>
     <string name="breathe_rhythm">Rythme</string>
-    <string name="breathe_more">Allure, durée et voix</string>
+    <string name="breathe_more">Allure et durée</string>
     <string name="intro_card_words">Écouter · Respirer · Noter</string>
 
     <!-- Rubriques éditoriales de l'accueil -->

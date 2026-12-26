@@ -398,7 +398,7 @@
     <string name="breath_box">Box</string>
     <string name="breath_478">4-7-8</string>
     <string name="breath_cycles">%d cycles</string>
-    <string name="med_bells_note">A soft bell at the start, at each step and at the end, and a few spoken words if the voice is on. The screen dims, so the eyes can close.</string>
+    <string name="med_bells_note">A soft bell at the start, at each step and at the end, with quiet written cues on screen. The screen dims so your eyes can close.</string>
     <string name="med_part_arrive">Arrive</string>
     <string name="med_part_breath">The breath</string>
     <string name="med_part_body">The body</string>
@@ -696,7 +696,7 @@
     <string name="fn_journal_line">A note a day, and your week</string>
     <string name="fn_learn_line">Short reads on tinnitus</string>
     <string name="breathe_rhythm">Rhythm</string>
-    <string name="breathe_more">Pace, length and voice</string>
+    <string name="breathe_more">Pace and length</string>
     <string name="intro_card_words">Listen · Breathe · Track</string>
 
     <!-- Home editorial section labels -->
