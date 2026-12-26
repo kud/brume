@@ -624,17 +624,23 @@ fun BreatheScreen(
                         onChange(setup.copy(music = !setup.music))
                     },
                 )
+                val moreShape = RoundedCornerShape(pigments.ctaRadius)
                 Row(
-                    Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+                    Modifier
+                        .weight(1f)
+                        .heightIn(min = 44.dp)
+                        .clip(moreShape)
+                        .background(scheme.surfaceContainerLowest.copy(alpha = 0.94f))
+                        .border(pigments.borderWidth, pigments.cardBorder, moreShape)
                         .clickable(role = Role.Button) { feedback?.tap(); open = true }
-                        .padding(horizontal = 6.dp),
+                        .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.End,
+                    horizontalArrangement = Arrangement.Center,
                 ) {
                     Text(
                         stringResource(R.string.breathe_more),
                         style = MaterialTheme.typography.labelLarge,
-                        color = scheme.onSurfaceVariant,
+                        color = scheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

@@ -80,12 +80,12 @@ fun FnFrame(
     Box(frameMod) {
         if (drawBackdrop) Landscape(land, mood = mood)
         CompositionLocalProvider(LocalChromeBottom provides nav, LocalInnerBack provides inner) {
-            Column(Modifier.fillMaxSize().statusBarsPadding()) {
+            Column(Modifier.fillMaxSize().brumeSkipLookahead().statusBarsPadding()) {
                 val claimed = inner.value
                 if (claimed != null) CloseBar(title, claimed.onBack, back = !claimed.close, sharedFn = sharedFn)
                 else if (onClose != null) CloseBar(title, onClose, sharedFn = sharedFn)
                 else if (onBack != null) CloseBar(title, onBack, back = true, sharedFn = sharedFn)
-                Box(Modifier.fillMaxWidth().weight(1f)) { content() }
+                Box(Modifier.fillMaxWidth().weight(1f).brumeStaggerEnter(delayMs = 80, offsetY = 18)) { content() }
             }
         }
     }
@@ -103,7 +103,7 @@ fun CloseBar(title: String?, onClose: () -> Unit, back: Boolean = false, sharedF
     val close = stringResource(if (back) R.string.learn_back else R.string.home_close)
     Box(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 14.dp)) {
         Box(
-            Modifier.align(Alignment.CenterStart).size(48.dp).clip(CircleShape)
+            Modifier.align(Alignment.CenterStart).brumeStaggerEnter(delayMs = 100, offsetY = 0).size(48.dp).clip(CircleShape)
                 .clickable(role = Role.Button, onClickLabel = close, onClick = onClose)
                 .semantics { contentDescription = close },
             contentAlignment = Alignment.Center,
@@ -127,7 +127,7 @@ fun CloseBar(title: String?, onClose: () -> Unit, back: Boolean = false, sharedF
             modifier = Modifier
                 .align(Alignment.Center)
                 .padding(horizontal = 58.dp)
-                .then(if (sharedFn != null) Modifier.brumeSharedBounds("fn_title:${sharedFn.name}", zIndex = 2f) else Modifier)
+                .then(if (sharedFn != null) Modifier.brumeSharedText("fn_title:${sharedFn.name}", Alignment.Center, zIndex = 2.5f) else Modifier)
                 .semantics { heading() },
         )
         if (sharedFn != null) {

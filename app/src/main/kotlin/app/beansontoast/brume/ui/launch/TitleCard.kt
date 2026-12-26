@@ -28,8 +28,8 @@ import app.beansontoast.brume.ui.Land
 import app.beansontoast.brume.ui.LandMood
 import app.beansontoast.brume.ui.Landscape
 import app.beansontoast.brume.ui.SleepingCatAlcove
-import app.beansontoast.brume.ui.brumeSharedBounds
 import app.beansontoast.brume.ui.brumeSharedElement
+import app.beansontoast.brume.ui.brumeSharedText
 
 /**
  * Normalised choreography state for [TitleCard], driven by [LaunchIntroOverlay] or [LaunchIntroStage]:
@@ -102,7 +102,7 @@ fun TitleCard(
                 color = scheme.onBackground,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
-                    .brumeSharedBounds("launch_wordmark", durationMs = 540, zIndex = 3f)
+                    .brumeSharedText("launch_wordmark", Alignment.Center, durationMs = 540, zIndex = 3f)
                     .graphicsLayer {
                         alpha = stage.brandAlpha
                         translationY = stage.brandOffsetDp.dp.toPx()

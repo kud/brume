@@ -509,13 +509,24 @@ private fun Pill(
     }
 }
 
-/** A quiet way on: words and a brass arrow, 48 dp tall. */
+/** A tactile flat outlined button: words and a brass arrow, 48 dp tall. */
 @Composable
 private fun QuietMore(text: String, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    Row(Modifier.heightIn(min = 48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        Text("$text  →", style = MaterialTheme.typography.labelLarge, color = scheme.primary)
+    val pigments = brumePigments()
+    val feedback = app.beansontoast.brume.playback.LocalFeedback.current
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(pigments.ctaRadius)
+    Row(
+        Modifier
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .background(scheme.surfaceContainerLowest.copy(alpha = 0.94f))
+            .border(pigments.borderWidth, pigments.cardBorder, shape)
+            .clickable(role = Role.Button) { feedback?.tap(); onClick() }
+            .padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("$text  →", style = MaterialTheme.typography.labelLarge, color = scheme.onSurface)
     }
 }
 

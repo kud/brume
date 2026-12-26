@@ -318,19 +318,55 @@ fun SoundsScreen(
             if (hint) LaunchedEffect(Unit) { onHintSeen() }
             MixPages(ui, actions, Modifier.weight(1f))
             Hairline()
-            Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                // « ＋ Ajouter un son » as a quiet line, not a pill: the plus and the words, a 48 dp
-                // target as wide as they are (Iris, phase 3).
-                Row(Modifier.heightIn(min = 48.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button) { open = SoundsSheet.ADD }
-                    .padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(painterResource(R.drawable.ic_plus), null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
-                    Text(stringResource(R.string.mixer_add), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 10.dp))
+            val scheme = MaterialTheme.colorScheme
+            val pigments = brumePigments()
+            val feedback = app.beansontoast.brume.playback.LocalFeedback.current
+            val btnShape = androidx.compose.foundation.shape.RoundedCornerShape(pigments.ctaRadius)
+            Row(
+                Modifier.fillMaxWidth().padding(top = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                // Secondary setting on the left: real flat outlined button (« Balance · Centre »).
+                Row(
+                    Modifier
+                        .weight(1f, fill = false)
+                        .padding(end = 10.dp)
+                        .heightIn(min = 48.dp)
+                        .clip(btnShape)
+                        .background(scheme.surfaceContainerLowest.copy(alpha = 0.94f))
+                        .border(pigments.borderWidth, pigments.cardBorder, btnShape)
+                        .clickable(role = Role.Button) { feedback?.tap(); open = SoundsSheet.EARS }
+                        .padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(R.string.balance_title) + " · " + balanceText(ui.balance),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = scheme.onSurface,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
                 }
-                Spacer(Modifier.weight(1f))
-                // The ears in words (« Balance · Centre »), one tap from their sheet.
-                TextButton({ open = SoundsSheet.EARS }, Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.balance_title) + " · " + balanceText(ui.balance) + "  ›", maxLines = 1,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                // Primary thumb CTA on the right: real filled primary button (« + Ajouter un son »).
+                Row(
+                    Modifier
+                        .heightIn(min = 48.dp)
+                        .clip(btnShape)
+                        .background(scheme.primary)
+                        .clickable(role = Role.Button) { feedback?.confirm(); open = SoundsSheet.ADD }
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(painterResource(R.drawable.ic_plus), null, tint = scheme.onPrimary, modifier = Modifier.size(18.dp))
+                    Text(
+                        stringResource(R.string.mixer_add),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = scheme.onPrimary,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
                 }
             }
         }

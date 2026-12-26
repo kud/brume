@@ -100,6 +100,9 @@ import app.beansontoast.brume.ui.ThemeMode
 import app.beansontoast.brume.ui.brumePigments
 import app.beansontoast.brume.ui.brumeSharedBounds
 import app.beansontoast.brume.ui.brumeSharedElement
+import app.beansontoast.brume.ui.brumeSharedText
+import app.beansontoast.brume.ui.brumeSkipLookahead
+import app.beansontoast.brume.ui.brumeStaggerEnter
 import app.beansontoast.brume.ui.chosenSound
 import app.beansontoast.brume.ui.hint
 import app.beansontoast.brume.ui.label
@@ -508,7 +511,7 @@ internal fun TvHomeScreen(
                         clockText,
                         style = MaterialTheme.typography.titleMedium.tabular(),
                         color = scheme.onSurfaceVariant,
-                        modifier = Modifier.brumeSharedBounds("tv_clock", durationMs = 520, zIndex = 3f),
+                        modifier = Modifier.brumeSharedText("tv_clock", Alignment.CenterStart, durationMs = 520, zIndex = 3f),
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -729,6 +732,7 @@ internal fun TvSoundScreen(
         Column(
             Modifier
                 .fillMaxSize()
+                .brumeSkipLookahead()
                 .padding(horizontal = 48.dp, vertical = 26.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -753,7 +757,7 @@ internal fun TvSoundScreen(
                             stringResource(if (isSleep) R.string.scene_sleep else R.string.scene_settle),
                             style = MaterialTheme.typography.headlineSmall,
                             color = scheme.onBackground,
-                            modifier = Modifier.brumeSharedBounds("tv_title:${fn.name}", zIndex = 2f),
+                            modifier = Modifier.brumeSharedText("tv_title:${fn.name}", Alignment.CenterStart, zIndex = 2.5f),
                         )
                         Text(
                             activeSound,
@@ -784,7 +788,8 @@ internal fun TvSoundScreen(
                 Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .padding(vertical = 18.dp),
+                    .padding(vertical = 18.dp)
+                    .brumeStaggerEnter(delayMs = 80, offsetY = 18),
                 horizontalArrangement = Arrangement.spacedBy(24.dp),
             ) {
                 Column(Modifier.weight(0.52f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -887,6 +892,7 @@ private fun TvBreathSetupScreen(
         Column(
             Modifier
                 .fillMaxSize()
+                .brumeSkipLookahead()
                 .padding(horizontal = 48.dp, vertical = 26.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -909,7 +915,7 @@ private fun TvBreathSetupScreen(
                         stringResource(R.string.tab_breath),
                         style = MaterialTheme.typography.headlineSmall,
                         color = scheme.onBackground,
-                        modifier = Modifier.brumeSharedBounds("tv_title:${Fn.BREATHE.name}", zIndex = 2f),
+                        modifier = Modifier.brumeSharedText("tv_title:${Fn.BREATHE.name}", Alignment.CenterStart, zIndex = 2.5f),
                     )
                 }
                 TvFocusChip(
@@ -922,7 +928,7 @@ private fun TvBreathSetupScreen(
             }
 
             // Techniques row
-            Column(Modifier.fillMaxWidth().weight(1f).padding(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.fillMaxWidth().weight(1f).padding(vertical = 20.dp).brumeStaggerEnter(delayMs = 80, offsetY = 18), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(
                     stringResource(R.string.breathe_rhythm).uppercase(),
                     style = MaterialTheme.typography.labelSmall,
@@ -998,6 +1004,7 @@ private fun TvMeditateSetupScreen(
         Column(
             Modifier
                 .fillMaxSize()
+                .brumeSkipLookahead()
                 .padding(horizontal = 48.dp, vertical = 26.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -1020,7 +1027,7 @@ private fun TvMeditateSetupScreen(
                         stringResource(R.string.fn_meditate),
                         style = MaterialTheme.typography.headlineSmall,
                         color = scheme.onBackground,
-                        modifier = Modifier.brumeSharedBounds("tv_title:${Fn.MEDITATE.name}", zIndex = 2f),
+                        modifier = Modifier.brumeSharedText("tv_title:${Fn.MEDITATE.name}", Alignment.CenterStart, zIndex = 2.5f),
                     )
                 }
                 TvFocusChip(
@@ -1032,7 +1039,7 @@ private fun TvMeditateSetupScreen(
                 )
             }
 
-            Column(Modifier.fillMaxWidth().weight(1f).padding(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.fillMaxWidth().weight(1f).padding(vertical = 20.dp).brumeStaggerEnter(delayMs = 80, offsetY = 18), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Meditation.entries.forEach { m ->
                         TvOptionCard(
@@ -1152,7 +1159,7 @@ internal fun TvOledSanctuary(
                 clockText,
                 style = MaterialTheme.typography.displayMedium.tabular(),
                 color = dimSand,
-                modifier = Modifier.brumeSharedBounds("tv_clock", durationMs = 520, zIndex = 3f),
+                modifier = Modifier.brumeSharedText("tv_clock", Alignment.Center, durationMs = 520, zIndex = 3f),
             )
             SleepingCatAlcove(
                 Modifier
@@ -1222,7 +1229,7 @@ private fun TvSanctuaryTile(
             .padding(20.dp),
     ) {
         Column(
-            Modifier.fillMaxSize(),
+            Modifier.fillMaxSize().brumeSkipLookahead(),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(
@@ -1254,7 +1261,7 @@ private fun TvSanctuaryTile(
                     color = ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.brumeSharedBounds("tv_title:${fn.name}", zIndex = 2f),
+                    modifier = Modifier.brumeSharedText("tv_title:${fn.name}", Alignment.CenterStart, zIndex = 2.5f),
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
