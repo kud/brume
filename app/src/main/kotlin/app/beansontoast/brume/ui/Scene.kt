@@ -1,7 +1,6 @@
 package app.beansontoast.brume.ui
 
 import app.beansontoast.design.calmAlpha
-import app.beansontoast.design.WeightSwap
 import app.beansontoast.design.Motion
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.alpha
@@ -43,8 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -311,7 +308,6 @@ private fun MixPillsRow(sounds: List<Sound>, onSounds: () -> Unit) {
             }
             Pill(
                 name = name,
-                on = true,
                 thumb = thumb,
                 label = stringResource(R.string.scene_in_mix, name),
                 compact = compact,
@@ -549,48 +545,42 @@ private fun VolumeTrack(levels: List<Float>, set: (List<Float>) -> Unit, word: S
     }
 }
 
-/** A sound in the mix: its textured pigment seal and its name. Tapping opens the sounds. */
+/** An active sound in the mix: its pigment glyph badge and its name. Tapping opens the sounds. */
 @Composable
 private fun Pill(
-    name: String, on: Boolean, thumb: (androidx.compose.ui.graphics.drawscope.DrawScope.(Color) -> Unit)?,
-    label: String?, role: Role = Role.Button, enabled: Boolean = true, compact: Boolean = false, onClick: () -> Unit,
+    name: String,
+    thumb: (androidx.compose.ui.graphics.drawscope.DrawScope.(Color) -> Unit)?,
+    label: String?,
+    compact: Boolean = false,
+    onClick: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val pigments = brumePigments()
     val ink = scheme.onSurface
     val minH = if (compact) 38.dp else 48.dp
     val thumbSize = if (compact) 24.dp else 36.dp
     Row(
         Modifier.heightIn(min = minH).clip(CircleShape)
-            .background(if (on) scheme.surfaceContainerLowest else scheme.surfaceContainerLow)
-            .border(if (on) 1.25.dp else 0.75.dp, if (on) scheme.primary.copy(alpha = 0.75f) else pigments.cardBorder, CircleShape)
-            .then(if (role == Role.RadioButton) Modifier.selectable(on, enabled = enabled, role = role, onClick = onClick) else Modifier.clickable(enabled = enabled, role = role, onClick = onClick))
+            .background(scheme.surfaceContainerLowest)
+            .border(1.25.dp, scheme.primary.copy(alpha = 0.75f), CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
             .then(if (label != null) Modifier.semantics(mergeDescendants = true) { contentDescription = label } else Modifier)
             .padding(
-                start = if (thumb != null) (if (compact) 6.dp else 6.dp) else 14.dp,
+                start = if (thumb != null) 6.dp else 14.dp,
                 end = if (compact) 12.dp else 16.dp,
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (thumb != null) Canvas(Modifier.size(thumbSize).clip(CircleShape).background(scheme.primaryContainer.copy(alpha = 0.55f))) { thumb(ink.copy(alpha = 0.85f)) }
-        if (compact) {
-            Text(
-                name,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                color = ink,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = if (thumb != null) 7.dp else 0.dp),
-            )
-        } else {
-            // The check keeps its room when off and the name is laid out in both weights, so choosing a
-            // rhythm never changes a pill's width and the row never reflows.
-            Icon(painterResource(app.beansontoast.design.R.drawable.ic_check), null, tint = scheme.primary,
-                modifier = Modifier.padding(start = if (thumb != null) 8.dp else 0.dp, end = 6.dp).size(16.dp).alpha(calmAlpha(on, Motion.QUICK)))
-            WeightSwap(name, on, onStyle = MaterialTheme.typography.labelLarge, onColor = ink)
-        }
+        Text(
+            name,
+            style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = ink,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = if (thumb != null) (if (compact) 7.dp else 10.dp) else 0.dp),
+        )
     }
 }
 
