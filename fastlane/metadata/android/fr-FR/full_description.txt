@@ -1,0 +1,20 @@
+Brume est un compagnon calme pour le quotidien, le sommeil, la concentration et la vie avec des acouphènes. Composez des paysages sonores par couches, respirez sans précipitation, méditez avec une minuterie douce ou tenez un journal privé.
+
+Tout se passe sur votre téléphone. La version F-Droid ne demande aucune permission réseau, n’exige aucun compte et garde votre journal et vos réglages uniquement sur votre appareil.
+
+<b>Ce qu’elle propose</b>
+<ul>
+<li><b>Paysages sonores en couches</b> : combinez bruits synthétisés (blanc, rose, brun, gris, bourdon Om), enregistrements de terrain sous licence CC0 (pluie, mer, ruisseau, vent, feu, nuit, oiseaux, café, train) et pistes musicales ambiantes facultatives avec réglages de volume indépendants</li>
+<li><b>Respiration guidée</b> : rythmes apaisés dont Carré 4-4-4-4, 4-7-8 et respiration cohérente, avec présentation avant séance et décompte 3-2-1</li>
+<li><b>Méditation minutée</b> : repère visuel discret, fond sonore doux et carillon de fin tout en retenue</li>
+<li><b>Tonalités et repère de hauteur</b> : explorez des sons continus ou en motifs autour de votre propre hauteur, avec profils oreille gauche et droite facultatifs</li>
+<li><b>Journal privé</b> : notes quotidiennes rapides et tendances, avec sauvegarde locale sur dossier au choix</li>
+<li><b>Comprendre</b> : fiches claires sur le son, les habitudes d’écoute et le niveau sonore</li>
+<li><b>Thèmes jour, nuit et styles</b> : bascule automatique vers une palette nocturne calme aux heures choisies</li>
+</ul>
+
+<b>Vie privée</b>
+Aucun compte, aucune mesure d’audience, aucune télémétrie et aucune publicité. La version F-Droid n’a aucune permission réseau.
+
+<b>Note de bien-être</b>
+Brume est une application de bien-être et d’ambiances sonores, pas un dispositif médical.

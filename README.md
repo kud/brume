@@ -30,7 +30,7 @@ Modules: `:core` (pure Kotlin: sound generation, level rules, journal and export
 
 ## Releases
 
-Pushing a `vMAJOR.MINOR.PATCH` tag, or running the Android workflow on `main` with a tag, builds the `github` APK and attaches it to a GitHub Release (`brume-<version>-debug.apk` always, `brume-<version>.apk` once signed; the in-app updater relies on these names). A `-dev.N` tag is a pre-release and ships the debug build when the signing secrets are absent. A final release needs four repository secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+Pushing a `vMAJOR.MINOR.PATCH` tag, or running the Android workflow on `main` with a tag, builds the `github` APK (`brume-<version>-debug.apk` always, `brume-<version>.apk` once signed; the in-app updater relies on these names) and, on final releases, the reproducible `fdroid` APK (`brume-<version>-fdroid.apk`, verified with `apksigcopier`). A `-dev.N` tag is a pre-release and ships the debug build when the signing secrets are absent. A final release needs four repository secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. See [docs/fdroid.md](docs/fdroid.md) for F-Droid distribution details.
 
 ## Sources
 

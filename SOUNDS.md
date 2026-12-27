@@ -29,14 +29,22 @@ Additional sounds: Joseph SARDIN - BigSoundBank.com
 script. The script prints, per loop, where the stretch was taken, its loudness, its peak and the step
 at the seam next to the 99th-percentile step inside the loop (the seam must be no larger).
 
-## GitHub flavour musical tracks
+## Ambient musical tracks
 
-The `github` distribution additionally bundles two seamless mono Opus loops (48 kHz, 64 kbps,
-normalised to −20 LUFS) under `app/src/github/res/raw/`, excluded from the `fdroid` build so
-F-Droid stays strictly CC0 and open-source.
+Both `github` and `fdroid` builds also bundle two seamless mono Opus loops (48 kHz, 64 kbps,
+normalised to −20 LUFS) under `app/src/main/res/raw/`. They can be switched off at any time in
+**Settings › Activities › Music**, and are declared transparently under F-Droid's `NonFreeAssets`
+anti-feature (see `docs/fdroid.md`) because their origin is a proprietary generative-music service
+rather than a standard CC0/free-culture release.
 
 | File | Title | Origin | Notes |
 | --- | --- | --- | --- |
-| `app/src/github/res/raw/sound_kissaten.ogg` | Amber Kissaten | Google Flow Music (author's paid Google AI plan) | Full warm jazz-lounge arc, seamless crossfade, SynthID preserved |
-| `app/src/github/res/raw/sound_introspection.ogg` | Introspection | Google Flow Music (author's paid Google AI plan) | Serene ambient opening section (0:00–1:40), seamless crossfade, SynthID preserved |
+| `app/src/main/res/raw/sound_kissaten.ogg` | Amber Kissaten | Google Flow Music (author's paid Google AI plan) | Full warm jazz-lounge arc, seamless crossfade, SynthID preserved |
+| `app/src/main/res/raw/sound_introspection.ogg` | Introspection | Google Flow Music (author's paid Google AI plan) | Serene ambient opening section (0:00–1:40), seamless crossfade, SynthID preserved |
+
+## Other bundled assets
+
+- **Fonts** (`app/src/main/res/font/instrument_sans.ttf`, `lora.ttf`): SIL Open Font License 1.1 (`docs/fonts-instrument-sans-OFL.txt`, `docs/fonts-lora-OFL.txt`).
+- **Illustrations** (`app/src/main/res/drawable-nodpi/land_home_*`, `symbol_*`, `db_*`): created for Brume and released under the repository's GPL-3.0-or-later licence (`LICENSE`).
+
 
