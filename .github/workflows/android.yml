@@ -38,12 +38,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6.5.0
 
       - name: Test, lint and assemble
-        # The github build (with the updater) is tested and linted; the fdroid build, with no
-        # network at all, is assembled and runs its own guards (checkNoNetwork*, GuardsTest).
-        run: ./gradlew --stacktrace :core:test :app:testGithubDebugUnitTest :app:testFdroidDebugUnitTest :app:lintGithubDebug :app:assembleGithubDebug :app:assembleFdroidDebug
+        # Both flavours are tested, linted and assembled: `github` (with the updater) and
+        # `fdroid` (with no network at all, enforced by checkNoNetwork* and GuardsTest).
+        run: ./gradlew --stacktrace :core:test :app:testGithubDebugUnitTest :app:testFdroidDebugUnitTest :app:lintGithubDebug :app:lintFdroidDebug :app:assembleGithubDebug :app:assembleFdroidDebug
 
       - name: Lint has no errors
-        run: test "$(grep -c 'severity="Error"' app/build/reports/lint-results-githubDebug.xml)" = 0
+        run: |
+          for f in app/build/reports/lint-results-githubDebug.xml app/build/reports/lint-results-fdroidDebug.xml; do
+            test "$(grep -c 'severity="Error"' "$f")" = 0 || { echo "::error::lint errors in $f"; exit 1; }
+          done
 
       - name: Room schemas match the committed ones
         run: |
@@ -65,6 +68,52 @@ jobs:
           path: |
             core/build/reports/
             app/build/reports/
+          if-no-files-found: ignore
+
+  # A manual run without a tag: is the fdroid release build deterministic? Built twice on JDK 21,
+  # the second time from a clean tree on one worker with no build cache and the version passed as
+  # Gradle properties (as F-Droid's recipe does); the two unsigned APKs must be identical.
+  reproducible:
+    name: Reproducible fdroid APK
+    if: github.event_name == 'workflow_dispatch' && inputs.tag == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v6.5.0
+
+      - name: Build twice and compare
+        env:
+          BRUME_VERSION_NAME: 0.0.0-repro
+          BRUME_VERSION_CODE: "1"
+        run: |
+          out=app/build/outputs/apk/fdroid/release/app-fdroid-release-unsigned.apk
+          mkdir -p repro
+          ./gradlew --stacktrace :app:assembleFdroidRelease
+          cp "$out" repro/first.apk
+          ./gradlew --stacktrace clean
+          env -u BRUME_VERSION_NAME -u BRUME_VERSION_CODE ./gradlew --stacktrace --no-build-cache --rerun-tasks --max-workers=1 \
+            -Pbrume.versionName=0.0.0-repro -Pbrume.versionCode=1 :app:assembleFdroidRelease
+          cp "$out" repro/second.apk
+          sha256sum repro/*.apk
+          if ! cmp -s repro/first.apk repro/second.apk; then
+            echo "::error::The fdroid release APK is not reproducible; entries that differ (CRC-32, name):"
+            diff <(unzip -lv repro/first.apk | awk '{print $7, $8}') <(unzip -lv repro/second.apk | awk '{print $7, $8}') || true
+            exit 1
+          fi
+
+      - name: Upload the two builds
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reproducible
+          path: repro/
           if-no-files-found: ignore
 
   release:
@@ -135,16 +184,23 @@ jobs:
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
           echo "BRUME_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
+      # JDK 21: the default on F-Droid's Debian Trixie build server, which the recipe installs too.
+      # The fdroid APK below must match F-Droid's own build byte for byte (docs/fdroid.md).
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - uses: gradle/actions/setup-gradle@v6.5.0
 
+      # A final release builds the fdroid flavour too, with the same key: F-Droid rebuilds it from
+      # source and publishes this signed copy only if the two match (`Binaries` in the recipe).
       - name: Assemble release
         if: env.SIGNED == 'true'
-        run: ./gradlew --stacktrace :app:assembleGithubRelease
+        run: |
+          tasks=(:app:assembleGithubRelease)
+          if [ "$PRERELEASE" = "false" ]; then tasks+=(:app:assembleFdroidRelease); fi
+          ./gradlew --stacktrace "${tasks[@]}"
 
       - name: Verify the signature
         if: env.SIGNED == 'true'
@@ -170,6 +226,30 @@ jobs:
           name=$(grep '^app.name=' gradle.properties | cut -d= -f2)
           cp "$mapping" "$RUNNER_TEMP/$name-$BRUME_VERSION_NAME-mapping.txt"
           echo "RELEASE_MAPPING=$RUNNER_TEMP/$name-$BRUME_VERSION_NAME-mapping.txt" >> "$GITHUB_ENV"
+
+      # What F-Droid will check, run here first: rebuild the fdroid flavour from a clean tree with no
+      # build cache, unsigned, the version passed as Gradle properties exactly as the recipe passes
+      # them, then copy the release signature onto that rebuild and require it to verify
+      # (apksigcopier, the tool fdroidserver uses). A mismatch stops the release before publishing.
+      - name: Check the fdroid APK reproduces
+        if: env.SIGNED == 'true' && env.PRERELEASE == 'false'
+        run: |
+          signed=app/build/outputs/apk/fdroid/release/app-fdroid-release.apk
+          [ -f "$signed" ] || { echo "::error::$signed not found"; ls -la app/build/outputs/apk/fdroid/release/ || true; exit 1; }
+          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          "$apksigner" verify --print-certs "$signed"
+          name=$(grep '^app.name=' gradle.properties | cut -d= -f2)
+          fdroid_apk="$RUNNER_TEMP/$name-$BRUME_VERSION_NAME-fdroid.apk"
+          cp "$signed" "$fdroid_apk"
+          ./gradlew --stacktrace clean
+          env -u BRUME_KEYSTORE_PATH -u BRUME_VERSION_NAME -u BRUME_VERSION_CODE ./gradlew --stacktrace --no-build-cache --rerun-tasks \
+            "-Pbrume.versionName=$BRUME_VERSION_NAME" "-Pbrume.versionCode=$BRUME_VERSION_CODE" :app:assembleFdroidRelease
+          unsigned=app/build/outputs/apk/fdroid/release/app-fdroid-release-unsigned.apk
+          [ -f "$unsigned" ] || { echo "::error::$unsigned not found"; ls -la app/build/outputs/apk/fdroid/release/ || true; exit 1; }
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet apksigcopier==1.1.1
+          PATH="$(dirname "$apksigner"):$PATH" "$RUNNER_TEMP/venv/bin/apksigcopier" compare --unsigned "$fdroid_apk" "$unsigned"
+          echo "RELEASE_FDROID_APK=$fdroid_apk" >> "$GITHUB_ENV"
 
       # Every release also carries the github build's debug APK, signed with the committed debug key,
       # because the in-app updater follows its own variant (docs/updates.md): a `.debug` install
@@ -203,6 +283,7 @@ jobs:
           files=("$DEBUG_APK")
           if [ -n "${RELEASE_APK:-}" ]; then files+=("$RELEASE_APK"); fi
           if [ -n "${RELEASE_MAPPING:-}" ]; then files+=("$RELEASE_MAPPING"); fi
+          if [ -n "${RELEASE_FDROID_APK:-}" ]; then files+=("$RELEASE_FDROID_APK"); fi
           gh release create "$TAG" "${files[@]}" --generate-notes --title "$TAG" "${flags[@]}"
 
       - name: Remove the keystore

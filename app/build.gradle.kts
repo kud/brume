@@ -22,8 +22,14 @@ android {
         applicationId = appId
         minSdk = 29
         targetSdk = 35
-        versionCode = providers.environmentVariable("BRUME_VERSION_CODE").orElse("1").get().toInt()
-        versionName = providers.environmentVariable("BRUME_VERSION_NAME").orElse("0.0.0-dev").get()
+        // CI derives both from the tag (.github/workflows/android.yml; never change the formula).
+        // F-Droid's build server sets no environment, so its recipe passes the same two values as
+        // Gradle properties (docs/fdroid.md). Nothing here reads the clock or git: the same commit
+        // and the same two values give the same APK.
+        versionCode = providers.environmentVariable("BRUME_VERSION_CODE")
+            .orElse(providers.gradleProperty("brume.versionCode")).orElse("1").get().toInt()
+        versionName = providers.environmentVariable("BRUME_VERSION_NAME")
+            .orElse(providers.gradleProperty("brume.versionName")).orElse("0.0.0-dev").get()
         resValue("string", "app_name", appLabel)
     }
 
@@ -74,6 +80,16 @@ android {
         }
     }
 
+    packaging {
+        // The only native code is prebuilt AndroidX libraries (Compose's graphics path, etc.),
+        // already stripped. AGP re-strips them whenever an NDK is present (GitHub runners have
+        // NDKs, F-Droid's build server usually does not), rewriting their bytes and breaking
+        // reproducible builds. Keep them as published.
+        jniLibs {
+            keepDebugSymbols += "**/*.so"
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -118,6 +134,12 @@ android {
         // MigrationTestHelper reads the exported Room schemas as assets (Robolectric sees the debug ones; pastille does the same).
         getByName("debug").assets.directories.add("$projectDir/schemas")
     }
+}
+
+composeCompiler {
+    // The group mapping only decodes Compose stack traces in obfuscated builds, and its tool is not
+    // in F-Droid's offline Gradle cache (tutti's pattern).
+    includeComposeMappingFile.set(false)
 }
 
 ksp {

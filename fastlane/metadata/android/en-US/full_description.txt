@@ -1,0 +1,20 @@
+Brume is a quiet companion for everyday calm, sleep, focus and living with tinnitus. Mix layered soundscapes, breathe at an unhurried pace, meditate with a gentle timer, or keep a private daily journal.
+
+Everything runs on your phone. The F-Droid build asks for no network permission at all, needs no account, and keeps your journal and preferences strictly on your device.
+
+<b>What it does</b>
+<ul>
+<li><b>Layered soundscapes</b>: combine synthesised noises (white, pink, brown, grey, Om hum), CC0 field recordings (rain, sea, stream, wind, fire, night, birds, café, train) and optional ambient music loops with individual volumes</li>
+<li><b>Guided breathing</b>: calm presets including Box 4-4-4-4, 4-7-8 and slow coherent breathing, with a short pre-session briefing and gentle 3-2-1 countdown</li>
+<li><b>Timed meditation</b>: quiet visual focus, soft ambient backing and a gentle closing bell</li>
+<li><b>Tones and pitch finder</b>: explore steady and patterned tones around your own pitch, with optional left/right ear profiles</li>
+<li><b>Private journal</b>: log quick daily notes and trends, with optional local folder backup</li>
+<li><b>Learn</b>: plain-language cards on sound, listening habits and loudness</li>
+<li><b>Day, night and theme styles</b>: automatic calm night palette during your chosen hours</li>
+</ul>
+
+<b>Privacy</b>
+No account, no analytics, no telemetry and no ads. The F-Droid build has zero network permissions.
+
+<b>Wellness note</b>
+Brume is a wellbeing and soundscape app, not a medical device. It does not diagnose, prevent or manage any medical condition.
