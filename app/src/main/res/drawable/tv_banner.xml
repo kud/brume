@@ -38,11 +38,11 @@
             android:fillColor="#FF1E1A15"
             android:pathData="M54,48 H138 V132 H54 Z" />
         <path
-            android:fillColor="#FFDFAF7C"
-            android:fillAlpha="0.16"
+            android:fillColor="#FFF07447"
+            android:fillAlpha="0.18"
             android:pathData="M110,59 A16,16 0 1,1 110,91 A16,16 0 1,1 110,59 Z" />
         <path
-            android:fillColor="#FFDFAF7C"
+            android:fillColor="#FFE45D36"
             android:pathData="M110,66 A9,9 0 1,1 110,84 A9,9 0 1,1 110,66 Z" />
         <path
             android:fillColor="#FF6B5D4D"

@@ -36,6 +36,7 @@ fun EngravedMedallion(
         Fn.EAR -> pigments.earChip
         Fn.JOURNAL -> pigments.journalChip
         Fn.LEARN, Fn.SETTINGS -> pigments.learnChip
+        Fn.MUSIC -> pigments.journalChip
     }
     val ring = ringColor ?: fill.copy(alpha = 0f)
     Canvas(modifier) {
@@ -51,6 +52,20 @@ fun EngravedMedallion(
             }
 
             when (fn) {
+                Fn.MUSIC -> {
+                    // Engraved vinyl record + warm brass center label & sleek tonearm.
+                    drawCircle(tint, radius = 11.2f, center = Offset(18.5f, 20.5f), style = s)
+                    drawCircle(tint.copy(alpha = 0.42f), radius = 7.5f, center = Offset(18.5f, 20.5f), style = sThin)
+                    drawCircle(accent, radius = 3.5f, center = Offset(18.5f, 20.5f), style = s)
+                    drawCircle(accent, radius = 1.2f, center = Offset(18.5f, 20.5f))
+                    val arm = Path().apply {
+                        moveTo(31.2f, 11.2f)
+                        lineTo(29.6f, 22.5f)
+                        lineTo(25.8f, 25.5f)
+                    }
+                    drawPath(arm, accent, style = sThin)
+                    drawCircle(tint, radius = 1.5f, center = Offset(31.2f, 11.2f))
+                }
                 Fn.SLEEP -> {
                     // Crescent moon in brass + two slow horizon waves.
                     val moon = Path().apply {

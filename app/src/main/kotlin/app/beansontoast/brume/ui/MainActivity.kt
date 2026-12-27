@@ -5,6 +5,8 @@ import app.beansontoast.design.Motion
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import app.beansontoast.brume.playback.Bells
+import app.beansontoast.brume.core.calm.Ring
+import app.beansontoast.brume.core.sound.Ambience
 import app.beansontoast.brume.core.sound.Mix
 import app.beansontoast.brume.core.sound.LevelRules
 import app.beansontoast.brume.core.sound.Bell
@@ -245,6 +247,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
         when (next) {
             Fn.SLEEP -> goScene(Scene.SLEEP)
             Fn.SETTLE -> goScene(Scene.SETTLE)
+            Fn.MUSIC -> graph.player.selectMode(SoundEngine.Mode.SOUNDS)
             Fn.TONES -> goScene(Scene.TONES)
             Fn.LEARN -> learnTab = 0
             else -> Unit
@@ -257,6 +260,28 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
             pages = "finder"
         } else {
             pages = ""
+        }
+    }
+    fun selectMusicTrack(track: Ambience) {
+        graph.player.selectMode(SoundEngine.Mode.SOUNDS)
+        val now = graph.player.ui.value
+        val target = Sound.Recorded(track)
+        now.sounds
+            .filter { it is Sound.Recorded && it.ambience.isMusic && it.ambience != track }
+            .forEach { graph.player.remove(it) }
+        if (target !in now.sounds) graph.player.add(target)
+        // Unity-comfortable level so direct music playback follows the phone's hardware media volume.
+        graph.player.setLevel(target, 0.9f)
+        keepMix()
+        if (!graph.player.ui.value.playing) graph.player.play()
+    }
+    fun toggleMusicTrack(track: Ambience) {
+        val now = graph.player.ui.value
+        val target = Sound.Recorded(track)
+        if (now.playing && now.mode == SoundEngine.Mode.SOUNDS && target in now.sounds) {
+            graph.player.pause(EndedBy.USER)
+        } else {
+            selectMusicTrack(track)
         }
     }
     val actions = ListenActions(
@@ -280,7 +305,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     )
 
 
-    // Bells and optional Zen music follow the active session's comfortable level (never muted by an unused layer).
+    // Bells follow the active session's comfortable level (and never drop silent when Zen music plays).
     val bellLevel = if (player.playing) player.levels.values.maxOrNull()?.takeIf { it > 0f } ?: LevelRules.DEFAULT_LEVEL else LevelRules.DEFAULT_LEVEL
 
     DisposableEffect(Unit) { onDispose { graph.zenMusic.stop() } }
@@ -295,7 +320,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
         if (breath.pattern.holds) graph.settings.holdNoteSeen = true
         breathPrelude = false
         startUnderneath(breath.sound)
-        if (breath.music) graph.zenMusic.start(LevelRules.gainFor(bellLevel) * 0.85f)
+        if (breath.music) graph.zenMusic.start()
         app.beansontoast.brume.diagnostic.BrumeLog.record("breath", "start ${breath.technique.name} music=${breath.music}")
         breathStartedAt = SystemClock.elapsedRealtime()
     }
@@ -304,7 +329,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     }
     fun startMeditation() {
         startUnderneath(meditation.sound)
-        if (meditation.music) graph.zenMusic.start(LevelRules.gainFor(bellLevel) * 0.85f)
+        if (meditation.music) graph.zenMusic.start()
         app.beansontoast.brume.diagnostic.BrumeLog.record("meditation", "start ${meditation.meditation.name} music=${meditation.music}")
         meditationStartedAt = SystemClock.elapsedRealtime()
     }
@@ -357,7 +382,16 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
         SettingsScreen(
             nightHours = nightHours, onNightHours = graph.settings::setNightHours, onBack = onBack,
             sync = syncState, syncMessage = syncMessage, syncActions = syncActions,
-            modules = modules, onModules = graph.settings::setModules, onOutput = { openOutputSwitcher(context) },
+            modules = modules,
+            onModules = { next ->
+                graph.settings.setModules(next)
+                if (!next.music) {
+                    graph.player.ui.value.sounds
+                        .filter { it is Sound.Recorded && it.ambience.isMusic }
+                        .forEach { graph.player.remove(it) }
+                }
+            },
+            onOutput = { openOutputSwitcher(context) },
             country = CountryChoice(chosen, guessedCountry) { graph.settings.setCountry(it?.name) },
             language = if (Build.VERSION.SDK_INT >= 33) remember { LanguageChoice(currentLanguage(context)) { applyLanguage(context, it) } } else null,
             uiFeedback = uiFeedback, onUiFeedback = graph.settings::setUiFeedback,
@@ -452,7 +486,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                 AppStage.Prelude, is AppStage.Breath, is AppStage.Meditation -> Land.QUIET
                 is AppStage.Place -> when (stage.fn) {
                     null -> Land.HOME
-                    Fn.BREATHE, Fn.MEDITATE, Fn.SLEEP, Fn.SETTLE, Fn.TONES -> Land.QUIET
+                    Fn.BREATHE, Fn.MEDITATE, Fn.SLEEP, Fn.SETTLE, Fn.MUSIC, Fn.TONES -> Land.QUIET
                     else -> Land.SKY
                 }
             }
@@ -461,7 +495,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                 is AppStage.Meditation -> LandMood.MEDITATE
                 is AppStage.Place -> when (stage.fn) {
                     Fn.SLEEP -> LandMood.SLEEP
-                    Fn.SETTLE -> LandMood.SETTLE
+                    Fn.SETTLE, Fn.MUSIC -> LandMood.SETTLE
                     Fn.BREATHE -> LandMood.BREATHE
                     Fn.MEDITATE -> LandMood.MEDITATE
                     Fn.TONES -> LandMood.TONES
@@ -530,7 +564,15 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                                     BackHandler { endBreath() }
                                     MeditationSession(
                                         meditation, current.at, night, onEnd = ::endBreath,
-                                        onBell = { bells.ring(Bell.gain(bellLevel, it.strength)) },
+                                        onBell = { ring ->
+                                            val gain = maxOf(Bell.gain(bellLevel, ring.strength), 0.28f * ring.strength).coerceAtMost(0.45f)
+                                            if (ring == Ring.END) {
+                                                graph.zenMusic.stop()
+                                                bells.ringGentleClose(gain)
+                                            } else {
+                                                bells.ring(gain)
+                                            }
+                                        },
                                         speak = null,
                                         active = stage is AppStage.Meditation && stage.at == current.at,
                                     )
@@ -544,10 +586,17 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                                             onOpen = ::open,
                                             mini = if (player.playing && player.mode == SoundEngine.Mode.SOUNDS) {
                                                 {
+                                                    val hasMusicLayer = player.sounds.any { it is Sound.Recorded && it.ambience.isMusic } && modules.allows(Fn.MUSIC)
                                                     MiniPlayer(
                                                         chosenSound(context, player),
                                                         onPause = { graph.player.pause(EndedBy.USER) },
-                                                        onOpen = { open(if (scene.sounds) Fn.entries.first { it.name == scene.name } else Fn.SETTLE) },
+                                                        onOpen = {
+                                                            open(
+                                                                if (hasMusicLayer) Fn.MUSIC
+                                                                else if (scene.sounds) Fn.entries.first { it.name == scene.name }
+                                                                else Fn.SETTLE,
+                                                            )
+                                                        },
                                                     )
                                                 }
                                             } else null,
@@ -569,7 +618,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                                         }
                                         val mood = when (shownFn) {
                                             Fn.SLEEP -> LandMood.SLEEP
-                                            Fn.SETTLE -> LandMood.SETTLE
+                                            Fn.SETTLE, Fn.MUSIC -> LandMood.SETTLE
                                             Fn.BREATHE -> LandMood.BREATHE
                                             Fn.MEDITATE -> LandMood.MEDITATE
                                             Fn.TONES -> LandMood.TONES
@@ -590,7 +639,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                                             onClose = if (page == null) ::home else null,
                                             onBack = if (page != null) ::pop else null,
                                             title = title,
-                                            land = if (shownFn == Fn.BREATHE || shownFn == Fn.MEDITATE || shownFn == Fn.SLEEP || shownFn == Fn.SETTLE || shownFn == Fn.TONES) Land.QUIET else Land.SKY,
+                                            land = if (shownFn == Fn.BREATHE || shownFn == Fn.MEDITATE || shownFn == Fn.SLEEP || shownFn == Fn.SETTLE || shownFn == Fn.MUSIC || shownFn == Fn.TONES) Land.QUIET else Land.SKY,
                                             mood = mood,
                                             sharedFn = if (page == null) shownFn else null,
                                             sharedKey = pageSharedKey,
@@ -601,7 +650,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                                                 page == "about" -> AboutScreen(version = BuildConfig.VERSION_NAME, onIntro = { showIntro = true }, onBack = ::pop,
                                                     updates = { UpdatesAbout(onOpen = { showUpdate = true }) })
                                                 page == "tones-how" -> TonesHowScreen(onBack = ::pop)
-                                                page == "sounds" -> SoundsScreen(player, actions, onBack = ::pop, hint = pickerHint, onHintSeen = graph.settings::setPickerHintSeen)
+                                                page == "sounds" -> SoundsScreen(player, actions, onBack = ::pop, hint = pickerHint, onHintSeen = graph.settings::setPickerHintSeen, showMusic = modules.music)
                                                 page == "tones" -> TonesScreen(player, actions, onHow = { push("tones-how") }, onFinder = { push("finder") }, profiles = profiles)
                                                 page == "settings" -> settingsPage(::pop)
                                                 page == "finder" -> finderPage(::pop)
@@ -619,6 +668,13 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                                                             graph.player.setMix(mix.layers); graph.player.setTimer(mix.timer)
                                                             keepMix(); graph.player.play()
                                                         },
+                                                    )
+                                                    Fn.MUSIC -> MusicScreen(
+                                                        all = player,
+                                                        allActions = actions,
+                                                        onSelectTrack = ::selectMusicTrack,
+                                                        onToggleTrack = ::toggleMusicTrack,
+                                                        onOpenMixer = { push("sounds") },
                                                     )
                                                     Fn.BREATHE -> BreatheScreen(
                                                         breath, onChange = ::keepBreath, onStart = ::startBreath,

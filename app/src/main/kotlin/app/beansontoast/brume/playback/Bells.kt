@@ -63,6 +63,28 @@ class Bells(private val rate: Int = 48_000) {
         worker.start()
     }
 
+    /**
+     * Gentle double singing-bowl wake-up for the end of a meditation: a first whisper-soft bowl
+     * followed 2.1 s later by a slightly fuller bloom, so the return feels unhurried and never abrupt.
+     */
+    fun ringGentleClose(gain: Float) {
+        if (gain <= 0f) return
+        val gen = generation.get()
+        ring(gain * 0.72f)
+        val echo = Thread {
+            try {
+                Thread.sleep(2_100L)
+                if (generation.get() == gen) ring(gain)
+            } catch (_: InterruptedException) {
+                // Session closed before the second bloom.
+            } finally {
+                threads -= Thread.currentThread()
+            }
+        }.apply { isDaemon = true; name = "brume-bell-close" }
+        threads += echo
+        echo.start()
+    }
+
     /** Silences any bell still ringing or preparing to ring: the session ended. */
     fun stop() {
         generation.incrementAndGet()

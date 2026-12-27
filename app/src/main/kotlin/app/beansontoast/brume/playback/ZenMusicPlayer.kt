@@ -16,9 +16,9 @@ class ZenMusicPlayer(private val rate: Int = 48_000) {
     private val generation = AtomicInteger(0)
     @Volatile private var worker: Thread? = null
 
-    fun start(gain: Float = 0.20f) {
+    fun start(gain: Float = 0.62f) {
         val gen = generation.incrementAndGet()
-        val safeGain = gain.coerceIn(0.02f, 0.28f)
+        val safeGain = gain.coerceIn(0.25f, 0.78f)
         BrumeLog.record("zen_music", "start gain=${"%.2f".format(safeGain)}")
         val thread = Thread {
             val engine = ZenMusic(rate, seed = System.nanoTime())
@@ -62,12 +62,20 @@ class ZenMusicPlayer(private val rate: Int = 48_000) {
                     val res = track.write(buf, 0, blockFrames, AudioTrack.WRITE_BLOCKING)
                     if (res < 0) break
                 }
-                // Brief soft fade-out tail so stopping never clicks.
-                engine.fill(buf, blockFrames, gain = safeGain)
-                for (i in 0 until blockFrames) {
-                    buf[i] *= 1f - (i.toFloat() / blockFrames)
+                // Gentle ~1.2 s fade-out tail so stopping or finishing a timer melts away smoothly.
+                val fadeOutBlocks = ((rate * 1.2f) / blockFrames).toInt().coerceIn(1, 40)
+                val fadeOutTotal = (fadeOutBlocks * blockFrames).toFloat()
+                for (b in 0 until fadeOutBlocks) {
+                    if (Thread.currentThread().isInterrupted) break
+                    engine.fill(buf, blockFrames, gain = safeGain)
+                    val base = b * blockFrames
+                    for (i in 0 until blockFrames) {
+                        val remain = (1f - (base + i) / fadeOutTotal).coerceIn(0f, 1f)
+                        buf[i] *= remain * remain
+                    }
+                    val res = runCatching { track.write(buf, 0, blockFrames, AudioTrack.WRITE_BLOCKING) }.getOrDefault(-1)
+                    if (res < 0) break
                 }
-                runCatching { track.write(buf, 0, blockFrames, AudioTrack.WRITE_BLOCKING) }
             } catch (_: Throwable) {
                 // Interrupted or audio focus changed: exit cleanly.
             } finally {

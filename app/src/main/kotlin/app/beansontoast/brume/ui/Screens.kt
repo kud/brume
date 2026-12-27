@@ -132,6 +132,7 @@ import kotlin.math.roundToInt
     Ambience.FIRE -> R.string.nature_fire
     Ambience.CAFE -> R.string.nature_cafe
     Ambience.TRAIN -> R.string.nature_train
+    Ambience.OM_HUM -> R.string.nature_om_hum
     Ambience.KISSATEN -> R.string.nature_kissaten
     Ambience.INTROSPECTION -> R.string.nature_introspection
 }
@@ -264,7 +265,12 @@ internal fun Hairline(modifier: Modifier = Modifier) =
     androidx.compose.foundation.layout.Box(modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)))
 
 @Composable
-internal fun Dock(ui: PlayerUi, actions: ListenActions, @StringRes timerTitle: Int = R.string.listen_timer) {
+internal fun Dock(
+    ui: PlayerUi,
+    actions: ListenActions,
+    @StringRes timerTitle: Int = R.string.listen_timer,
+    onTimerClick: (() -> Unit)? = null,
+) {
     val context = LocalContext.current
     val sound = chosen(context, ui)
     val line = when {
@@ -284,7 +290,7 @@ internal fun Dock(ui: PlayerUi, actions: ListenActions, @StringRes timerTitle: I
                 color = MaterialTheme.colorScheme.onSurfaceVariant, minLines = 2,
                 modifier = Modifier.fillMaxWidth().semantics { stateDescription = line })
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                TimerControl(ui, actions.timer, timerTitle, Modifier.weight(1f))
+                TimerControl(ui, actions.timer, timerTitle, Modifier.weight(1f), onTimerClick = onTimerClick)
                 Spacer(Modifier.width(16.dp))
                 PlayDisc(ui, actions.toggle)
                 Spacer(Modifier.width(16.dp))
@@ -328,21 +334,28 @@ private fun PlayDisc(ui: PlayerUi, onToggle: () -> Unit) {
     }
 }
 
-/** One tap steps Off, 20, 45, 90, Off: nothing to open at night. The value is always written. */
+/** Shows the current timer duration; opens [TimerPickerSheet] when [onTimerClick] is provided. */
 @Composable
-internal fun TimerControl(ui: PlayerUi, onTimer: (Int?) -> Unit, @StringRes titleRes: Int, modifier: Modifier) {
+internal fun TimerControl(
+    ui: PlayerUi,
+    onTimer: (Int?) -> Unit,
+    @StringRes titleRes: Int,
+    modifier: Modifier,
+    onTimerClick: (() -> Unit)? = null,
+) {
     val options = listOf<Int?>(null) + LevelRules.SLEEP_MINUTES
     val next = options[(options.indexOf(ui.timerMinutes) + 1) % options.size]
     val value = when {
         ui.playing && ui.timerRemainingMinutes != null -> stringResource(R.string.timer_left, ui.timerRemainingMinutes)
-        ui.timerMinutes == null -> stringResource(R.string.timer_off)
-        else -> stringResource(R.string.timer_minutes, ui.timerMinutes)
+        else -> formatDurationLabel(ui.timerMinutes)
     }
     val title = stringResource(titleRes)
     // The hourglass marks the control; the title and the value stay written beside it.
     Row(
         modifier.clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.timer_change)) { onTimer(next) }
+            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.timer_change)) {
+                if (onTimerClick != null) onTimerClick() else onTimer(next)
+            }
             .semantics(mergeDescendants = true) { stateDescription = value }
             .heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1113,6 +1126,7 @@ internal fun ModuleLines(modules: Modules, onModules: (Modules) -> Unit) {
             }
         }
         // Calm holds two practices, each with its own switch: turning both off takes the Calm tab away.
+        SwitchRow(stringResource(R.string.module_music_title), stringResource(R.string.module_music_summary), modules.music) { onModules(modules.copy(music = it)) }
         SwitchRow(stringResource(R.string.tab_breath), stringResource(R.string.module_breath_summary), modules.breath) { onModules(modules.copy(breath = it)) }
         SwitchRow(stringResource(R.string.practice_meditation), stringResource(R.string.module_meditation_summary), modules.meditation) { onModules(modules.copy(meditation = it)) }
         SwitchRow(stringResource(R.string.tab_tones), stringResource(R.string.module_tones_summary), modules.tones) { onModules(modules.copy(tones = it)) }

@@ -65,6 +65,7 @@ import app.beansontoast.design.tabular
 enum class Fn(@StringRes val title: Int, @StringRes val line: Int) {
     SLEEP(R.string.scene_sleep, R.string.fn_sleep_line),
     SETTLE(R.string.scene_settle, R.string.fn_settle_line),
+    MUSIC(R.string.fn_music, R.string.fn_music_line),
     BREATHE(R.string.tab_breath, R.string.fn_breathe_line),
     MEDITATE(R.string.fn_meditate, R.string.fn_meditate_line),
     TONES(R.string.scene_tones, R.string.fn_tones_line),
@@ -77,6 +78,7 @@ enum class Fn(@StringRes val title: Int, @StringRes val line: Int) {
 /** The rows home shows: every function the modules (Settings › Activities) leave on. */
 fun Modules.fns(): List<Fn> = Fn.entries.filter {
     when (it) {
+        Fn.MUSIC -> music && app.beansontoast.brume.playback.FlavorSounds.music.isNotEmpty()
         Fn.BREATHE -> breath
         Fn.MEDITATE -> meditation
         Fn.TONES -> tones && tinnitus
@@ -101,19 +103,20 @@ fun HomeScreen(
     val feedback = app.beansontoast.brume.playback.LocalFeedback.current
     val openWithFeedback: (Fn) -> Unit = { fn -> feedback?.tap(); onOpen(fn) }
     val heroes = fns.filter { it == Fn.SLEEP || it == Fn.SETTLE }
+    val hasMusic = Fn.MUSIC in fns
     val practices = fns.filter { it == Fn.BREATHE || it == Fn.MEDITATE || it == Fn.TONES }
     val track = fns.filter { it == Fn.EAR || it == Fn.JOURNAL || it == Fn.LEARN }
-    val compact = mini != null
+    val compact = mini != null || hasMusic
 
     Box(Modifier.fillMaxSize().then(if (drawBackdrop) Modifier.background(scheme.background) else Modifier)) {
         if (drawBackdrop) Landscape(Land.HOME)
         Column(
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 6.dp),
+                .padding(horizontal = 20.dp, vertical = 4.dp),
         ) {
             // 1. Editorial header + cat resting along a delicate Japanese horizon rule.
             Row(
-                Modifier.fillMaxWidth().padding(top = 4.dp),
+                Modifier.fillMaxWidth().padding(top = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
@@ -167,7 +170,7 @@ fun HomeScreen(
 
             // Full-width horizon ink rule with the living sleeping cat perched on the right.
             Box(
-                Modifier.fillMaxWidth().padding(top = if (compact) 2.dp else 4.dp, bottom = if (compact) 10.dp else 14.dp),
+                Modifier.fillMaxWidth().padding(top = 2.dp, bottom = if (compact) 8.dp else 12.dp),
                 contentAlignment = Alignment.BottomEnd,
             ) {
                 HorizontalDivider(
@@ -178,7 +181,7 @@ fun HomeScreen(
                     Modifier
                         .brumeSharedElement("launch_cat", durationMs = 540, zIndex = 3f)
                         .padding(end = 6.dp)
-                        .size(width = 96.dp, height = 36.dp),
+                        .size(width = 96.dp, height = 34.dp),
                     compact = true,
                     showFloor = false,
                 )
@@ -196,10 +199,19 @@ fun HomeScreen(
                 }
             }
 
+            // 2b. Dedicated Music Player strip directly below the sound sanctuaries.
+            if (hasMusic) {
+                MusicHeroStrip(
+                    compact = mini != null,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    onClick = { openWithFeedback(Fn.MUSIC) },
+                )
+            }
+
             // 3. Pratiques: 3-tile glazed ceramic triptych (terracotta, celadon, mist-slate).
             if (practices.isNotEmpty()) {
                 Column(Modifier.fillMaxWidth()) {
-                    GroupEyebrow(stringResource(R.string.home_group_practices), Modifier.padding(top = if (compact) 12.dp else 18.dp, bottom = 8.dp))
+                    GroupEyebrow(stringResource(R.string.home_group_practices), Modifier.padding(top = if (compact) 10.dp else 16.dp, bottom = 6.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         practices.forEach { fn ->
                             PracticeTile(fn, compact = compact, modifier = Modifier.weight(1f)) { openWithFeedback(fn) }
@@ -211,15 +223,59 @@ fun HomeScreen(
             // 4. Suivi & Savoir: quiet elevated washi shelf with natural pigment medallions.
             if (track.isNotEmpty()) {
                 Column(Modifier.fillMaxWidth()) {
-                    GroupEyebrow(stringResource(R.string.home_group_track), Modifier.padding(top = if (compact) 12.dp else 18.dp, bottom = 8.dp))
+                    GroupEyebrow(stringResource(R.string.home_group_track), Modifier.padding(top = if (compact) 10.dp else 16.dp, bottom = 6.dp))
                     EditorialShelf(track, compact = compact, onOpen = openWithFeedback)
                 }
             }
 
             Spacer(Modifier.weight(1f))
-            if (mini != null) Box(Modifier.padding(top = 8.dp)) { mini() }
-            Spacer(Modifier.height(4.dp))
+            if (mini != null) Box(Modifier.padding(top = 6.dp)) { mini() }
+            Spacer(Modifier.height(2.dp))
         }
+    }
+}
+
+@Composable
+private fun MusicHeroStrip(compact: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val pigments = brumePigments()
+    val shape = RoundedCornerShape(pigments.cardRadius)
+    Row(
+        modifier
+            .brumeSharedBounds("fn_card:${Fn.MUSIC.name}", shape, zIndex = 1f)
+            .clip(shape)
+            .background(scheme.surfaceContainerLowest.copy(alpha = 0.96f))
+            .border(pigments.borderWidth, pigments.cardBorder, shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = if (compact) 8.dp else 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        EngravedMedallion(
+            fn = Fn.MUSIC,
+            modifier = Modifier.brumeSharedElement("fn_icon:${Fn.MUSIC.name}", zIndex = 2f).size(if (compact) 34.dp else 38.dp),
+            tint = scheme.onSurface,
+            accent = scheme.primary,
+        )
+        Column(Modifier.weight(1f).brumeSkipLookahead()) {
+            Text(
+                stringResource(Fn.MUSIC.title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = scheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.brumeSharedText("fn_title:${Fn.MUSIC.name}", Alignment.CenterStart, zIndex = 2.5f),
+            )
+            Text(
+                stringResource(Fn.MUSIC.line),
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Text("→", style = MaterialTheme.typography.titleSmall, color = scheme.primary)
     }
 }
 
@@ -430,7 +486,8 @@ fun FnSymbol(fn: Fn, modifier: Modifier = Modifier) {
 internal fun BrumeMark(modifier: Modifier = Modifier) {
     val pigments = brumePigments()
     val disc = pigments.sleepSurface
-    val moon = pigments.sleepAccent
+    val sun = Color(0xFFE45D36)
+    val sunHalo = Color(0xFFF07447).copy(alpha = 0.20f)
     val midMist = pigments.sleepSub.copy(alpha = 0.55f)
     val foreMist = pigments.sleepInk.copy(alpha = 0.90f)
     val rim = pigments.sleepBorder
@@ -442,10 +499,16 @@ internal fun BrumeMark(modifier: Modifier = Modifier) {
     ) {
         val w = size.width
         val h = size.height
+        val sunCenter = Offset(w * 0.65f, h * 0.34f)
         drawCircle(
-            color = moon,
+            color = sunHalo,
+            radius = w * 0.20f,
+            center = sunCenter,
+        )
+        drawCircle(
+            color = sun,
             radius = w * 0.125f,
-            center = Offset(w * 0.65f, h * 0.34f),
+            center = sunCenter,
         )
         val backWave = Path().apply {
             moveTo(0f, h * 0.62f)

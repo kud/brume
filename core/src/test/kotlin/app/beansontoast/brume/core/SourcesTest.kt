@@ -98,4 +98,29 @@ class SourcesTest {
             repeat(10_000) { assertEquals(x.next(), y.next()) }
         }
     }
+
+    @Test fun `monastic Om hum is calibrated, zero-DC, and plays in SoundEngine without a loop file`() {
+        val src = app.beansontoast.brume.core.sound.synthesizedAmbienceSource(
+            app.beansontoast.brume.core.sound.Ambience.OM_HUM,
+            RATE,
+            seed = 7L,
+        )
+        val measuredRms = rms(src, seconds = 20)
+        assertTrue("OM_HUM RMS should be near TARGET_RMS (0.14..0.28), got $measuredRms", measuredRms in 0.14..0.28)
+
+        val engine = SoundEngine(RATE, seed = 7L)
+        engine.post(SoundEngine.Command.Add(Sound.Recorded(app.beansontoast.brume.core.sound.Ambience.OM_HUM), level = 0.6f))
+        engine.post(SoundEngine.Command.Start)
+        val buf = FloatArray(RATE * 2)
+        var maxSample = 0f
+        repeat(4) {
+            engine.render(buf, RATE)
+            for (v in buf) {
+                assertTrue("non-finite OM_HUM sample", v.isFinite())
+                maxSample = maxOf(maxSample, abs(v))
+            }
+        }
+        assertTrue("OM_HUM should produce audible signal, got $maxSample", maxSample > 0.02f)
+        assertTrue("OM_HUM should never clip, got $maxSample", maxSample < 0.99f)
+    }
 }

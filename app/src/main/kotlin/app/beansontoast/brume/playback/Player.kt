@@ -206,12 +206,16 @@ class Player(private val context: Context, private val journal: Journal, private
         when (val sound = layer.sound) {
             is Sound.Noise -> engine.post(Command.Add(sound, level, layer.tone))
             is Sound.Band -> engine.post(Command.Add(sound, level))
-            is Sound.Recorded -> scope.launch(Dispatchers.Default) {
-                val loop = loops[sound.ambience] ?: runCatching { Loops.decode(context, sound.ambience) }.getOrNull()
-                // Still wanted once decoded, at the level it has now: a slider moved meanwhile wins; never cache if removed.
-                if (loop != null && _ui.value.sounds.contains(sound)) {
-                    loops[sound.ambience] = loop
-                    engine.post(Command.Add(sound, _ui.value.level(sound), loop = loop))
+            is Sound.Recorded -> if (sound.ambience.synthesized) {
+                engine.post(Command.Add(sound, level))
+            } else {
+                scope.launch(Dispatchers.Default) {
+                    val loop = loops[sound.ambience] ?: runCatching { Loops.decode(context, sound.ambience) }.getOrNull()
+                    // Still wanted once decoded, at the level it has now: a slider moved meanwhile wins; never cache if removed.
+                    if (loop != null && _ui.value.sounds.contains(sound)) {
+                        loops[sound.ambience] = loop
+                        engine.post(Command.Add(sound, _ui.value.level(sound), loop = loop))
+                    }
                 }
             }
         }

@@ -1,40 +1,35 @@
 package app.beansontoast.brume.playback
 
-import app.beansontoast.brume.BuildConfig
 import app.beansontoast.brume.core.sound.Ambience
 import app.beansontoast.brume.playback.Loops.rawOrNull
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FlavorSoundsTest {
-    @Test fun `cc0 ambiences are always available and music ambiences are gated by flavour`() {
-        val cc0 = Ambience.entries.filterNot { it.isMusic }
+    @Test fun `all ambiences and unified music tracks resolve cleanly across builds`() {
+        val recorded = Ambience.entries.filterNot { it.isMusic || it.synthesized }
+        val synthesized = Ambience.entries.filter { it.synthesized }
         val music = Ambience.entries.filter { it.isMusic }
 
-        assertEquals(11, cc0.size)
+        assertEquals(11, recorded.size)
+        assertEquals(listOf(Ambience.OM_HUM), synthesized)
         assertEquals(listOf(Ambience.KISSATEN, Ambience.INTROSPECTION), music)
+        assertEquals(music, FlavorSounds.music)
 
-        cc0.forEach { ambience ->
-            assertTrue("$ambience must be available in every flavour", FlavorSounds.isAvailable(ambience))
+        recorded.forEach { ambience ->
+            assertTrue("$ambience must be available", FlavorSounds.isAvailable(ambience))
             assertNotNull("$ambience must resolve to a raw resource", ambience.rawOrNull())
         }
-
-        if (BuildConfig.FLAVOR == "github") {
-            assertEquals(music, FlavorSounds.music)
-            music.forEach { ambience ->
-                assertTrue("$ambience must be available in github flavour", FlavorSounds.isAvailable(ambience))
-                assertNotNull("$ambience must resolve to a raw resource in github flavour", ambience.rawOrNull())
-            }
-        } else {
-            assertEquals(emptyList<Ambience>(), FlavorSounds.music)
-            music.forEach { ambience ->
-                assertFalse("$ambience must stay excluded from fdroid flavour", FlavorSounds.isAvailable(ambience))
-                assertNull("$ambience must not resolve to a raw resource in fdroid flavour", ambience.rawOrNull())
-            }
+        synthesized.forEach { ambience ->
+            assertTrue("$ambience must be available", FlavorSounds.isAvailable(ambience))
+            assertNull("$ambience is synthesized in pure Kotlin, no raw resource", ambience.rawOrNull())
+        }
+        music.forEach { ambience ->
+            assertTrue("$ambience must be available in the unified app", FlavorSounds.isAvailable(ambience))
+            assertNotNull("$ambience must resolve to a raw resource", ambience.rawOrNull())
         }
     }
 }
