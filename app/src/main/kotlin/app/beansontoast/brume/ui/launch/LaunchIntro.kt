@@ -66,6 +66,17 @@ class LaunchCounter {
 
 /** Hand-over from the system splash. MainActivity passes [takeOver] to setOnExitAnimationListener. */
 class LaunchIntro(val kind: IntroKind) {
+    /**
+     * True from Frame 1 for COLD/WARM launches until [finish] completes, so the launch stage
+     * renders before the OS splash exits and Home never flashes in between.
+     */
+    var active by mutableStateOf(kind != IntroKind.NONE)
+        private set
+
+    /** True once the OS SplashScreen has handed its view to [takeOver]. */
+    internal var handedOver by mutableStateOf(false)
+        private set
+
     /** The splash icon's 288 dp box in window pixels, once the splash has handed over; null when there is nothing to play. */
     internal var icon by mutableStateOf<Rect?>(null)
         private set
@@ -73,7 +84,7 @@ class LaunchIntro(val kind: IntroKind) {
     private var removing: SplashScreenViewProvider? = null
 
     fun takeOver(splash: SplashScreenViewProvider) {
-        if (kind == IntroKind.NONE) {
+        if (!active || kind == IntroKind.NONE) {
             splash.remove()
             return
         }
@@ -85,6 +96,7 @@ class LaunchIntro(val kind: IntroKind) {
         val centre = splash.iconView.centreInWindow() ?: splash.view.centreInWindow()
             ?: Offset(metrics.widthPixels / 2f, metrics.heightPixels / 2f)
         icon = Rect(centre.x - half, centre.y - half, centre.x + half, centre.y + half)
+        handedOver = true
     }
 
     /** The overlay has drawn the title card over the system splash: dissolve the bridge cleanly. */
@@ -117,6 +129,7 @@ class LaunchIntro(val kind: IntroKind) {
             p.remove()
         }
         icon = null
+        active = false
     }
 
     companion object {
@@ -154,7 +167,12 @@ fun LaunchIntroStage(intro: LaunchIntro, drawBackdrop: Boolean = false) {
     var skipped by remember { mutableStateOf(false) }
 
     LaunchedEffect(intro) {
-        withFrameNanos { }
+        // Wait for the OS SplashScreen exit handoff (capped so an OEM/warm launch that skips
+        // onExitAnimationListener never stalls), then let one committed frame settle before
+        // dissolving the system splash cleanly over TitleCard.
+        withTimeoutOrNull(350L) {
+            snapshotFlow { intro.handedOver }.first { it }
+        }
         withFrameNanos { }
         intro.covered(fade = !reduced)
         val ease = FastOutSlowInEasing
@@ -238,7 +256,7 @@ fun LaunchIntroStage(intro: LaunchIntro, drawBackdrop: Boolean = false) {
  */
 @Composable
 fun LaunchIntroOverlay(intro: LaunchIntro) {
-    intro.icon ?: return
+    if (!intro.active) return
     val reduced = rememberReducedMotion()
     val fullChoreo = intro.kind == IntroKind.COLD && !reduced
     val groundAlpha = remember { Animatable(1f) }
@@ -256,7 +274,9 @@ fun LaunchIntroOverlay(intro: LaunchIntro) {
     var skipped by remember { mutableStateOf(false) }
 
     LaunchedEffect(intro) {
-        withFrameNanos { }
+        withTimeoutOrNull(350L) {
+            snapshotFlow { intro.handedOver }.first { it }
+        }
         withFrameNanos { }
         intro.covered(fade = !reduced)
         val ease = FastOutSlowInEasing
