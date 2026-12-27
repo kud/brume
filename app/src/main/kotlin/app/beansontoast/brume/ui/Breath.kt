@@ -122,8 +122,8 @@ data class BreathSetup(
     fun plan(): BreathPlan = BreathPlan.of(pattern, length)
     fun withLength(n: Int) = if (byRounds) copy(rounds = n) else copy(minutes = n)
 
-    /** Whether to read something before the start: how to sit, and the hold note the first time. */
-    fun prelude(holdNoteSeen: Boolean): Boolean = technique.prepare || (pattern.holds && !holdNoteSeen)
+    /** Every session opens on a calm briefing page showing the cycle, posture, and 3 s countdown. */
+    fun prelude(@Suppress("UNUSED_PARAMETER") holdNoteSeen: Boolean): Boolean = true
 }
 
 @StringRes internal fun Technique.title() = when (this) {
@@ -143,9 +143,19 @@ data class BreathSetup(
     Technique.FOUR_SEVEN_EIGHT -> R.string.breath_478_hint
 }
 
+/** Plain explanation of what we are about to do, shown on [BreathPrelude] before the 3 s countdown. */
+@StringRes internal fun Technique.preludeExplain() = when (this) {
+    Technique.LONG_OUT -> R.string.prelude_long
+    Technique.SIGH -> R.string.prelude_sigh
+    Technique.HUM -> R.string.prelude_hum
+    Technique.BOX -> R.string.prelude_box
+    Technique.FOUR_SEVEN_EIGHT -> R.string.prelude_478_body
+}
+
 @StringRes internal fun Variant.label() = when (this) {
     Variant.BEGINNER -> R.string.variant_beginner
     Variant.STANDARD -> R.string.variant_standard
+    Variant.SLOW -> R.string.variant_slow
     Variant.HOLD -> R.string.variant_hold
 }
 
@@ -254,15 +264,22 @@ private fun BreathSessionOptions(
     }
 }
 
+/** Seconds of calm lead-in countdown (3 · 2 · 1) before the first inhale begins. */
+internal const val BREATH_COUNTDOWN_SECONDS = 3.0
+
 /**
- * What to read before a session starts, on a calm page of its own: how to sit for Bourdonnement and
- * 4-7-8, the hold line for any technique with holds, and, the first time a hold comes up, the
- * safety note. Nothing is spoken here; it is read with the eyes open. Start begins the session.
+ * What to read before every breathing session, on a calm page of its own: a visual map of one cycle,
+ * what we are about to do, posture tips, a note on the 3-second countdown, and (on the first hold
+ * session) the safety note on a second step so it can never be skipped. Fits 360×780 dp without scrolling.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BreathPrelude(setup: BreathSetup, safety: Boolean, onStart: () -> Unit, onBack: () -> Unit, startStep: Int = 0) {
     val scheme = MaterialTheme.colorScheme
+    val pigments = brumePigments()
     val muted = scheme.onSurfaceVariant
+    val plan = remember(setup) { setup.plan() }
+    val format = NumberFormat.getNumberInstance(LocalConfiguration.current.locales[0])
     // The session stands on the quiet landscape, sky and haze, the orb at its centre (Iris, 2026-11-01).
     Box(Modifier.fillMaxSize().background(scheme.background)) {
     Landscape(Land.QUIET)
@@ -274,25 +291,82 @@ fun BreathPrelude(setup: BreathSetup, safety: Boolean, onStart: () -> Unit, onBa
                 Text(back, style = MaterialTheme.typography.labelLarge, color = muted, modifier = Modifier.padding(start = 6.dp))
             }
         }
-        // Fits one frame for every technique (FitTest), so nothing scrolls. With both the how-to-sit lines
-        // and the safety note, they take two steps: the note comes second, the last thing read, and
-        // Start is only on it, so it can never be skipped; at font scale 1.3 it keeps every word
-        // (Iris, 2026-11-01). The hold line opens the note rather than repeating it above.
-        val lines = buildList {
-            if (setup.technique == Technique.HUM) { add(R.string.prelude_hum); add(R.string.prelude_hum_gentle) }
+        val extraLines = buildList {
+            if (setup.technique == Technique.HUM) add(R.string.prelude_hum_gentle)
             if (setup.technique == Technique.FOUR_SEVEN_EIGHT) add(R.string.prelude_478)
             if (setup.pattern.holds && !safety) add(R.string.breath_hold_easy)
         }
-        val steps = if (safety && lines.isNotEmpty()) 2 else 1
+        val steps = if (safety) 2 else 1
         var step by rememberSaveable { mutableStateOf(startStep.coerceIn(0, steps - 1)) }
-        val showLines = lines.isNotEmpty() && (steps == 1 || step == 0)
-        val showSafety = safety && (steps == 1 || step == 1)
+        val showBriefing = steps == 1 || step == 0
+        val showSafety = safety && step == 1
+        val lengthLabel = if (setup.byRounds) {
+            stringResource(R.string.breath_cycles, setup.length)
+        } else {
+            stringResource(
+                R.string.prelude_session_meta,
+                stringResource(R.string.breath_minutes, setup.length),
+                plan.breaths,
+            )
+        }
         Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
-            Text(stringResource(setup.technique.title()), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 16.dp))
-            Text(setup.pattern.phasesText(), style = MaterialTheme.typography.bodyLarge.tabular(), color = muted, modifier = Modifier.padding(top = 4.dp))
-            if (showLines) {
-                SectionTitle(stringResource(R.string.prelude_title), Modifier.padding(top = 20.dp))
-                lines.forEach { Text(stringResource(it), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 6.dp)) }
+            Text(stringResource(setup.technique.title()), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 8.dp))
+            Text(lengthLabel, style = MaterialTheme.typography.bodyMedium.tabular(), color = muted, modifier = Modifier.padding(top = 2.dp))
+            if (showBriefing) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 14.dp)
+                        .frosted()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.prelude_cycle_title),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = scheme.primary,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        val chipShape = RoundedCornerShape(pigments.tileRadius)
+                        setup.pattern.steps.forEachIndexed { idx, s ->
+                            val n = if (s.seconds % 1.0 == 0.0) s.seconds.toInt().toString() else format.format(s.seconds)
+                            val label = stringResource(
+                                when {
+                                    s.cue == Cue.HUM -> R.string.phase_hum
+                                    s.phase == Phase.IN -> R.string.phase_in
+                                    s.phase == Phase.TOP -> R.string.phase_top
+                                    s.phase == Phase.HOLD -> R.string.phase_hold
+                                    else -> R.string.phase_out
+                                },
+                                "${n}s",
+                            ).replaceFirstChar { it.uppercase() }
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Box(
+                                    Modifier
+                                        .clip(chipShape)
+                                        .background(if (s.phase == Phase.HOLD) scheme.secondaryContainer else scheme.primaryContainer)
+                                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                                ) {
+                                    Text(
+                                        label,
+                                        style = MaterialTheme.typography.labelMedium.tabular(),
+                                        color = if (s.phase == Phase.HOLD) scheme.onSecondaryContainer else scheme.onPrimaryContainer,
+                                    )
+                                }
+                                if (idx < setup.pattern.steps.lastIndex) {
+                                    Text("→", style = MaterialTheme.typography.labelMedium, color = muted)
+                                }
+                            }
+                        }
+                    }
+                }
+                SectionTitle(stringResource(R.string.prelude_how_title), Modifier.padding(top = 16.dp))
+                Text(stringResource(setup.technique.preludeExplain()), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 6.dp))
+                extraLines.forEach { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = muted, modifier = Modifier.padding(top = 8.dp)) }
+                Text(stringResource(R.string.prelude_countdown_note), style = MaterialTheme.typography.bodyMedium, color = muted, modifier = Modifier.padding(top = 10.dp))
             }
             if (showSafety) {
                 SectionTitle(stringResource(R.string.prelude_safety_title), Modifier.padding(top = 20.dp))
@@ -310,18 +384,10 @@ fun BreathPrelude(setup: BreathSetup, safety: Boolean, onStart: () -> Unit, onBa
 }
 
 /**
- * A session, full screen (Iris, 2026-10-31; Breathly's approach, Brume's look). Night mist: a band
- * of thin horizon lines that rises as the breath fills and settles as it empties. No filled shape,
- * nothing bright: at 3 a.m. it must not light the room. The cue says what to do and how (« Inspirez
- * par le nez »), a written count carries the rhythm, and a hold also shows its seconds as marks
- * that fill (a shape and a number, never a colour). « Respirer normalement » is always at the top:
- * stopping is never a failure, the session simply fades away.
- *  - Voice ([speak], if on): the cue at the start of each step for the first breaths, then one
- *    breath in three (`BreathGuide`). Never anything inside a hold but the cue that starts it.
- *  - Reduced motion: the band rests still at mid height; the words and the count carry everything.
- *  - Haptics: one light tap at each change, so the eyes can close; nothing if the phone can't.
- *  - The screen stays on for the session.
- * [elapsed] fixes the time for renders; otherwise it runs from [startedAt] (wall clock, ms).
+ * A session, full screen (Iris, 2026-10-31; Breathly's approach, Brume's look). Opens with a calm
+ * 3-second countdown ([BREATH_COUNTDOWN_SECONDS]) so the person can settle before the first inhale,
+ * then runs the whole [plan] with gentle orb motion, written count, and optional haptics.
+ * [elapsed] fixes the session time for static renders (bypassing the countdown).
  */
 @Composable
 fun BreathSession(
@@ -335,35 +401,48 @@ fun BreathSession(
     speak: ((Cue) -> Unit)? = null,
     active: Boolean = true,
     drawBackdrop: Boolean = true,
+    countdownSeconds: Double = BREATH_COUNTDOWN_SECONDS,
 ) {
     val context = LocalContext.current
     val reduced = still ?: rememberReducedMotion()
     val guide = remember(plan) { BreathGuide(plan) }
     val say by rememberUpdatedState(speak)
     val isActive by rememberUpdatedState(active)
-    var clock by remember { mutableDoubleStateOf(((SystemClock.elapsedRealtime() - startedAt) / 1000.0).coerceAtLeast(0.0)) }
-    LaunchedEffect(startedAt, elapsed, active) {
+    val leadIn = if (elapsed != null) 0.0 else countdownSeconds.coerceAtLeast(0.0)
+    var rawClock by remember { mutableDoubleStateOf(((SystemClock.elapsedRealtime() - startedAt) / 1000.0).coerceAtLeast(0.0)) }
+    LaunchedEffect(startedAt, elapsed, active, leadIn) {
         if (elapsed != null || !active) return@LaunchedEffect
+        val initialSession = (rawClock - leadIn).coerceAtLeast(0.0)
         // Cues already said before a rotation are not said again.
-        var heard = if (clock < 0.5) -1.0 else clock
+        var heard = if (initialSession < 0.5) -1.0 else initialSession
         while (isActive) {
-            clock = ((SystemClock.elapsedRealtime() - startedAt) / 1000.0).coerceAtLeast(0.0)
-            guide.between(heard, clock).lastOrNull()?.let { if (isActive) say?.invoke(it.what) }
-            heard = clock
-            if (clock >= plan.totalSeconds) break
+            rawClock = ((SystemClock.elapsedRealtime() - startedAt) / 1000.0).coerceAtLeast(0.0)
+            if (rawClock >= leadIn) {
+                val sessionTime = rawClock - leadIn
+                guide.between(heard, sessionTime).lastOrNull()?.let { if (isActive) say?.invoke(it.what) }
+                heard = sessionTime
+                if (sessionTime >= plan.totalSeconds) break
+            }
             delay(if (reduced) 100 else 33)
         }
     }
-    val moment = plan.at(elapsed ?: clock)
+    val inCountdown = elapsed == null && rawClock < leadIn
+    val countdownNumber = if (inCountdown) ceil((leadIn - rawClock).coerceAtLeast(0.001)).toInt().coerceAtLeast(1) else 0
+    val sessionClock = elapsed ?: (rawClock - leadIn).coerceAtLeast(0.0)
+    val moment = plan.at(sessionClock)
 
     val view = LocalView.current
     if (elapsed == null) DisposableEffect(view) { view.keepScreenOn = true; onDispose { view.keepScreenOn = false } }
     val tapper = remember { if (elapsed == null && haptics) Tapper(context) else null }
-    var lastHapticKey by remember { mutableStateOf(Triple(moment.breath, moment.step, moment.done)) }
-    LaunchedEffect(moment.breath, moment.step, moment.done, active) {
-        val key = Triple(moment.breath, moment.step, moment.done)
-        if (active && key != lastHapticKey) {
-            lastHapticKey = key
+    var lastHapticKey by remember {
+        mutableStateOf(
+            if (inCountdown) "cd:$countdownNumber" else "m:${moment.breath}:${moment.step}:${moment.done}",
+        )
+    }
+    val currentHapticKey = if (inCountdown) "cd:$countdownNumber" else "m:${moment.breath}:${moment.step}:${moment.done}"
+    LaunchedEffect(currentHapticKey, active) {
+        if (active && currentHapticKey != lastHapticKey) {
+            lastHapticKey = currentHapticKey
             tapper?.tap()
         }
     }
@@ -382,28 +461,54 @@ fun BreathSession(
                 Text(stop, style = MaterialTheme.typography.labelLarge, color = muted, modifier = Modifier.padding(start = 6.dp))
             }
             if (!moment.done) {
-                val left = ceil(moment.totalLeft).toInt()
+                val left = ceil(if (inCountdown) plan.totalSeconds else moment.totalLeft).toInt()
                 Text(stringResource(R.string.breath_left, left / 60, left % 60), style = MaterialTheme.typography.bodyMedium.tabular(), color = muted,
                     textAlign = TextAlign.End, modifier = Modifier.weight(1f).padding(end = 8.dp))
             }
         }
-        val fullness = if (reduced) 0.5f else moment.fullness
-        val holding = !moment.done && moment.phase == Phase.HOLD
+        val countdownProgress = if (inCountdown && leadIn > 0.0) (rawClock / leadIn).toFloat().coerceIn(0f, 1f) else 1f
+        // During the 3-2-1 lead-in, the orb gently settles down to empty (0f) so the first inhale rises seamlessly.
+        val fullness = when {
+            reduced -> 0.5f
+            inCountdown -> 0.36f * (1f - countdownProgress)
+            else -> moment.fullness
+        }
+        val holding = !inCountdown && !moment.done && moment.phase == Phase.HOLD
         // The orb carries the breath: it swells with the in-breath, rests still in a hold, settles with the out-breath.
         // The cue and its count sit inside, at the orb's centre, so nothing moves as it breathes.
         BreathOrb(
             fullness,
-            holding,
-            if (reduced) 0.0 else elapsed ?: clock,
+            holding || inCountdown,
+            if (reduced) 0.0 else (elapsed ?: rawClock),
             Modifier.brumeSharedElement("breath_orb", durationMs = 500, zIndex = 2f).weight(1f).fillMaxWidth(),
         ) {
-            if (!moment.done) Column(Modifier.padding(horizontal = 72.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                // Two lines kept for the cue, so a short one and a long one sit at the same height.
-                Text(stringResource(moment.cue.text()), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, minLines = 2,
-                    modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite })
-                // The count is written, not drawn: it carries the rhythm when the orb is still. TalkBack hears only the cue.
-                Text(moment.count.toString(), style = MaterialTheme.typography.titleLarge.tabular(), color = muted, textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp).semantics { contentDescription = "" })
+            if (inCountdown) {
+                Column(Modifier.padding(horizontal = 64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        stringResource(R.string.breath_get_ready),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = scheme.onSurface,
+                        textAlign = TextAlign.Center,
+                        minLines = 2,
+                        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                    Text(
+                        countdownNumber.toString(),
+                        style = MaterialTheme.typography.displayMedium.tabular(),
+                        color = scheme.primary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    )
+                }
+            } else if (!moment.done) {
+                Column(Modifier.padding(horizontal = 72.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    // Two lines kept for the cue, so a short one and a long one sit at the same height.
+                    Text(stringResource(moment.cue.text()), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, minLines = 2,
+                        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite })
+                    // The count is written, not drawn: it carries the rhythm when the orb is still. TalkBack hears only the cue.
+                    Text(moment.count.toString(), style = MaterialTheme.typography.titleLarge.tabular(), color = muted, textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp).semantics { contentDescription = "" })
+                }
             }
         }
         if (moment.done) {
@@ -414,6 +519,14 @@ fun BreathSession(
             OutlinedButton(onEnd, Modifier.align(Alignment.CenterHorizontally).padding(top = 24.dp, bottom = 32.dp).heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.breath_back))
             }
+        } else if (inCountdown) {
+            Text(
+                stringResource(R.string.breath_countdown_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = muted,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 36.dp),
+            )
         } else {
             // A hold's seconds as marks: filled for each second held, outlined for those to come. Room kept when not holding.
             val marks = ceil(plan.pattern.steps[moment.step].seconds - 1e-9).toInt()
@@ -430,10 +543,8 @@ fun BreathSession(
 
 /**
  * The breathing orb (Iris, 2026-11-01; glass after Sacha's boards, phase 9): a soft organic round
- * of luminous glass. A halo of light around it, a translucent body the sky shows through, mist
- * pooled in its lower half, a highlight arcing over its upper left and a pale rim; a paler round
- * behind for depth. [fullness] 0..1 sets its size; its edge drifts slowly with [seconds], and
- * drifts less in a hold. Lightness and size carry it, never hue. [content] sits at its centre and never moves.
+ * of luminous glass. [fullness] 0..1 sets its size calmly (0.72..0.96 of base radius so motion never
+ * feels abrupt or aggressive); its edge drifts slowly with [seconds], pausing gently in a hold.
  */
 @Composable
 fun BreathOrb(
@@ -453,15 +564,16 @@ fun BreathOrb(
     Box(modifier, contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val baseR = size.minDimension / 2f * 0.82f
-            val r = baseR * (0.64f + 0.34f * fullness)
+            val r = baseR * (0.72f + 0.24f * fullness)
             val t = seconds.toFloat()
+            val drift = if (holding) 0.25f else 1f
             val px = density
 
             when (style) {
                 AppStyle.CALQUE -> {
                     // Dotted & dashed architectural astrolabe — 100% flat line art.
-                    val dotted = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(2f * px, 5f * px), t * 3f)
-                    val dashed = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(7f * px, 4.5f * px), -t * 2f)
+                    val dotted = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(2f * px, 5f * px), t * 0.9f * drift)
+                    val dashed = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(7f * px, 4.5f * px), -t * 0.6f * drift)
                     drawCircle(accent.copy(alpha = 0.45f), baseR * 1.06f, center, style = Stroke(1.1f * px, pathEffect = dotted))
                     drawCircle(accent.copy(alpha = 0.72f), r * 1.14f, center, style = Stroke(1.2f * px, pathEffect = dashed))
                     drawCircle(surface, r * 0.94f, center)
@@ -498,8 +610,8 @@ fun BreathOrb(
                     drawCircle(border, baseR * 1.02f, center, style = Stroke(1.0f * px))
                     drawCircle(surface, r * 0.92f, center)
                     drawCircle(ink, r * 0.92f, center, style = Stroke(1.5f * px))
-                    // Vermilion signal dot riding along the breathing ring.
-                    val dotAngle = (-PI.toFloat() / 2f) + (if (holding) 0f else t * 0.25f)
+                    // Vermilion signal dot riding slowly along the breathing ring.
+                    val dotAngle = (-PI.toFloat() / 2f) + (if (holding) 0f else t * 0.14f)
                     drawCircle(accent, 4f * px, Offset(center.x + r * 0.92f * cos(dotAngle), center.y + r * 0.92f * sin(dotAngle)))
                 }
                 AppStyle.ESTAMPE -> {
@@ -557,8 +669,8 @@ internal fun rememberSeconds(still: Boolean): Double {
 }
 
 /**
- * Respirer's own screen: the mandala orb breathing the rhythm chosen, its length at the centre,
- * the five rhythms inside a quiet elevated washi card, then a link to pace and length, and Start.
+ * Respirer's own screen: the mandala orb breathing gently at a calm preview drift, its length at
+ * the centre, the five rhythms inside a quiet elevated washi card, then a link to pace and length, and Start.
  */
 @Composable
 fun BreatheScreen(
@@ -578,7 +690,7 @@ fun BreatheScreen(
     val clock = rememberSeconds(still)
     val plan = remember(setup) { setup.plan() }
     val cycle = setup.pattern.steps.sumOf { it.seconds }
-    val t = previewAt ?: clock
+    val t = previewAt ?: (clock * 0.65)
     val moment = plan.at(t % cycle)
     var open by rememberSaveable { mutableStateOf(options) }
     Box(Modifier.fillMaxSize()) {

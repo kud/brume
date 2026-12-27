@@ -27,10 +27,11 @@ private fun exhale(s: Double, cue: Cue = Cue.OUT_SLOW) = Step(Phase.OUT, s, 0f, 
 private fun steps(vararg s: Step) = s.toList()
 
 /**
- * How hard a technique is taken: [BEGINNER] is shorter (and, with holds, the default), [STANDARD]
- * the published timing, [HOLD] Souffle long with a short pause at the top.
+ * How the technique is paced: [BEGINNER] is gentler (shorter holds or breaths), [STANDARD] is
+ * the classic balanced rhythm, [SLOW] stretches the cycle further for an unhurried pace, and
+ * [HOLD] adds a short calm pause at the top of Souffle long.
  */
-enum class Variant { BEGINNER, STANDARD, HOLD }
+enum class Variant { BEGINNER, STANDARD, SLOW, HOLD }
 
 /** Whether a technique runs for a number of minutes or a number of rounds. */
 enum class LengthUnit { MINUTES, ROUNDS }
@@ -52,7 +53,7 @@ private fun rounds(vararg r: Int, default: Int) = Length(LengthUnit.ROUNDS, r.to
  * the breath out or held empty, so a session that stops between breaths always stops empty.
  *  - [sleep]: no hold and nothing to do but breathe, so it suits lying down at night. The others
  *    are done sitting up.
- *  - [prepare]: a line to read before the start (how to sit, where the tongue goes).
+ *  - [prepare]: extra posture note to highlight before the start (e.g. tongue placement or humming).
  *
  * The names are the stored ids: they never change (old ids migrate in [fromStored]).
  */
@@ -63,44 +64,50 @@ enum class Technique(
     val sleep: Boolean,
     val prepare: Boolean = false,
 ) {
-    /** Souffle long, resonance breathing near six breaths a minute: in 4, out 6. The default. */
+    /** Souffle long, resonance breathing near six breaths a minute: in 4, out 6 (or 5-7 slow). The default. */
     LONG_OUT(
         mapOf(
-            Variant.BEGINNER to steps(inhale(3.0), exhale(5.0)),
+            Variant.BEGINNER to steps(inhale(3.5), exhale(5.5)),
             Variant.STANDARD to steps(inhale(4.0), exhale(6.0)),
+            Variant.SLOW to steps(inhale(5.0), exhale(7.0)),
             Variant.HOLD to steps(inhale(4.0), holdFull(2.0), exhale(6.0)),
         ),
         Variant.STANDARD, minutes(3, 5, 10, 15, 20, default = 5), sleep = true,
     ),
 
-    /** Soupir cyclique (Balban 2023): a nose in-breath of 2, a 1 s top-up, a long 6 s mouth out-breath. */
+    /** Soupir cyclique (Balban 2023): a calm nose in-breath of 3 s, a 1 s top-up, a long 6 s mouth out-breath. */
     SIGH(
-        mapOf(Variant.STANDARD to steps(inhale(2.0, 0.8f), top(1.0), exhale(6.0, Cue.OUT_MOUTH_LONG))),
+        mapOf(
+            Variant.STANDARD to steps(inhale(3.0, 0.78f), top(1.0), exhale(6.0, Cue.OUT_MOUTH_LONG)),
+            Variant.SLOW to steps(inhale(3.5, 0.78f), top(1.5), exhale(7.0, Cue.OUT_MOUTH_LONG)),
+        ),
         Variant.STANDARD, minutes(3, 5, 10, default = 5), sleep = true,
     ),
 
-    /** Bourdonnement (bhramari): in 4, a gentle hum out for 8, by rounds. */
+    /** Bourdonnement (bhramari): in 4, a gentle hum out for 8 (or 5-9 slow), by rounds. */
     HUM(
         mapOf(
-            Variant.BEGINNER to steps(inhale(3.0), exhale(6.0, Cue.HUM)),
+            Variant.BEGINNER to steps(inhale(3.5), exhale(6.5, Cue.HUM)),
             Variant.STANDARD to steps(inhale(4.0), exhale(8.0, Cue.HUM)),
+            Variant.SLOW to steps(inhale(5.0), exhale(9.0, Cue.HUM)),
         ),
         Variant.STANDARD, rounds(5, 7, 9, 11, default = 7), sleep = false, prepare = true,
     ),
 
-    /** Respiration carrée: 4-4-4-4, or 4-2-4-2 to begin (the default). */
+    /** Respiration carrée: classic balanced 4-4-4-4 by default, 4-2-4-2 gentle, or 5-5-5-5 slow. */
     BOX(
         mapOf(
             Variant.BEGINNER to steps(inhale(4.0), holdFull(2.0), exhale(4.0), holdEmpty(2.0)),
             Variant.STANDARD to steps(inhale(4.0), holdFull(4.0), exhale(4.0), holdEmpty(4.0)),
+            Variant.SLOW to steps(inhale(5.0), holdFull(5.0), exhale(5.0), holdEmpty(5.0)),
         ),
-        Variant.BEGINNER, minutes(1, 3, 5, 10, default = 5), sleep = false,
+        Variant.STANDARD, minutes(1, 3, 5, 10, default = 5), sleep = false,
     ),
 
-    /** 4-7-8, at most four cycles (its author's rule); 2-3.5-4 to begin, the same ratio (the default). */
+    /** 4-7-8, at most four cycles (its author's rule); gentle 3-5-6 by default so it never feels rushed. */
     FOUR_SEVEN_EIGHT(
         mapOf(
-            Variant.BEGINNER to steps(inhale(2.0), holdFull(3.5), exhale(4.0, Cue.OUT_MOUTH_BLOW)),
+            Variant.BEGINNER to steps(inhale(3.0), holdFull(5.0), exhale(6.0, Cue.OUT_MOUTH_BLOW)),
             Variant.STANDARD to steps(inhale(4.0), holdFull(7.0), exhale(8.0, Cue.OUT_MOUTH_BLOW)),
         ),
         Variant.BEGINNER, rounds(4, default = 4), sleep = false, prepare = true,
@@ -237,7 +244,10 @@ data class Moment(
      */
     val fullness: Float get() {
         if (done) return 0f
-        val ease = ((1 - cos(PI * progress)) / 2).toFloat()
+        val p = progress.toDouble()
+        val cosine = (1.0 - cos(PI * p)) / 2.0
+        val smoother = p * p * p * (p * (6.0 * p - 15.0) + 10.0)
+        val ease = (0.65 * cosine + 0.35 * smoother).toFloat()
         return fullFrom + (fullTo - fullFrom) * ease
     }
 }

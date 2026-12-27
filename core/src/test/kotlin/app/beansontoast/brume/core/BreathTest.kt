@@ -19,28 +19,31 @@ class BreathTest {
         assertEquals(Technique.LONG_OUT, Technique.DEFAULT)
         val long = Technique.LONG_OUT
         assertEquals(listOf(Phase.IN to 4.0, Phase.OUT to 6.0), long.pattern(Variant.STANDARD).timing())
-        assertEquals(listOf(Phase.IN to 3.0, Phase.OUT to 5.0), long.pattern(Variant.BEGINNER).timing())
+        assertEquals(listOf(Phase.IN to 3.5, Phase.OUT to 5.5), long.pattern(Variant.BEGINNER).timing())
+        assertEquals(listOf(Phase.IN to 5.0, Phase.OUT to 7.0), long.pattern(Variant.SLOW).timing())
         assertEquals(listOf(Phase.IN to 4.0, Phase.HOLD to 2.0, Phase.OUT to 6.0), long.pattern(Variant.HOLD).timing())
-        assertEquals(listOf(Phase.IN to 2.0, Phase.TOP to 1.0, Phase.OUT to 6.0), Technique.SIGH.pattern().timing())
+        assertEquals(listOf(Phase.IN to 3.0, Phase.TOP to 1.0, Phase.OUT to 6.0), Technique.SIGH.pattern().timing())
+        assertEquals(listOf(Phase.IN to 3.5, Phase.TOP to 1.5, Phase.OUT to 7.0), Technique.SIGH.pattern(Variant.SLOW).timing())
         assertEquals(listOf(Phase.IN to 4.0, Phase.OUT to 8.0), Technique.HUM.pattern(Variant.STANDARD).timing())
-        assertEquals(listOf(Phase.IN to 3.0, Phase.OUT to 6.0), Technique.HUM.pattern(Variant.BEGINNER).timing())
+        assertEquals(listOf(Phase.IN to 3.5, Phase.OUT to 6.5), Technique.HUM.pattern(Variant.BEGINNER).timing())
+        assertEquals(listOf(Phase.IN to 5.0, Phase.OUT to 9.0), Technique.HUM.pattern(Variant.SLOW).timing())
         assertEquals(listOf(Phase.IN to 4.0, Phase.HOLD to 4.0, Phase.OUT to 4.0, Phase.HOLD to 4.0), Technique.BOX.pattern(Variant.STANDARD).timing())
         assertEquals(listOf(Phase.IN to 4.0, Phase.HOLD to 2.0, Phase.OUT to 4.0, Phase.HOLD to 2.0), Technique.BOX.pattern(Variant.BEGINNER).timing())
+        assertEquals(listOf(Phase.IN to 5.0, Phase.HOLD to 5.0, Phase.OUT to 5.0, Phase.HOLD to 5.0), Technique.BOX.pattern(Variant.SLOW).timing())
         assertEquals(listOf(Phase.IN to 4.0, Phase.HOLD to 7.0, Phase.OUT to 8.0), Technique.FOUR_SEVEN_EIGHT.pattern(Variant.STANDARD).timing())
-        assertEquals(listOf(Phase.IN to 2.0, Phase.HOLD to 3.5, Phase.OUT to 4.0), Technique.FOUR_SEVEN_EIGHT.pattern(Variant.BEGINNER).timing())
+        assertEquals(listOf(Phase.IN to 3.0, Phase.HOLD to 5.0, Phase.OUT to 6.0), Technique.FOUR_SEVEN_EIGHT.pattern(Variant.BEGINNER).timing())
     }
 
-    @Test fun `beginner 4-7-8 keeps the ratio`() {
-        val (a, b) = Technique.FOUR_SEVEN_EIGHT.let { it.pattern(Variant.BEGINNER).steps to it.pattern(Variant.STANDARD).steps }
-        a.zip(b).forEach { (x, y) -> assertEquals(0.5, x.seconds / y.seconds) }
+    @Test fun `gentle 4-7-8 never rushes the inhale and keeps exhale longest`() {
+        val steps = Technique.FOUR_SEVEN_EIGHT.pattern(Variant.BEGINNER).steps
+        assertTrue(steps[0].seconds >= 3.0)
+        assertTrue(steps[1].seconds > steps[0].seconds)
+        assertTrue(steps[2].seconds > steps[1].seconds)
     }
 
-    @Test fun `holds start at beginner, the rest at standard`() {
-        Technique.entries.forEach { t ->
-            val holds = t.pattern().holds
-            if (holds) assertEquals(Variant.BEGINNER, t.defaultVariant, "$t")
-            if (t.variants.values.any { s -> s.any { it.phase == Phase.HOLD } } && t != Technique.LONG_OUT) assertEquals(Variant.BEGINNER, t.defaultVariant)
-        }
+    @Test fun `box defaults to balanced 4-4-4-4 and 4-7-8 starts gentle`() {
+        assertEquals(Variant.STANDARD, Technique.BOX.defaultVariant)
+        assertEquals(Variant.BEGINNER, Technique.FOUR_SEVEN_EIGHT.defaultVariant)
         assertFalse(Technique.LONG_OUT.pattern().holds) // the hold is a variant, never the default
         assertFalse(Technique.SIGH.pattern().holds); assertFalse(Technique.HUM.pattern().holds)
     }
@@ -66,9 +69,9 @@ class BreathTest {
     }
 
     @Test fun `variants round-trip and fall back to the default`() {
-        val v = Variants().with(Technique.BOX, Variant.STANDARD).with(Technique.LONG_OUT, Variant.HOLD)
+        val v = Variants().with(Technique.BOX, Variant.SLOW).with(Technique.LONG_OUT, Variant.HOLD)
         assertEquals(v, Variants.decode(v.encode()))
-        assertEquals(Variant.STANDARD, v[Technique.BOX]); assertEquals(Variant.HOLD, v[Technique.LONG_OUT])
+        assertEquals(Variant.SLOW, v[Technique.BOX]); assertEquals(Variant.HOLD, v[Technique.LONG_OUT])
         assertEquals(Variant.BEGINNER, v[Technique.FOUR_SEVEN_EIGHT])
         // Nothing stored (every phone before this version), junk, or a variant a technique doesn't offer.
         listOf(null, "", "junk", "SIGH=HOLD", "BOX=NOPE,EVEN=STANDARD").forEach { text ->
@@ -92,7 +95,7 @@ class BreathTest {
 
     @Test fun `timed patterns run whole breaths to the chosen length`() {
         assertEquals(180.0, BreathPlan.of(Technique.LONG_OUT.pattern(), 3).totalSeconds)
-        assertEquals(297.0, BreathPlan.of(Technique.SIGH.pattern(), 5).totalSeconds) // 33 breaths of 9 s
+        assertEquals(300.0, BreathPlan.of(Technique.SIGH.pattern(), 5).totalSeconds) // 30 breaths of 10 s
         assertEquals(304.0, BreathPlan.of(Technique.BOX.pattern(Variant.STANDARD), 5).totalSeconds) // 19 breaths of 16 s
         assertEquals(60.0, BreathPlan.of(Technique.BOX.pattern(Variant.BEGINNER), 1).totalSeconds) // 5 breaths of 12 s
     }
@@ -104,18 +107,18 @@ class BreathTest {
             assertEquals(4, BreathPlan.of(Technique.FOUR_SEVEN_EIGHT.pattern(Variant.STANDARD), n).breaths)
             assertEquals(76.0, BreathPlan.of(Technique.FOUR_SEVEN_EIGHT.pattern(Variant.STANDARD), n).totalSeconds)
         }
-        assertEquals(38.0, BreathPlan.of(Technique.FOUR_SEVEN_EIGHT.pattern(), 4).totalSeconds)
+        assertEquals(56.0, BreathPlan.of(Technique.FOUR_SEVEN_EIGHT.pattern(), 4).totalSeconds)
     }
 
     @Test fun `phases follow each other, half seconds included`() {
         val sigh = BreathPlan.of(Technique.SIGH.pattern(), 3)
-        assertEquals(Phase.IN, sigh.at(0.5).phase); assertEquals(Phase.TOP, sigh.at(2.5).phase); assertEquals(Phase.OUT, sigh.at(3.5).phase)
+        assertEquals(Phase.IN, sigh.at(0.5).phase); assertEquals(Phase.TOP, sigh.at(3.5).phase); assertEquals(Phase.OUT, sigh.at(4.5).phase)
         val box = BreathPlan.of(Technique.BOX.pattern(Variant.STANDARD), 3)
         assertEquals(listOf(Phase.IN, Phase.HOLD, Phase.OUT, Phase.HOLD), listOf(1.0, 5.0, 9.0, 13.0).map { box.at(it).phase })
         assertTrue(box.at(16.5).breath == 1 && box.at(16.5).phase == Phase.IN)
         val gentle = BreathPlan.of(Technique.FOUR_SEVEN_EIGHT.pattern(), 4)
-        assertEquals(Phase.HOLD, gentle.at(5.4).phase); assertEquals(Phase.OUT, gentle.at(5.5).phase)
-        assertEquals(4, gentle.at(2.0).count) // 3.5 s reads 4, 3, 2, 1
+        assertEquals(Phase.HOLD, gentle.at(7.9).phase); assertEquals(Phase.OUT, gentle.at(8.1).phase)
+        assertEquals(5, gentle.at(3.0).count) // 5 s hold reads 5, 4, 3, 2, 1
     }
 
     @Test fun `steps start where the clock says`() {
@@ -123,7 +126,7 @@ class BreathTest {
         val starts = plan.starts().toList()
         assertEquals(12, starts.size)
         starts.forEach { s -> val m = plan.at(s.at + 1e-6); assertEquals(s.breath, m.breath); assertEquals(s.index, m.step) }
-        assertEquals(listOf(0.0, 2.0, 5.5, 9.5), starts.take(4).map { it.at })
+        assertEquals(listOf(0.0, 3.0, 8.0, 14.0), starts.take(4).map { it.at })
     }
 
     @Test fun `hold progress runs from 0 to 1 within the hold`() {
@@ -148,8 +151,8 @@ class BreathTest {
         val box = BreathPlan.of(Technique.BOX.pattern(Variant.STANDARD), 3)
         assertEquals(1f, box.at(6.0).fullness); assertEquals(0f, box.at(14.0).fullness)
         val sigh = BreathPlan.of(Technique.SIGH.pattern(), 3)
-        assertEquals(0.8f, sigh.at(2.0).fullness, 1e-3f) // the first in-breath stops short; the top-up fills it
-        assertEquals(1f, sigh.at(3.0).fullness, 1e-3f)
+        assertEquals(0.78f, sigh.at(3.0).fullness, 1e-3f) // the first in-breath stops short; the top-up fills it
+        assertEquals(1f, sigh.at(4.0).fullness, 1e-3f)
     }
 
     @Test fun `the count reads down to one`() {

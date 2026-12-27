@@ -110,9 +110,12 @@ class FitTest(private val case: String) {
             shot { Framed(stringResource(Fn.BREATHE.title)) { BreatheScreen(BreathSetup(Technique.LONG_OUT), {}, {}, previewAt = 1.0, options = true, optionsPage = 1) } },
         )
         "prelude" -> listOf(
+            shot { BreathPrelude(BreathSetup(Technique.LONG_OUT), safety = false, onStart = {}, onBack = {}) },
+            shot { BreathPrelude(BreathSetup(Technique.SIGH), safety = false, onStart = {}, onBack = {}) },
             shot { BreathPrelude(BreathSetup(Technique.FOUR_SEVEN_EIGHT), safety = true, onStart = {}, onBack = {}) },
             shot { BreathPrelude(BreathSetup(Technique.FOUR_SEVEN_EIGHT), safety = true, onStart = {}, onBack = {}, startStep = 1) },
             shot { BreathPrelude(BreathSetup(Technique.BOX), safety = true, onStart = {}, onBack = {}) },
+            shot { BreathPrelude(BreathSetup(Technique.BOX), safety = false, onStart = {}, onBack = {}) },
             shot { BreathPrelude(BreathSetup(Technique.HUM), safety = false, onStart = {}, onBack = {}) },
         )
         "meditate" -> listOf(
