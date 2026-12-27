@@ -40,6 +40,7 @@
 
         <activity
             android:name=".ui.MainActivity"
+            android:configChanges="uiMode"
             android:theme="@style/Theme.Brume.Starting"
             android:exported="true"
             android:launchMode="singleTask">
@@ -52,6 +53,7 @@
         <activity
             android:name=".ui.tv.TvActivity"
             android:banner="@drawable/tv_banner"
+            android:configChanges="uiMode"
             android:exported="true"
             android:launchMode="singleTask"
             android:theme="@style/Theme.Brume.Starting">

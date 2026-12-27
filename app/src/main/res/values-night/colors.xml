@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Veille (Night): warm charcoal bedside paper, zero blue cast. -->
-    <color name="splash_ground">#FF12110F</color>
+    <color name="splash_ground">@color/splash_calque_night</color>
+    <color name="splash_calque">@color/splash_calque_night</color>
+    <color name="splash_riso">@color/splash_riso_night</color>
+    <color name="splash_midori">@color/splash_midori_night</color>
+    <color name="splash_estampe">@color/splash_estampe_night</color>
 </resources>

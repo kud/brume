@@ -4,4 +4,20 @@
     <color name="launcher_ink">#FF141210</color>
     <color name="dawn_ground">#FFF5F1E8</color>
     <color name="splash_ground">#FFF5F1E8</color>
+
+    <!-- Exact per-style day & night grounds matching ui/Theme.kt so the OS splash never flashes. -->
+    <color name="splash_calque_day">#FFF5F1E8</color>
+    <color name="splash_calque_night">#FF12110F</color>
+    <color name="splash_riso_day">#FFF4EFE4</color>
+    <color name="splash_riso_night">#FF131417</color>
+    <color name="splash_midori_day">#FFF3F1EC</color>
+    <color name="splash_midori_night">#FF101010</color>
+    <color name="splash_estampe_day">#FFEFE9DC</color>
+    <color name="splash_estampe_night">#FF0F1316</color>
+
+    <!-- DayNight aliases for ThemeMode.SYSTEM (overridden in values-night/colors.xml). -->
+    <color name="splash_calque">@color/splash_calque_day</color>
+    <color name="splash_riso">@color/splash_riso_day</color>
+    <color name="splash_midori">@color/splash_midori_day</color>
+    <color name="splash_estampe">@color/splash_estampe_day</color>
 </resources>

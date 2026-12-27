@@ -3,5 +3,6 @@
     <!-- Warm charcoal from the first frame: no blue-grey or stark flash at night. -->
     <style name="Theme.Brume" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/splash_ground</item>
+        <item name="android:forceDarkAllowed">false</item>
     </style>
 </resources>

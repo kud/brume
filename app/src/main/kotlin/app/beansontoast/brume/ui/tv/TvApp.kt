@@ -98,7 +98,9 @@ import app.beansontoast.brume.ui.SharedNav
 import app.beansontoast.brume.ui.SleepingCatAlcove
 import app.beansontoast.brume.ui.SoundscapeDiorama
 import app.beansontoast.brume.ui.ThemeMode
+import app.beansontoast.brume.ui.applyBrumeWindow
 import app.beansontoast.brume.ui.brumePigments
+import app.beansontoast.brume.ui.syncBrumeSplashTheme
 import app.beansontoast.brume.ui.brumeSharedBounds
 import app.beansontoast.brume.ui.brumeSharedElement
 import app.beansontoast.brume.ui.brumeSharedText
@@ -201,8 +203,14 @@ fun BrumeTvRoot(graph: AppGraph, intro: LaunchIntro) {
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
     }
-    LaunchedEffect(themeMode) {
-        graph.settings.syncSystemNightMode(themeMode.name)
+    val renderedDark = app.beansontoast.brume.ui.resolvedDark(themeMode, systemDark, night)
+    val tvActivity = context as? androidx.activity.ComponentActivity
+    LaunchedEffect(themeMode, appStyle, night) {
+        graph.settings.syncSystemNightMode(themeMode.name, nightActive = night)
+        tvActivity?.syncBrumeSplashTheme(themeMode, appStyle, nightActive = night)
+    }
+    LaunchedEffect(renderedDark, appStyle) {
+        tvActivity?.applyBrumeWindow(dark = renderedDark, style = appStyle)
     }
 
     var dest by rememberSaveable { mutableStateOf(TvDestination.HOME) }
