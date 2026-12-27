@@ -476,7 +476,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
         ) {
             val reducedNav = app.beansontoast.design.rememberReducedMotion()
             val stage: AppStage = when {
-                intro.icon != null -> AppStage.Launch
+                intro.active -> AppStage.Launch
                 showIntro -> AppStage.Intro
                 breathStartedAt != null -> AppStage.Breath(breathStartedAt!!)
                 breathPrelude -> AppStage.Prelude
@@ -725,7 +725,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                     }
                 }
                 // A newer build found on opening offers itself once, never over the launch card, introduction or a session.
-                UpdatesOnOpen(canAnnounce = { intro.icon == null && !showIntro && !breathPrelude && breathStartedAt == null && meditationStartedAt == null }, onFound = { showUpdate = true })
+                UpdatesOnOpen(canAnnounce = { !intro.active && !showIntro && !breathPrelude && breathStartedAt == null && meditationStartedAt == null }, onFound = { showUpdate = true })
                 // Always composed, so it fades and rises like every quiet sheet rather than popping.
                 UpdateSheet(open = showUpdate, onDismiss = { showUpdate = false })
             }
