@@ -28,7 +28,9 @@ object Loops {
         Ambience.FIRE -> R.raw.sound_fire
         Ambience.CAFE -> R.raw.sound_cafe
         Ambience.TRAIN -> R.raw.sound_train
-        else -> FlavorSounds.rawOrNull(this)
+        Ambience.OM_HUM -> null
+        Ambience.KISSATEN -> R.raw.sound_kissaten
+        Ambience.INTROSPECTION -> R.raw.sound_introspection
     }
 
     fun decode(context: Context, ambience: Ambience): Loop {

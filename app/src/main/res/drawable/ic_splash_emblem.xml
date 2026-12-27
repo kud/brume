@@ -11,14 +11,14 @@
         <path
             android:fillColor="#FF1B1814"
             android:pathData="M23,23 H85 V85 H23 Z" />
-        <!-- Soft candle-brass halo around the moon -->
+        <!-- Soft warm vermilion-amber halo around the sunset sun -->
         <path
-            android:fillColor="#FFDFAF7C"
-            android:fillAlpha="0.16"
+            android:fillColor="#FFF07447"
+            android:fillAlpha="0.18"
             android:pathData="M64,31 A12.5,12.5 0 1,1 64,56 A12.5,12.5 0 1,1 64,31 Z" />
-        <!-- Warm brushed-brass moon -->
+        <!-- Rich Japanese vermilion-orange sun -->
         <path
-            android:fillColor="#FFDFAF7C"
+            android:fillColor="#FFE45D36"
             android:pathData="M64,36.5 A7,7 0 1,1 64,50.5 A7,7 0 1,1 64,36.5 Z" />
         <!-- Distant mist ridge -->
         <path

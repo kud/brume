@@ -106,8 +106,8 @@ data class MeditationSetup(
     /** Optional gentle interval bell (minutes) for unguided sits; null means start & end only. */
     val intervalMinutes: Int? = null,
 ) {
-    /** The chosen minutes if this meditation offers them, else the nearest it does. */
-    val length: Int get() = meditation.lengths.minBy { kotlin.math.abs(it - minutes) }
+    /** The chosen minutes: snapped for guided scripts, or any custom 1..90 min for the silent timer. */
+    val length: Int get() = if (meditation.guided != null) meditation.lengths.minBy { kotlin.math.abs(it - minutes) } else minutes.coerceIn(1, 90)
     fun timeline(): Timeline = if (meditation.guided != null) guided(length) else sit(length, intervalMinutes)
 
     /** What is said, and when; none for the unguided timer. */
@@ -229,6 +229,7 @@ fun MeditateScreen(
     val still = previewAt != null || reduced
     val clock = rememberSeconds(still)
     var open by rememberSaveable { mutableStateOf(options) }
+    var customTimerOpen by rememberSaveable { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().padding(horizontal = 20.dp).padding(bottom = LocalChromeBottom.current + 12.dp)) {
@@ -243,7 +244,7 @@ fun MeditateScreen(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     ZenPebblesAlcove(Modifier.size(width = 72.dp, height = 32.dp), still = still)
-                    Text(stringResource(R.string.breath_minutes, setup.length), style = MaterialTheme.typography.titleLarge.tabular(), color = scheme.onSurface, textAlign = TextAlign.Center)
+                    Text(formatDurationLabel(setup.length), style = MaterialTheme.typography.titleLarge.tabular(), color = scheme.onSurface, textAlign = TextAlign.Center)
                 }
             }
             val blockShape = RoundedCornerShape(pigments.cardRadius)
@@ -282,13 +283,32 @@ fun MeditateScreen(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Text(
-                stringResource(R.string.breath_length),
-                style = MaterialTheme.typography.labelMedium,
-                color = scheme.onSurfaceVariant,
-                maxLines = 1,
-                modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
-            )
+            Row(
+                Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    stringResource(R.string.breath_length),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+                if (setup.meditation == Meditation.TIMER) {
+                    val isCustom = setup.length !in setup.meditation.lengths
+                    Text(
+                        if (isCustom) "${formatDurationLabel(setup.length)} · ${stringResource(R.string.timer_custom_trigger)}"
+                        else stringResource(R.string.timer_custom_trigger),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = scheme.primary,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(role = Role.Button) { customTimerOpen = true }
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                }
+            }
             Row(
                 Modifier.fillMaxWidth().selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -376,6 +396,18 @@ fun MeditateScreen(
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
+
+        TimerPickerSheet(
+            open = customTimerOpen,
+            title = stringResource(R.string.breath_length),
+            currentMinutes = setup.length,
+            allowOff = false,
+            minMinutes = 1,
+            maxMinutes = 90,
+            presets = listOf(5, 10, 15, 20, 30, 45),
+            onSelect = { mins -> if (mins != null) onChange(setup.copy(minutes = mins)) },
+            onClose = { customTimerOpen = false },
+        )
     }
 }
 
@@ -499,17 +531,23 @@ fun MeditationSession(
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                val line = guide?.current(elapsed ?: clock, CAPTION_SECONDS)?.what
+                val isArriving = place.part == Part.ARRIVE || place.part == Part.SETTLE
+                val line = if (isArriving) null else guide?.current(elapsed ?: clock, CAPTION_SECONDS)?.what
+                val messageRes = when {
+                    isArriving -> R.string.med_close_eyes_invite
+                    line != null -> line.text()
+                    else -> R.string.med_resting_hint
+                }
                 Crossfade(
-                    line,
-                    Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp, start = 12.dp, end = 12.dp),
+                    messageRes,
+                    Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp, start = 16.dp, end = 16.dp),
                     animationSpec = tween(if (reduced) 0 else 1500),
                     label = "line",
-                ) { l ->
-                    if (l != null) Text(
-                        stringResource(l.text()),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = scheme.onSurface.copy(alpha = 0.86f),
+                ) { res ->
+                    Text(
+                        stringResource(res),
+                        style = if (res == R.string.med_resting_hint) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
+                        color = scheme.onSurface.copy(alpha = if (res == R.string.med_resting_hint) 0.68f else 0.86f),
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
                     )

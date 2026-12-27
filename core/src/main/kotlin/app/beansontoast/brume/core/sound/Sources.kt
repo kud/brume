@@ -17,10 +17,11 @@ enum class NoiseColour { WHITE, PINK, BROWN, GREY, BLUE }
  * SOUNDS.md. [file] is the raw resource's name. RAIN and WIND keep their names from the synthesised
  * ones they replace, so a stored choice carries over; SURF became [SEA] ([stored]).
  */
-enum class Ambience(val file: String, val isMusic: Boolean = false) {
+enum class Ambience(val file: String, val isMusic: Boolean = false, val synthesized: Boolean = false) {
     RAIN("sound_rain"), RAIN_TERRACE("sound_rain_terrace"), STORM("sound_storm"), WIND("sound_wind"),
     SEA("sound_sea"), STREAM("sound_stream"), BIRDS("sound_birds"), NIGHT("sound_night"),
     FIRE("sound_fire"), CAFE("sound_cafe"), TRAIN("sound_train"),
+    OM_HUM("synth_om_hum", synthesized = true),
     KISSATEN("sound_kissaten", isMusic = true),
     INTROSPECTION("sound_introspection", isMusic = true);
 
@@ -174,4 +175,80 @@ private fun rawBand(centre: Int, widthTenths: Int, rate: Int, seed: Long): Sourc
     val a = Biquad().bandPass(rate, hz, q)
     val b = Biquad().bandPass(rate, hz, q)
     return Source { b.process(a.process(rng.nextSigned().toDouble())).toFloat() }
+}
+
+/**
+ * Synthesised continuous ambiences (e.g. [Ambience.OM_HUM]): calibrated to [TARGET_RMS] like every
+ * other layer, infinite and gapless with zero external asset dependency.
+ */
+fun synthesizedAmbienceSource(ambience: Ambience, rate: Int, seed: Long): Source {
+    val make: (Long) -> Source = { s -> rawSynthesizedAmbience(ambience, rate, s) }
+    val gain = calibrate("synth:${ambience.name}", rate, 6, make)
+    val raw = make(seed)
+    return Source { raw.next() * gain }
+}
+
+private fun rawSynthesizedAmbience(ambience: Ambience, rate: Int, seed: Long): Source = when (ambience) {
+    Ambience.OM_HUM -> rawMonasticHum(rate, seed)
+    else -> Source { 0f }
+}
+
+/**
+ * Warm, slowly undulating Buddhist monastic chant / Om drone (136.1 Hz fundamental): two softly
+ * detuned voices, a gentle sub-octave chest hum, natural fifth & vowel overtones modulated by
+ * incommensurate slow breath LFOs (23 s & 37 s), plus a whisper of filtered breath air.
+ */
+private fun rawMonasticHum(rate: Int, seed: Long): Source {
+    val rng = Pcg32.seeded(seed)
+    val air = pink(rng)
+    val airLp = Biquad().lowPass(rate, 580.0)
+    val airHp = Biquad().highPass(rate, 180.0)
+    val warmLp = Biquad().lowPass(rate, 540.0)
+    val dcHp = Biquad().highPass(rate, 35.0)
+
+    val twoPi = 2.0 * kotlin.math.PI
+    val invRate = 1.0 / rate
+    var phSub = (seed % 997) * 0.006
+    var phA = ((seed / 3) % 991) * 0.006
+    var phB = ((seed / 7) % 983) * 0.006
+    var phFifth = 0.0
+    var ph2 = 0.0
+    var ph3 = 0.0
+    var lfoPitch1 = ((seed / 11) % 628) * 0.01
+    var lfoPitch2 = ((seed / 17) % 628) * 0.01
+    var lfoBreath = ((seed / 23) % 628) * 0.01
+    var lfoOvertone = ((seed / 29) % 628) * 0.01
+
+    return Source {
+        // Ultra-slow incommensurate LFOs: organic monastic sway without mechanical repetition.
+        lfoPitch1 += twoPi * 0.043 * invRate; if (lfoPitch1 >= twoPi) lfoPitch1 -= twoPi
+        lfoPitch2 += twoPi * 0.027 * invRate; if (lfoPitch2 >= twoPi) lfoPitch2 -= twoPi
+        lfoBreath += twoPi * 0.068 * invRate; if (lfoBreath >= twoPi) lfoBreath -= twoPi
+        lfoOvertone += twoPi * 0.051 * invRate; if (lfoOvertone >= twoPi) lfoOvertone -= twoPi
+
+        val pitchDrift = 0.42 * kotlin.math.sin(lfoPitch1) + 0.25 * kotlin.math.sin(lfoPitch2)
+        val f0 = 136.1 + pitchDrift
+        val fA = f0 - 0.38
+        val fB = f0 + 0.38
+
+        phSub += twoPi * (f0 * 0.5) * invRate; if (phSub >= twoPi) phSub -= twoPi
+        phA += twoPi * fA * invRate; if (phA >= twoPi) phA -= twoPi
+        phB += twoPi * fB * invRate; if (phB >= twoPi) phB -= twoPi
+        phFifth += twoPi * (f0 * 1.5) * invRate; if (phFifth >= twoPi) phFifth -= twoPi
+        ph2 += twoPi * (f0 * 2.0) * invRate; if (ph2 >= twoPi) ph2 -= twoPi
+        ph3 += twoPi * (f0 * 3.0) * invRate; if (ph3 >= twoPi) ph3 -= twoPi
+
+        val breathEnv = 0.88 + 0.12 * kotlin.math.sin(lfoBreath)
+        val overtoneEnv = 0.055 + 0.045 * (0.5 + 0.5 * kotlin.math.sin(lfoOvertone))
+        val fifthEnv = 0.13 + 0.07 * (0.5 + 0.5 * kotlin.math.cos(lfoPitch2))
+
+        val voice = 0.24 * kotlin.math.sin(phSub) +
+            0.52 * kotlin.math.sin(phA) +
+            0.48 * kotlin.math.sin(phB) +
+            fifthEnv * kotlin.math.sin(phFifth) +
+            0.22 * kotlin.math.sin(ph2) +
+            overtoneEnv * kotlin.math.sin(ph3)
+        val whisper = airHp.process(airLp.process(air.next().toDouble())) * 0.032
+        dcHp.process(warmLp.process(voice * breathEnv + whisper)).toFloat()
+    }
 }

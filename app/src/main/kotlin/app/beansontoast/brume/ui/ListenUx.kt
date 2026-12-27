@@ -122,67 +122,78 @@ fun TonesScreen(
     val (ui, actions) = forMode(all, allActions, Mode.TONES)
     val pager = androidx.compose.foundation.pager.rememberPagerState(initialPage = startPage) { 3 }
     val pitchedProfiles = profiles.filter { !it.deleted && it.range != null }
-    Column(Modifier.fillMaxSize()) {
-        Column(Modifier.weight(1f).then(gutter)) {
-            PagerWords(pager, listOf(stringResource(R.string.tones_page_session), stringResource(R.string.tones_pitch), stringResource(R.string.tones_balance)))
-            androidx.compose.foundation.pager.HorizontalPager(pager, userScrollEnabled = false, verticalAlignment = Alignment.Top,
-                modifier = Modifier.fillMaxWidth().weight(1f).padding(top = 10.dp).then(Modifier.clipToBounds())) { page ->
-                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    when (page) {
-                        0 -> {
-                            ScreenLead(stringResource(R.string.ux_tones_heading) + " · " + stringResource(R.string.ux_tones_session))
-                            NowPlaying(ui, actions, Modifier.padding(top = 4.dp))
-                            QuietLink(
-                                stringResource(R.string.tones_how),
-                                modifier = Modifier.brumeSharedBounds("page_tones_how", androidx.compose.foundation.shape.RoundedCornerShape(12.dp), zIndex = 1f),
-                                onClick = onHow,
-                            )
-                            QuietLink(
-                                stringResource(R.string.finder_entry),
-                                modifier = Modifier.brumeSharedBounds("page_finder", androidx.compose.foundation.shape.RoundedCornerShape(12.dp), zIndex = 1f),
-                                onClick = onFinder,
-                            )
-                        }
-                        1 -> {
-                            if (pitchedProfiles.isNotEmpty()) {
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(
-                                        stringResource(R.string.tones_profiles_label),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    FlowRow(
-                                        Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                                    ) {
-                                        pitchedProfiles.forEach { p ->
-                                            val hz = p.range?.centre ?: return@forEach
-                                            val sideWord = p.side?.let { s ->
-                                                stringResource(
-                                                    when (s) {
-                                                        app.beansontoast.brume.core.finder.Side.LEFT -> R.string.finder_side_left
-                                                        app.beansontoast.brume.core.finder.Side.RIGHT -> R.string.finder_side_right
-                                                        app.beansontoast.brume.core.finder.Side.BOTH -> R.string.finder_side_both
-                                                        app.beansontoast.brume.core.finder.Side.HEAD -> R.string.finder_side_head
-                                                    },
-                                                )
+    var timerSheetOpen by rememberSaveable { mutableStateOf(false) }
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            Column(Modifier.weight(1f).then(gutter)) {
+                PagerWords(pager, listOf(stringResource(R.string.tones_page_session), stringResource(R.string.tones_pitch), stringResource(R.string.tones_balance)))
+                androidx.compose.foundation.pager.HorizontalPager(pager, userScrollEnabled = false, verticalAlignment = Alignment.Top,
+                    modifier = Modifier.fillMaxWidth().weight(1f).padding(top = 10.dp).then(Modifier.clipToBounds())) { page ->
+                    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        when (page) {
+                            0 -> {
+                                ScreenLead(stringResource(R.string.ux_tones_heading) + " · " + stringResource(R.string.ux_tones_session))
+                                NowPlaying(ui, actions, Modifier.padding(top = 4.dp))
+                                QuietLink(
+                                    stringResource(R.string.tones_how),
+                                    modifier = Modifier.brumeSharedBounds("page_tones_how", androidx.compose.foundation.shape.RoundedCornerShape(12.dp), zIndex = 1f),
+                                    onClick = onHow,
+                                )
+                                QuietLink(
+                                    stringResource(R.string.finder_entry),
+                                    modifier = Modifier.brumeSharedBounds("page_finder", androidx.compose.foundation.shape.RoundedCornerShape(12.dp), zIndex = 1f),
+                                    onClick = onFinder,
+                                )
+                            }
+                            1 -> {
+                                if (pitchedProfiles.isNotEmpty()) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text(
+                                            stringResource(R.string.tones_profiles_label),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        FlowRow(
+                                            Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            pitchedProfiles.forEach { p ->
+                                                val hz = p.range?.centre ?: return@forEach
+                                                val sideWord = p.side?.let { s ->
+                                                    stringResource(
+                                                        when (s) {
+                                                            app.beansontoast.brume.core.finder.Side.LEFT -> R.string.finder_side_left
+                                                            app.beansontoast.brume.core.finder.Side.RIGHT -> R.string.finder_side_right
+                                                            app.beansontoast.brume.core.finder.Side.BOTH -> R.string.finder_side_both
+                                                            app.beansontoast.brume.core.finder.Side.HEAD -> R.string.finder_side_head
+                                                        },
+                                                    )
+                                                }
+                                                val label = listOfNotNull(sideWord ?: p.name.takeIf { it.isNotBlank() }, stringResource(R.string.tones_pitch_value, hz)).joinToString(" · ")
+                                                SelectChip(label, ui.tones.pitch == hz, { actions.tones.pitch(hz) })
                                             }
-                                            val label = listOfNotNull(sideWord ?: p.name.takeIf { it.isNotBlank() }, stringResource(R.string.tones_pitch_value, hz)).joinToString(" · ")
-                                            SelectChip(label, ui.tones.pitch == hz, { actions.tones.pitch(hz) })
                                         }
                                     }
                                 }
+                                PitchCard(ui, actions.tones)
+                                ToneLevel(ui, actions.tones)
                             }
-                            PitchCard(ui, actions.tones)
-                            ToneLevel(ui, actions.tones)
+                            else -> TrimsCard(ui, actions.tones, titled = false)
                         }
-                        else -> TrimsCard(ui, actions.tones, titled = false)
                     }
                 }
             }
+            Dock(ui, actions, timerTitle = R.string.ux_session_timer, onTimerClick = { timerSheetOpen = true })
         }
-        Dock(ui, actions, timerTitle = R.string.ux_session_timer)
+        TimerPickerSheet(
+            open = timerSheetOpen,
+            title = stringResource(R.string.ux_session_timer),
+            currentMinutes = ui.timerMinutes,
+            allowOff = true,
+            onSelect = actions.timer,
+            onClose = { timerSheetOpen = false },
+        )
     }
 }
 
@@ -223,7 +234,7 @@ internal fun NowPlaying(ui: PlayerUi, actions: ListenActions, modifier: Modifier
             Slot(stringResource(R.string.ux_tone_kind), stringResource(R.string.tones_pitch_value, ui.tones.pitch), ui.toneLevel, null, null)
         } else {
             ui.sounds.forEach { s ->
-                Slot(stringResource(s.kind()), stringResource(s.label()), ui.level(s), { actions.level(s, it) }, { actions.remove(s) })
+                Slot(stringResource(s.kind()), stringResource(s.label()), ui.level(s), { actions.level(s, it) }, { actions.remove(s) }, sound = s)
             }
             if (ui.mix.isEmpty()) Empty(R.string.mixer_empty)
         }
@@ -232,15 +243,33 @@ internal fun NowPlaying(ui: PlayerUi, actions: ListenActions, modifier: Modifier
 }
 
 /**
- * One layer on one line: its kind, its name, its level written, and Remove; the slider under it.
- * The tone pattern passes no slider: its level lives once, in its own panel.
+ * One layer on one line: its bespoke [SoundGlyph] icon (or kind label for Tones), its name, its
+ * level written, and Remove; the slider under it.
  */
 @Composable
-private fun Slot(kind: String, name: String?, level: Float, onLevel: ((Float) -> Unit)?, onRemove: (() -> Unit)?) {
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(Modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(kind, style = MaterialTheme.typography.labelLarge, color = muted, maxLines = 1,
-            modifier = Modifier.widthIn(min = 76.dp).padding(end = 8.dp))
+private fun Slot(
+    kind: String,
+    name: String?,
+    level: Float,
+    onLevel: ((Float) -> Unit)?,
+    onRemove: (() -> Unit)?,
+    sound: Sound? = null,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val muted = scheme.onSurfaceVariant
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 42.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (sound != null) {
+            SoundGlyph(
+                sound = sound,
+                modifier = Modifier.padding(end = 10.dp).size(32.dp),
+                tint = scheme.onSurface,
+                accent = scheme.primary,
+                discFill = scheme.surfaceContainerLow,
+            )
+        } else {
+            Text(kind, style = MaterialTheme.typography.labelLarge, color = muted, maxLines = 1,
+                modifier = Modifier.widthIn(min = 76.dp).padding(end = 8.dp))
+        }
         Text(name ?: "", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         if (name != null) {
@@ -273,11 +302,12 @@ private fun Empty(@StringRes text: Int) =
     is Sound.Band -> R.string.sound_band_kind
 }
 
-/** The noises, deepest first, then the recordings, as the chips read them. */
+/** The noises, deepest first, then the 12 ambiences (symmetric 4×3 icon grid), then music tracks. */
 private val NOISES: List<Sound> = listOf(NoiseColour.BROWN, NoiseColour.PINK, NoiseColour.GREY, NoiseColour.BLUE, NoiseColour.WHITE).map { Sound.Noise(it) }
 private val RECORDINGS: List<Sound> = listOf(
-    Ambience.RAIN, Ambience.RAIN_TERRACE, Ambience.STORM, Ambience.SEA, Ambience.STREAM, Ambience.WIND,
-    Ambience.BIRDS, Ambience.NIGHT, Ambience.FIRE, Ambience.CAFE, Ambience.TRAIN,
+    Ambience.RAIN, Ambience.RAIN_TERRACE, Ambience.STORM, Ambience.SEA,
+    Ambience.STREAM, Ambience.WIND, Ambience.BIRDS, Ambience.NIGHT,
+    Ambience.FIRE, Ambience.CAFE, Ambience.TRAIN, Ambience.OM_HUM,
 ).map { Sound.Recorded(it) }
 private val MUSIC: List<Sound> = app.beansontoast.brume.playback.FlavorSounds.music.map { Sound.Recorded(it) }
 
@@ -293,8 +323,8 @@ private fun toneWords(tone: Float): String {
 }
 
 /**
- * One layer of the mixer: its name, its level in words and Remove, the level slider, and for a
- * noise its tone, from soft to bright. Rows keep their height whatever the values say.
+ * One layer of the mixer: its icon, its name, its level in words and Remove, the level slider, and
+ * for a noise its tone, from soft to bright. Rows keep their height whatever the values say.
  */
 @Composable
 private fun MixerLayer(ui: PlayerUi, sound: Sound, actions: ListenActions, modifier: Modifier = Modifier) {
@@ -302,7 +332,7 @@ private fun MixerLayer(ui: PlayerUi, sound: Sound, actions: ListenActions, modif
     Column(modifier) {
         // Rows part on a hairline, not on cards: the mix reads as one list (Iris, phase 3).
         Hairline()
-        Slot(stringResource(sound.kind()), name, ui.level(sound), { actions.level(sound, it) }, { actions.remove(sound) })
+        Slot(stringResource(sound.kind()), name, ui.level(sound), { actions.level(sound, it) }, { actions.remove(sound) }, sound = sound)
         if (sound is Sound.Noise) {
             val tone = ui.tone(sound)
             val words = toneWords(tone)
@@ -358,6 +388,7 @@ private fun ChoiceCard(label: String, selected: Boolean, onClick: () -> Unit, mo
 fun SoundsScreen(
     all: PlayerUi, allActions: ListenActions, onBack: () -> Unit, hint: Boolean = false, onHintSeen: () -> Unit = {},
     sheet: SoundsSheet? = null,
+    showMusic: Boolean = true,
 ) {
     val (ui, actions) = forMode(all, allActions, Mode.SOUNDS)
     var open by rememberSaveable { mutableStateOf(sheet) }
@@ -421,7 +452,9 @@ fun SoundsScreen(
                 }
             }
         }
-        QuietSheet(open == SoundsSheet.ADD, { open = null }, stringResource(R.string.mixer_add)) { AddSoundsPager(ui, actions) }
+        QuietSheet(open == SoundsSheet.ADD, { open = null }, stringResource(R.string.mixer_add)) {
+            AddSoundsPager(ui, actions, showMusic = showMusic)
+        }
         QuietSheet(open == SoundsSheet.EARS, { open = null }, stringResource(R.string.balance_title)) {
             EarsRows(ui.balance, ui.output, actions.balance, actions.output)
         }
@@ -471,29 +504,222 @@ private fun MixPages(ui: PlayerUi, actions: ListenActions, modifier: Modifier) {
     }
 }
 
+private enum class SoundGroup { NOISES, RECORDINGS, MUSIC }
+
 /**
- * Every sound to add, in two pages (noises, recordings) named above them: a check and weight on the
- * ones in the mix. A tap adds the sound as a new layer, or takes it out. Both pages keep one height.
+ * Every sound to add, organized into icon-first visual grids (noises, ambiences, optional music):
+ * the bespoke [SoundGlyph] leads every tile so each sound is recognised at a glance, with a corner
+ * check and accent frame when active in the mix.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AddSoundsPager(ui: PlayerUi, actions: ListenActions) {
+private fun AddSoundsPager(ui: PlayerUi, actions: ListenActions, showMusic: Boolean = true) {
     val groups = buildList {
-        add(R.string.mixer_noises to NOISES)
-        add(R.string.mixer_recordings to RECORDINGS)
-        if (MUSIC.isNotEmpty()) add(R.string.mixer_music to MUSIC)
+        add(Triple(SoundGroup.NOISES, R.string.mixer_noises, NOISES))
+        add(Triple(SoundGroup.RECORDINGS, R.string.mixer_recordings, RECORDINGS))
+        if (showMusic && MUSIC.isNotEmpty()) add(Triple(SoundGroup.MUSIC, R.string.mixer_music, MUSIC))
     }
     val pager = rememberPagerState { groups.size }
-    PagerWords(pager, groups.map { stringResource(it.first) })
-    HorizontalPager(pager, Modifier.fillMaxWidth().height(232.dp).padding(top = 8.dp), verticalAlignment = Alignment.Top, pageSpacing = 24.dp,
-        flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = Motion.tween(Motion.CALM))) { page ->
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            groups[page].second.forEach { s ->
-                val on = s in ui.sounds
-                SelectChip(stringResource(s.label()), on, { if (on) actions.remove(s) else actions.add(s) })
+    PagerWords(pager, groups.map { stringResource(it.second) })
+    HorizontalPager(
+        pager,
+        Modifier.fillMaxWidth().height(264.dp).padding(top = 8.dp),
+        verticalAlignment = Alignment.Top,
+        pageSpacing = 24.dp,
+        flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = Motion.tween(Motion.CALM)),
+    ) { page ->
+        val (kind, _, items) = groups[page]
+        when (kind) {
+            SoundGroup.NOISES -> SoundTileGrid(
+                items = items,
+                columns = 3,
+                tileHeight = 96.dp,
+                glyphSize = 36.dp,
+                spacing = 8.dp,
+                ui = ui,
+                actions = actions,
+            )
+            SoundGroup.RECORDINGS -> SoundTileGrid(
+                items = items,
+                columns = 4,
+                tileHeight = 82.dp,
+                glyphSize = 32.dp,
+                spacing = 6.dp,
+                ui = ui,
+                actions = actions,
+            )
+            SoundGroup.MUSIC -> MusicTileRow(items = items, ui = ui, actions = actions)
+        }
+    }
+    Text(
+        stringResource(R.string.listen_guide),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 4.dp),
+    )
+}
+
+@Composable
+private fun SoundTileGrid(
+    items: List<Sound>,
+    columns: Int,
+    tileHeight: androidx.compose.ui.unit.Dp,
+    glyphSize: androidx.compose.ui.unit.Dp,
+    spacing: androidx.compose.ui.unit.Dp,
+    ui: PlayerUi,
+    actions: ListenActions,
+) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(spacing)) {
+        items.chunked(columns).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing)) {
+                row.forEach { sound ->
+                    val on = sound in ui.sounds
+                    SoundTile(
+                        sound = sound,
+                        selected = on,
+                        glyphSize = glyphSize,
+                        modifier = Modifier.weight(1f).height(tileHeight),
+                        onClick = { if (on) actions.remove(sound) else actions.add(sound) },
+                    )
+                }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
-    Text(stringResource(R.string.listen_guide), style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+}
+
+/** Icon-first sound tile: the bespoke glyph is the hero, with a concise label anchored underneath. */
+@Composable
+private fun SoundTile(
+    sound: Sound,
+    selected: Boolean,
+    glyphSize: androidx.compose.ui.unit.Dp,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val pigments = brumePigments()
+    val feedback = app.beansontoast.brume.playback.LocalFeedback.current
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(pigments.tileRadius)
+    val label = stringResource(sound.label())
+    val ink = if (selected) scheme.onPrimaryContainer else scheme.onSurface
+    Box(
+        modifier
+            .clip(shape)
+            .background(if (selected) scheme.primaryContainer.copy(alpha = 0.85f) else scheme.surfaceContainerLowest.copy(alpha = 0.92f))
+            .border(
+                width = if (selected) 1.5.dp else pigments.borderWidth,
+                color = if (selected) scheme.primary else pigments.cardBorder,
+                shape = shape,
+            )
+            .clickable(role = Role.Checkbox) {
+                feedback?.tap()
+                onClick()
+            }
+            .padding(horizontal = 4.dp, vertical = 6.dp),
+    ) {
+        if (selected) {
+            Icon(
+                painterResource(app.beansontoast.design.R.drawable.ic_check),
+                null,
+                tint = scheme.primary,
+                modifier = Modifier.align(Alignment.TopEnd).size(13.dp),
+            )
+        }
+        Column(
+            Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            SoundGlyph(
+                sound = sound,
+                modifier = Modifier.size(glyphSize),
+                tint = ink,
+                accent = scheme.primary,
+            )
+            Text(
+                label,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                ),
+                color = ink,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+    }
+}
+
+/** Spacious visual music cards inside the mixer picker for layering music under ambiences. */
+@Composable
+private fun MusicTileRow(items: List<Sound>, ui: PlayerUi, actions: ListenActions) {
+    val scheme = MaterialTheme.colorScheme
+    val pigments = brumePigments()
+    val feedback = app.beansontoast.brume.playback.LocalFeedback.current
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(pigments.cardRadius)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        items.forEach { sound ->
+            val on = sound in ui.sounds
+            val ambience = (sound as? Sound.Recorded)?.ambience
+            val ink = if (on) scheme.onPrimaryContainer else scheme.onSurface
+            val subInk = if (on) scheme.onPrimaryContainer.copy(alpha = 0.8f) else scheme.onSurfaceVariant
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(152.dp)
+                    .clip(shape)
+                    .background(if (on) scheme.primaryContainer.copy(alpha = 0.85f) else scheme.surfaceContainerLowest.copy(alpha = 0.94f))
+                    .border(if (on) 1.5.dp else pigments.borderWidth, if (on) scheme.primary else pigments.cardBorder, shape)
+                    .clickable(role = Role.Checkbox) {
+                        feedback?.tap()
+                        if (on) actions.remove(sound) else actions.add(sound)
+                    }
+                    .padding(12.dp),
+            ) {
+                if (on) {
+                    Icon(
+                        painterResource(app.beansontoast.design.R.drawable.ic_check),
+                        null,
+                        tint = scheme.primary,
+                        modifier = Modifier.align(Alignment.TopEnd).size(15.dp),
+                    )
+                }
+                Column(
+                    Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    SoundGlyph(
+                        sound = sound,
+                        modifier = Modifier.size(48.dp),
+                        tint = ink,
+                        accent = scheme.primary,
+                        discFill = if (on) scheme.surfaceContainerLowest else scheme.surfaceContainerLow,
+                    )
+                    Text(
+                        stringResource(sound.label()),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
+                        color = ink,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 10.dp),
+                    )
+                    if (ambience != null) {
+                        Text(
+                            stringResource(ambience.musicMood()),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = subInk,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
 }

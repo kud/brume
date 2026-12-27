@@ -116,7 +116,7 @@ fun SoundscapeDiorama(
                     Ambience.BIRDS -> drawBirdsLayer(lvl, slow, medium, ink)
                     Ambience.TRAIN -> drawTrainHorizon(lvl, drift, ink, fine, horizonY)
                     Ambience.WIND -> drawWindLayer(lvl, medium, drift, ink, brass, horizonY)
-                    Ambience.INTROSPECTION -> drawIntrospectionLayer(lvl, slow, medium, ink, brass)
+                    Ambience.OM_HUM, Ambience.INTROSPECTION -> drawIntrospectionLayer(lvl, slow, medium, ink, brass)
                     else -> Unit
                 }
             }

@@ -694,6 +694,12 @@ fun DrawScope.texture(noise: NoiseColour?, ambience: Ambience?, color: Color) {
                 x += 14f * px
             }
         }
+        ambience == Ambience.OM_HUM -> {
+            // Warm deep monastic resonance waves + singing-bowl rim.
+            for (i in 0 until 3) {
+                wave(h * (0.28f + 0.22f * i), h * (0.09f - 0.015f * i), w * 0.72f, i * 1.4f, 0f, w, color.copy(alpha = color.alpha * (1f - 0.16f * i)), 1.6f * px)
+            }
+        }
         ambience == Ambience.KISSATEN -> {
             // Concentric vinyl grooves & gentle tonearm line.
             val cx = w * 0.50f; val cy = h * 0.54f

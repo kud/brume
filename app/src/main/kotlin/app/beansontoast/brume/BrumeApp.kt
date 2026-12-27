@@ -87,6 +87,7 @@ class Settings(context: Context) {
         // New with Calm: on for everyone, including those who had turned Breathe off (they keep that).
         meditation = prefs.getBoolean(MODULE_MEDITATION, true),
         tinnitus = prefs.getBoolean(MODULE_TINNITUS, true),
+        music = prefs.getBoolean(MODULE_MUSIC, true),
     ))
     /** Which modules are on. Listen is always on; it is not a module. */
     val modules: StateFlow<Modules> = _modules
@@ -103,6 +104,7 @@ class Settings(context: Context) {
             .putBoolean(MODULE_BREATH, modules.breath)
             .putBoolean(MODULE_MEDITATION, modules.meditation)
             .putBoolean(MODULE_TINNITUS, modules.tinnitus)
+            .putBoolean(MODULE_MUSIC, modules.music)
             .putLong(MODULES_AT, at).apply()
         _modules.value = modules
     }
@@ -293,6 +295,7 @@ class Settings(context: Context) {
         const val MODULE_BREATH = "module_breath"
         const val MODULE_MEDITATION = "module_meditation"
         const val MODULE_TINNITUS = "module_tinnitus"
+        const val MODULE_MUSIC = "module_music"
         const val TONES_FINDER_PROMPTED = "tones_finder_prompted"
         const val MEDITATION_CHOICE = "meditation_choice"
         const val MEDITATION_MINUTES = "meditation_minutes"
@@ -335,23 +338,32 @@ data class Modules(
     val breath: Boolean = true,
     val meditation: Boolean = true,
     val tinnitus: Boolean = true,
+    val music: Boolean = true,
 ) {
     /** Calm holds Breathe and Meditation: its tab shows while either is on. */
     val calm: Boolean get() = breath || meditation
 
-    fun toWire(): Map<String, Boolean> = mapOf(TONES to tones, BREATH to breath, MEDITATION to meditation, TINNITUS to tinnitus)
+    fun toWire(): Map<String, Boolean> = mapOf(
+        TONES to tones,
+        BREATH to breath,
+        MEDITATION to meditation,
+        TINNITUS to tinnitus,
+        MUSIC to music,
+    )
 
     companion object {
         const val TONES = "TONES"
         const val BREATH = "BREATH"
         const val MEDITATION = "MEDITATION"
         const val TINNITUS = "TINNITUS"
+        const val MUSIC = "MUSIC"
         /** A name missing from the file (an older version wrote it) stays on: an older file never switches anything off. */
         fun fromWire(map: Map<String, Boolean>) = Modules(
             tones = map[TONES] ?: true,
             breath = map[BREATH] ?: true,
             meditation = map[MEDITATION] ?: true,
             tinnitus = map[TINNITUS] ?: true,
+            music = map[MUSIC] ?: true,
         )
     }
 }

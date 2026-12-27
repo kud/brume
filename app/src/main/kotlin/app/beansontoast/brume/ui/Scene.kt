@@ -160,15 +160,24 @@ fun SoloScene(
 ) {
     val density = LocalDensity.current
     var footPx by remember { mutableIntStateOf(0) }
+    var timerSheetOpen by remember { mutableStateOf(false) }
+    val (view, mine) = forMode(ui, actions, if (scene == Scene.TONES) Mode.TONES else Mode.SOUNDS)
     Box(Modifier.fillMaxSize()) {
         ScenePage(scene, ui, actions, onSounds, onTonesSetup, onSuggest, with(density) { PaddingValues(bottom = footPx.toDp()) })
-        val (view, mine) = forMode(ui, actions, if (scene == Scene.TONES) Mode.TONES else Mode.SOUNDS)
         Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { footPx = it.height }
             .padding(bottom = LocalChromeBottom.current).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            TimerWord(view, mine.timer)
+            TimerWord(view, onClick = { timerSheetOpen = true })
             Spacer(Modifier.weight(1f))
             TooLoudWord(actions.tooLoud)
         }
+        TimerPickerSheet(
+            open = timerSheetOpen,
+            title = stringResource(R.string.listen_timer),
+            currentMinutes = view.timerMinutes,
+            allowOff = true,
+            onSelect = mine.timer,
+            onClose = { timerSheetOpen = false },
+        )
     }
 }
 
@@ -296,10 +305,9 @@ private fun MixPillsRow(sounds: List<Sound>, onSounds: () -> Unit) {
     ) {
         shown.forEach { sound ->
             val name = stringResource(sound.label())
-            val thumb: androidx.compose.ui.graphics.drawscope.DrawScope.(Color) -> Unit = when (sound) {
-                is Sound.Noise -> { c -> texture(sound.colour, null, c) }
-                is Sound.Recorded -> { c -> texture(null, sound.ambience, c) }
-                is Sound.Band -> { c -> texture(NoiseColour.GREY, null, c) }
+            val primary = MaterialTheme.colorScheme.primary
+            val thumb: androidx.compose.ui.graphics.drawscope.DrawScope.(Color) -> Unit = { c ->
+                drawSoundGlyph(sound, tint = c, accent = primary)
             }
             Pill(
                 name = name,
@@ -607,24 +615,25 @@ private fun QuietMore(text: String, onClick: () -> Unit) {
     }
 }
 
-/** The timer in a soft ceramic pill: the hourglass and its value; one tap steps Off, 20, 45, 90, Off. */
+/** The timer in a soft ceramic pill: the hourglass and its value; tapping opens [TimerPickerSheet]. */
 @Composable
-private fun TimerWord(ui: PlayerUi, onTimer: (Int?) -> Unit) {
+internal fun TimerWord(ui: PlayerUi, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val pigments = brumePigments()
-    val options = listOf<Int?>(null) + LevelRules.SLEEP_MINUTES
-    val next = options[(options.indexOf(ui.timerMinutes) + 1) % options.size]
+    val feedback = app.beansontoast.brume.playback.LocalFeedback.current
     val value = when {
         ui.playing && ui.timerRemainingMinutes != null -> stringResource(R.string.timer_left, ui.timerRemainingMinutes)
-        ui.timerMinutes == null -> stringResource(R.string.timer_off)
-        else -> stringResource(R.string.timer_minutes, ui.timerMinutes)
+        else -> formatDurationLabel(ui.timerMinutes)
     }
     val title = stringResource(R.string.listen_timer)
     Row(
         Modifier.heightIn(min = 48.dp).clip(CircleShape)
             .background(scheme.surfaceContainerLowest.copy(alpha = 0.88f))
             .border(0.75.dp, pigments.cardBorder, CircleShape)
-            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.timer_change)) { onTimer(next) }
+            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.timer_change)) {
+                feedback?.tap()
+                onClick()
+            }
             .semantics(mergeDescendants = true) { contentDescription = title; stateDescription = value }
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,

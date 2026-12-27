@@ -176,6 +176,7 @@ private val TV_MIX_SOUNDS: List<Sound> = buildList {
     add(Sound.Recorded(Ambience.STREAM))
     add(Sound.Recorded(Ambience.NIGHT))
     add(Sound.Recorded(Ambience.FIRE))
+    add(Sound.Recorded(Ambience.OM_HUM))
     add(Sound.Noise(NoiseColour.BROWN))
     app.beansontoast.brume.playback.FlavorSounds.music.forEach { add(Sound.Recorded(it)) }
 }
@@ -268,14 +269,14 @@ fun BrumeTvRoot(graph: AppGraph, intro: LaunchIntro) {
 
     fun startBreathSession() {
         startUnderneath(breath.sound)
-        if (breath.music) graph.zenMusic.start(LevelRules.gainFor(bellLevel) * 0.85f)
+        if (breath.music) graph.zenMusic.start()
         sessionStartedAt = SystemClock.elapsedRealtime()
         dest = TvDestination.BREATH_SESSION
     }
 
     fun startMeditationSession() {
         startUnderneath(meditation.sound)
-        if (meditation.music) graph.zenMusic.start(LevelRules.gainFor(bellLevel) * 0.85f)
+        if (meditation.music) graph.zenMusic.start()
         sessionStartedAt = SystemClock.elapsedRealtime()
         dest = TvDestination.MEDITATION_SESSION
     }
@@ -462,7 +463,15 @@ fun BrumeTvRoot(graph: AppGraph, intro: LaunchIntro) {
                                         startedAt = sessionStartedAt ?: SystemClock.elapsedRealtime(),
                                         night = night,
                                         onEnd = ::endSession,
-                                        onBell = { graph.bells.ring(Bell.gain(bellLevel, it.strength)) },
+                                        onBell = { ring ->
+                                            val gain = maxOf(Bell.gain(bellLevel, ring.strength), 0.28f * ring.strength).coerceAtMost(0.45f)
+                                            if (ring == app.beansontoast.brume.core.calm.Ring.END) {
+                                                graph.zenMusic.stop()
+                                                graph.bells.ringGentleClose(gain)
+                                            } else {
+                                                graph.bells.ring(gain)
+                                            }
+                                        },
                                         speak = null,
                                         active = dest == TvDestination.MEDITATION_SESSION,
                                     )

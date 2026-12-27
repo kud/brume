@@ -118,8 +118,40 @@ class FitTest(private val case: String) {
             shot { BreathPrelude(BreathSetup(Technique.BOX), safety = false, onStart = {}, onBack = {}) },
             shot { BreathPrelude(BreathSetup(Technique.HUM), safety = false, onStart = {}, onBack = {}) },
         )
+        "music" -> listOf(
+            shot {
+                Framed(stringResource(Fn.MUSIC.title)) {
+                    MusicScreen(
+                        all = PlayerUi(
+                            mix = listOf(MixLayer(Sound.Recorded(Ambience.KISSATEN)), MixLayer(Sound.Recorded(Ambience.CAFE))),
+                            levels = mapOf(Sound.Recorded(Ambience.KISSATEN) to 0.9f, Sound.Recorded(Ambience.CAFE) to 0.3f),
+                            playing = true,
+                            timerMinutes = 35,
+                            timerRemainingMinutes = 30,
+                        ),
+                        allActions = ListenActions(),
+                        onSelectTrack = {},
+                        onToggleTrack = {},
+                        onOpenMixer = {},
+                    )
+                }
+            },
+            shot {
+                Framed(stringResource(Fn.MUSIC.title)) {
+                    TimerPickerSheet(
+                        open = true,
+                        title = stringResource(app.beansontoast.brume.R.string.listen_timer),
+                        currentMinutes = 35,
+                        allowOff = true,
+                        onSelect = {},
+                        onClose = {},
+                    )
+                }
+            },
+        )
         "meditate" -> listOf(
             shot { Framed(stringResource(Fn.MEDITATE.title)) { MeditateScreen(MeditationSetup(), "Bruit rose", Voice.State.IDLE, {}, {}, previewAt = 1.0) } },
+            shot { Framed(stringResource(Fn.MEDITATE.title)) { MeditateScreen(MeditationSetup(Meditation.TIMER, minutes = 25), "Bruit rose", Voice.State.IDLE, {}, {}, previewAt = 1.0) } },
             shot { Framed(stringResource(Fn.MEDITATE.title)) { MeditateScreen(MeditationSetup(), "Bruit rose", Voice.State.MISSING, {}, {}, previewAt = 1.0, options = true) } },
         )
         "mixer" -> listOf(null, SoundsSheet.ADD, SoundsSheet.EARS).map { sheet ->
@@ -238,7 +270,7 @@ class FitTest(private val case: String) {
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
         fun cases() = listOf(
-            "probe", "home", "scenes", "breathe", "prelude", "meditate", "mixer", "tones", "journal", "learn", "topics", "cards",
+            "probe", "home", "scenes", "music", "breathe", "prelude", "meditate", "mixer", "tones", "journal", "learn", "topics", "cards",
             "about", "settings", "finder", "onboarding",
         ).map { arrayOf<Any>(it) }
     }
