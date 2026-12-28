@@ -77,7 +77,8 @@ import kotlin.math.roundToInt
  * Listen and Tones (Iris, 2026-10-31; Erwann chose option B the same day). Listen holds the
  * comfort sounds only; the tone pattern is its own tab, a practice in timed sessions. One plays
  * at a time: starting one stops the other, and Listen says so in a line. Both open on a "now
- * playing" card that names the layers as slots, with their levels and a Remove each; pickers are
+ * playing" card that names the layers as slots, with a Remove each and, when several play together,
+ * a percentage each; pickers are
  * one-of-a-kind choices, marked by a check glyph and weight, never by a colour alone.
  */
 
@@ -96,7 +97,7 @@ internal fun forMode(ui: PlayerUi, actions: ListenActions, mode: Mode): Pair<Pla
         toggle = { if (mine) actions.toggle() else { actions.mode(mode); if (!ui.playing) actions.toggle() } },
         tooLoud = actions.tooLoud, mode = actions.mode, open = actions.open, balance = actions.balance, output = actions.output,
         tones = ToneActions(
-            pitch = { claim(); actions.tones.pitch(it) }, level = actions.tones.level,
+            pitch = { claim(); actions.tones.pitch(it) },
             trim = { i, v -> claim(); actions.tones.trim(i, v) }, match = { claim(); actions.tones.match(it) },
         ),
     )
@@ -104,10 +105,10 @@ internal fun forMode(ui: PlayerUi, actions: ListenActions, mode: Mode): Pair<Pla
 
 /**
  * The Tones tab, one direct screen (Iris, 2026-10-31, after Erwann reversed the path): the session
- * card, a quiet « How it works » that opens its page, then the pitch, the level and the trims, and
+ * card, a quiet « How it works » that opens its page, then the pitch and the trims, and
  * the dock with its session timer. Play is one tap from the tab. No scroll (the no-scroll pass): three
  * pages named by words, as Learn's are, above the dock: the session (its card and the two links),
- * the pitch with the level, and the balance trims.
+ * the pitch, and the balance trims.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -177,7 +178,6 @@ fun TonesScreen(
                                     }
                                 }
                                 PitchCard(ui, actions.tones)
-                                ToneLevel(ui, actions.tones)
                             }
                             else -> TrimsCard(ui, actions.tones, titled = false)
                         }
@@ -209,7 +209,7 @@ private fun QuietLink(text: String, modifier: Modifier = Modifier, onClick: () -
 }
 
 /**
- * What is on, or ready: the two layers as slots, each with its kind, its level and a Remove.
+ * What is on, or ready: the layers as slots, each with its kind and a Remove.
  * An empty slot says so, so "one noise and one nature" is visible before anything is tapped.
  * Playing or ready is told by the heading's words, never by a colour.
  */
@@ -231,10 +231,10 @@ internal fun NowPlaying(ui: PlayerUi, actions: ListenActions, modifier: Modifier
             }
         }
         if (ui.mode == Mode.TONES) {
-            Slot(stringResource(R.string.ux_tone_kind), stringResource(R.string.tones_pitch_value, ui.tones.pitch), ui.toneLevel, null, null)
+            Slot(stringResource(R.string.ux_tone_kind), stringResource(R.string.tones_pitch_value, ui.tones.pitch), null, null, null)
         } else {
             ui.sounds.forEach { s ->
-                Slot(stringResource(s.kind()), stringResource(s.label()), ui.level(s), { actions.level(s, it) }, { actions.remove(s) }, sound = s)
+                Slot(stringResource(s.kind()), stringResource(s.label()), ui.percentage(s), { actions.level(s, it) }, { actions.remove(s) }, sound = s)
             }
             if (ui.mix.isEmpty()) Empty(R.string.mixer_empty)
         }
@@ -243,15 +243,15 @@ internal fun NowPlaying(ui: PlayerUi, actions: ListenActions, modifier: Modifier
 }
 
 /**
- * One layer on one line: its bespoke [SoundGlyph] icon (or kind label for Tones), its name, its
- * level written, and Remove; the slider under it.
+ * One layer on one line: its bespoke [SoundGlyph] icon (or kind label for Tones), its name and
+ * Remove; in a mix, its [percentage] written and the slider under it (null: nothing to balance).
  */
 @Composable
 private fun Slot(
     kind: String,
     name: String?,
-    level: Float,
-    onLevel: ((Float) -> Unit)?,
+    percentage: Float?,
+    onPercentage: ((Float) -> Unit)?,
     onRemove: (() -> Unit)?,
     sound: Sound? = null,
 ) {
@@ -273,7 +273,7 @@ private fun Slot(
         Text(name ?: "", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         if (name != null) {
-            Text(stringResource(R.string.ux_level_short, (level * 20).roundToInt()), style = MaterialTheme.typography.bodyMedium.tabular(), color = muted)
+            if (percentage != null) Text(stringResource(R.string.mix_percentage, (percentage * 100).roundToInt()), style = MaterialTheme.typography.bodyMedium.tabular(), color = muted)
             // Sacha's remove mark, named with the layer for TalkBack ("Remove Pink noise").
             if (onRemove != null) {
                 val label = stringResource(R.string.ux_remove) + " " + name
@@ -283,10 +283,10 @@ private fun Slot(
             }
         }
     }
-    if (name != null && onLevel != null) {
-        val levelText = stringResource(R.string.listen_level, (level * 20).roundToInt())
-        val label = stringResource(R.string.listen_level_label, name)
-        LineSlider(value = level, onValueChange = onLevel, steps = 19,
+    if (name != null && percentage != null && onPercentage != null) {
+        val levelText = stringResource(R.string.mix_percentage, (percentage * 100).roundToInt())
+        val label = stringResource(R.string.mix_percentage_label, name)
+        LineSlider(value = percentage, onValueChange = onPercentage, steps = 19,
             modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).semantics { contentDescription = label; stateDescription = levelText })
     }
 }
@@ -323,7 +323,7 @@ private fun toneWords(tone: Float): String {
 }
 
 /**
- * One layer of the mixer: its icon, its name, its level in words and Remove, the level slider, and
+ * One layer of the mixer: its icon, its name and Remove, its percentage when others play too, and
  * for a noise its tone, from soft to bright. Rows keep their height whatever the values say.
  */
 @Composable
@@ -332,7 +332,7 @@ private fun MixerLayer(ui: PlayerUi, sound: Sound, actions: ListenActions, modif
     Column(modifier) {
         // Rows part on a hairline, not on cards: the mix reads as one list (Iris, phase 3).
         Hairline()
-        Slot(stringResource(sound.kind()), name, ui.level(sound), { actions.level(sound, it) }, { actions.remove(sound) }, sound = sound)
+        Slot(stringResource(sound.kind()), name, ui.percentage(sound), { actions.level(sound, it) }, { actions.remove(sound) }, sound = sound)
         if (sound is Sound.Noise) {
             val tone = ui.tone(sound)
             val words = toneWords(tone)
@@ -464,10 +464,18 @@ fun SoundsScreen(
 /** Which sheet is over the mixer: the sounds to add, or the ears. */
 enum class SoundsSheet { ADD, EARS }
 
-/** A recording's row: its line (48 dp and a little air) and its level slider. */
-private val LAYER = 100.dp
+/** A recording's row: its line (48 dp and a little air). */
+private val LAYER_LINE = 56.dp
+/** The percentage's slider, in a mix. */
+private val LAYER_PERCENTAGE = 44.dp
 /** A noise adds its tone line and slider. */
-private val LAYER_NOISE = 176.dp
+private val LAYER_TONE = 76.dp
+
+/** Null when the sound is alone: at full, with nothing to balance it against. */
+private fun PlayerUi.percentage(sound: Sound): Float? = if (balanced) level(sound) else null
+
+private fun PlayerUi.rowHeight(sound: Sound) =
+    LAYER_LINE + (if (balanced) LAYER_PERCENTAGE else 0.dp) + (if (sound is Sound.Noise) LAYER_TONE else 0.dp)
 
 /**
  * The layers in pages that fit the frame left between the title and the buttons: a heading with
@@ -479,7 +487,7 @@ private fun MixPages(ui: PlayerUi, actions: ListenActions, modifier: Modifier) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val headRow = 56.dp
         val sounds = ui.sounds
-        val pages = pagesOf(sounds.map { (if (it is Sound.Noise) LAYER_NOISE else LAYER).value.roundToInt() }, (maxHeight - headRow).value.toInt())
+        val pages = pagesOf(sounds.map { ui.rowHeight(it).value.roundToInt() }, (maxHeight - headRow).value.toInt())
         val pager = rememberPagerState { pages.size.coerceAtLeast(1) }
         SettleTick(pager)
         Column(Modifier.fillMaxSize()) {
@@ -496,7 +504,7 @@ private fun MixPages(ui: PlayerUi, actions: ListenActions, modifier: Modifier) {
                 Column(Modifier.fillMaxSize()) {
                     pages.getOrNull(page)?.forEach { i ->
                         val s = sounds[i]
-                        MixerLayer(ui, s, actions, Modifier.height(if (s is Sound.Noise) LAYER_NOISE else LAYER))
+                        MixerLayer(ui, s, actions, Modifier.height(ui.rowHeight(s)))
                     }
                 }
             }

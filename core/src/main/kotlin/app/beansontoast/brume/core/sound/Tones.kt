@@ -30,8 +30,12 @@ object TonePattern {
     const val PITCH_MAX = 14_000
     const val DEFAULT_PITCH = 4_000
 
-    /** Tones are a quieter layer than noise: they start low on the same slider. */
-    const val DEFAULT_LEVEL = 0.15f
+    /**
+     * The pattern's one level, about 12.5 dB under a noise at full. At equal power a pure tone sounds
+     * louder and sharper than a noise: weighted for the ear (A), the worst of these pitches stands
+     * 12.5 dB over brown noise, the softest of the noises. This brings them level (`TonesTest`).
+     */
+    const val LEVEL = 0.7f
 
     /** Peak of a single tone before the level: its RMS while sounding equals [TARGET_RMS]. */
     val AMPLITUDE = (TARGET_RMS * sqrt(2.0)).toFloat()

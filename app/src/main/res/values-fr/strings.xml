@@ -11,8 +11,7 @@
     <string name="noise_blue">Bleu</string>
     <string name="nature_rain">Pluie</string>
     <string name="nature_wind">Vent</string>
-    <string name="listen_level">Niveau %1$d sur 20</string>
-    <string name="listen_level_label">Niveau : %1$s</string>
+    <string name="mix_percentage_label">%1$s dans le mélange</string>
     <string name="listen_timer">Minuterie</string>
     <string name="timer_off">Désactivée</string>
     <string name="timer_minutes">%1$d min</string>
@@ -20,7 +19,7 @@
     <string name="action_pause">Pause</string>
     <string name="action_pick">Choisir un son</string>
     <string name="action_too_loud">Trop fort</string>
-    <string name="status_too_loud">Arrêté. Le prochain départ sera plus doux.</string>
+    <string name="status_too_loud">Arrêté. Baissez le volume avant de reprendre.</string>
     <string name="status_route">En pause : le casque ou le haut-parleur a changé.</string>
     <string name="status_focus">En pause : une autre application joue.</string>
     <string name="status_timer">La minuterie est terminée.</string>
@@ -87,7 +86,6 @@
     <string name="tones_pitch_up">Monter un peu la hauteur</string>
     <string name="tones_match">Ton de repère</string>
     <string name="tones_match_summary">Un ton continu à la hauteur réglée, au lieu du motif</string>
-    <string name="tones_level_label">Niveau des tons</string>
     <string name="tones_balance">Équilibre</string>
     <string name="tones_balance_help">Égalisez les quatre tons pour qu\'aucun ne ressorte.</string>
     <string name="tones_trim">Ton %1$d · %2$,d Hz · %3$d %%</string>
@@ -100,7 +98,7 @@
     <string name="ux_tones_session">ACRN · une pratique en séances minutées, seule, jamais par-dessus d\'autres sons.</string>
     <string name="ux_session_timer">Séance</string>
     <string name="ux_tone_kind">Motif de tons</string>
-    <string name="ux_level_short">%1$d/20</string>
+    <string name="mix_percentage">%1$d\u00a0%%</string>
     <string name="play_state_playing">En lecture</string>
 
     <!-- L'introduction (Iris, 2026-10-31) -->
@@ -109,10 +107,10 @@
     <string name="intro_back">Retour</string>
     <string name="intro_step">%1$d sur %2$d</string>
     <string name="intro_safe_title">Écouter sans risque</string>
-    <string name="intro_safe_level">Gardez le niveau juste sous vos acouphènes, jamais au-dessus. Ils doivent se fondre dans le son, encore un peu là.</string>
+    <string name="intro_safe_level">Réglez le volume juste sous vos acouphènes, jamais au-dessus. Ils doivent se fondre dans le son, encore un peu là.</string>
     <string name="intro_safe_fade">Chaque lecture démarre en douceur, depuis le silence.</string>
-    <string name="intro_safe_too_loud">Au moindre doute, « Trop fort » coupe tout d\'un coup, et la lecture suivante démarre plus bas.</string>
-    <string name="intro_safe_volume">Brume ne change jamais le volume du téléphone. C\'est vous qui le réglez.</string>
+    <string name="intro_safe_too_loud">Au moindre doute, « Trop fort » coupe tout d\'un coup.</string>
+    <string name="intro_safe_volume">Les touches de volume règlent le son de Brume. Brume ne change jamais le volume.</string>
     <string name="intro_doctor_intro">Brume ne peut pas dire ce qui se cache derrière vos acouphènes. Un médecin, si. Consultez si l\'un de ces points vous concerne :</string>
     <string name="intro_hearing_title">D\'abord, un bilan auditif</string>
     <string name="intro_hearing">Si vous n\'en avez pas fait, un bilan auditif est la meilleure première étape. Votre médecin, un ORL ou un audioprothésiste peut le faire.</string>
@@ -249,7 +247,7 @@
     <string name="learn_c2_3_try">Régler le son juste en dessous de l\'acouphène, pour qu\'ils se mêlent.</string>
     <string name="learn_c2_4_title">Mêler le son plutôt que tout couvrir</string>
     <string name="learn_c2_4_body">Couvrir totalement l\'acouphène peut faire du bien un soir difficile, mais couper un son fort accentue souvent le contraste ensuite. Beaucoup de spécialistes suggèrent un « point de mélange » plus doux : assez présent pour adoucir le silence, assez bas pour que l\'acouphène reste discret et sans urgence.</string>
-    <string name="learn_c2_4_try">Baissez Brume jusqu\'à ce que le son de fond se place juste sous votre acouphène, à un volume doux facile à oublier.</string>
+    <string name="learn_c2_4_try">Baissez le volume jusqu\'à ce que le son de fond se place juste sous votre acouphène, doux et facile à oublier.</string>
     <string name="learn_c2_5_title">Carnet de la recherche (fin 2026)</string>
     <string name="learn_c2_5_body">La recherche avance, lentement et de façon inégale. La stimulation bimodale son-langue (Lenire) dispose de données en vie réelle, avec un coût élevé et de bons résultats aussi dans le groupe son seul. Un essai contrôlé son-peau de l\'Université du Michigan (2023) est encourageant, mais reste non autorisé fin 2026. Les séquences de tons ACRN n\'ont pas dépassé le placebo dans RESET2.</string>
     <string name="learn_c2_5_try">Face à une annonce enthousiaste, demandez-vous : y avait-il un groupe factice, combien de participants, et l\'étude est-elle indépendante ? Ne mettez pas votre vie en pause en attendant un appareil futur.</string>
@@ -374,15 +372,10 @@
     <string name="scene_suggest_open">Une suggestion · sans minuterie</string>
     <string name="scene_suggest_play">Lancer cette suggestion</string>
     <string name="scene_choose_other">Choisir d\'autres sons</string>
-    <string name="scene_volume_hint">Glissez vers le haut ou le bas pour le volume</string>
     <string name="volume_0">très doux</string>
     <string name="volume_1">doux</string>
     <string name="volume_2">moyen</string>
     <string name="volume_3">fort</string>
-    <string name="volume_4">très fort</string>
-    <string name="volume_label">Volume</string>
-    <string name="volume_up">Plus fort</string>
-    <string name="volume_down">Plus doux</string>
     <string name="scene_mix_and">%1$s + %2$s</string>
     <string name="scene_sleep_mix">Ambiance nuit</string>
     <string name="scene_settle_mix">Ambiance calme</string>
@@ -392,8 +385,8 @@
     <string name="scene_add">Ajouter ou changer un son</string>
     <string name="scene_in_mix">%1$s, dans le mélange. Changer les sons</string>
     <string name="scene_sounds">Sons</string>
-    <string name="scene_sounds_hint">Superposez autant de sons que vous voulez, chacun à son niveau.</string>
-    <string name="scene_tones_setup">Hauteur et niveaux</string>
+    <string name="scene_sounds_hint">Superposez autant de sons que vous voulez, et dosez-les, chacun à son pourcentage.</string>
+    <string name="scene_tones_setup">Hauteur et équilibre</string>
     <string name="scene_start">Commencer</string>
     <string name="scene_minutes">%1$d min</string>
 
@@ -439,7 +432,7 @@
     <string name="db_aeroplane">Avion à réaction au décollage</string>
     <string name="db_rocket">Décollage d’une fusée, à 1,5 km</string>
     <string name="learn_library">Bibliothèque</string>
-    <string name="picker_hint">Mélangez les sons de votre choix, chacun à son niveau : un bruit pour fondre, un lieu où être.</string>
+    <string name="picker_hint">Mélangez les sons de votre choix, chacun à son pourcentage : un bruit pour fondre, un lieu où être.</string>
     <string name="breath_long">Souffle long</string>
     <string name="breath_sigh">Soupir cyclique</string>
     <string name="breath_box">Respiration carrée</string>

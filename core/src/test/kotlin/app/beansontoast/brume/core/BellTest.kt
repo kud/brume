@@ -1,7 +1,6 @@
 package app.beansontoast.brume.core
 
 import app.beansontoast.brume.core.sound.Bell
-import app.beansontoast.brume.core.sound.LevelRules
 import kotlin.math.abs
 import org.junit.Test
 
@@ -24,10 +23,4 @@ class BellTest {
         assertTrue(peaks.zipWithNext().all { (a, b) -> b >= a * 0.98f }, "$peaks")
     }
 
-    @Test fun `a bell is never louder than the session`() {
-        listOf(0f, 0.2f, LevelRules.DEFAULT_LEVEL, 0.9f, 1f).forEach { level ->
-            val session = LevelRules.gainFor(LevelRules.clampLevel(level))
-            listOf(0f, 0.6f, 1f, 3f).forEach { s -> assertTrue(Bell.gain(level, s) <= session + 1e-6f) }
-        }
-    }
 }

@@ -33,11 +33,4 @@ object Bell {
         val peak = raw.maxOf { abs(it) }.takeIf { it > 0 } ?: 1.0
         return FloatArray(n) { (raw[it] / peak * gain).toFloat() }
     }
-
-    /**
-     * The bell's gain: the session's own level (the sound under it, or the listening level when
-     * nothing plays) times the ring's [strength], so a bell is never louder than the session.
-     */
-    fun gain(sessionLevel: Float, strength: Float): Float =
-        LevelRules.gainFor(LevelRules.clampLevel(sessionLevel)) * strength.coerceIn(0f, 1f)
 }

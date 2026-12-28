@@ -1,6 +1,6 @@
 # ADR 0002: Left/right balance, kept per output device
 
-- Status: accepted (Maya, 2026-10-31)
+- Status: accepted (Maya, 2026-10-31). Its levels per output are replaced by ADR 0004 (2026-12-28): outputs keep their balance only.
 - Context: Erwann, 2026-10-31: « On devrait pouvoir choisir la balance aussi, gauche droite », then « Trouve toutes les bonnes idées à ce sujet, et le fait de pouvoir se connecter en Bluetooth à un autre headphone ». One-sided tinnitus is common, and r4ai's ACRN app has a pan control.
 
 ## Decision

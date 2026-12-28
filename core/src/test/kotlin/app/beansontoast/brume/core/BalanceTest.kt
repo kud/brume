@@ -15,7 +15,7 @@ class BalanceTest {
 
     private fun engine(mode: SoundEngine.Mode = SoundEngine.Mode.SOUNDS) = SoundEngine(RATE, 7).apply {
         post(Command.Add(PINK, 0.8f)); post(Command.Add(RAIN, 0.8f, loop = testLoop()))
-        post(Command.Tones(ToneSettings())); post(Command.ToneLevel(0.8f)); post(Command.Play(mode))
+        post(Command.Tones(ToneSettings())); post(Command.Play(mode))
         post(Command.Start)
     }
 

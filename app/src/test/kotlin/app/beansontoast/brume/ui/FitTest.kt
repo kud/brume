@@ -66,7 +66,7 @@ class FitTest(private val case: String) {
         levels = mapOf(Sound.Noise(NoiseColour.PINK) to 0.3f, Sound.Recorded(Ambience.RAIN) to 0.5f, Sound.Recorded(Ambience.CAFE) to 0.2f),
         playing = true, timerMinutes = 45, timerRemainingMinutes = 38,
     )
-    private val tones = PlayerUi(mode = SoundEngine.Mode.TONES, tones = ToneSettings(pitch = 6200, trims = listOf(1f, 0.85f, 0.7f, 0.6f)), toneLevel = 0.2f,
+    private val tones = PlayerUi(mode = SoundEngine.Mode.TONES, tones = ToneSettings(pitch = 6200, trims = listOf(1f, 0.85f, 0.7f, 0.6f)),
         playing = true, timerMinutes = 20, timerRemainingMinutes = 12)
     private val week = listOf(
         CheckIn("2026-01-20", 5, 3, "Soirée calme, pluie basse.\n#poor-sleep"),

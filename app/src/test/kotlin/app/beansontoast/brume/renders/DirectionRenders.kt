@@ -51,7 +51,7 @@ class DirectionRenders(private val shot: String) {
     private val mix = PlayerUi(NoiseColour.BROWN, Ambience.RAIN, 0.3f, 0.45f)
     private val box = BreathSetup(technique = Technique.BOX)
     private val tonesUi = PlayerUi(mode = app.beansontoast.brume.core.sound.SoundEngine.Mode.TONES,
-        tones = app.beansontoast.brume.core.sound.ToneSettings(pitch = 6200, trims = listOf(1f, 0.85f, 0.7f, 0.6f)), toneLevel = 0.2f,
+        tones = app.beansontoast.brume.core.sound.ToneSettings(pitch = 6200, trims = listOf(1f, 0.85f, 0.7f, 0.6f)),
         playing = true, timerMinutes = 20, timerRemainingMinutes = 12)
 
     @Test fun render() {

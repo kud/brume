@@ -20,7 +20,6 @@ import app.beansontoast.brume.core.sound.SoundEngine.Command
 import app.beansontoast.brume.core.sound.SoundEngine.Mode
 import app.beansontoast.brume.core.sound.TonePattern
 import app.beansontoast.brume.core.sound.ToneSettings
-import app.beansontoast.brume.core.sound.TvLevels
 import app.beansontoast.brume.data.Journal
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,7 +38,7 @@ enum class Status { TOO_LOUD, ROUTE, FOCUS, TIMER }
 data class PlayerUi(
     /** The mix: any number of layers, each sound at most once, in the order they were added. */
     val mix: List<MixLayer> = listOf(MixLayer(Sound.Noise(NoiseColour.PINK))),
-    /** Each layer's level, for the output in use. Per output device, on this phone only: never synced. */
+    /** Each sound's percentage, 0..1, heard only while several play together. On this phone only: never synced. */
     val levels: Map<Sound, Float> = emptyMap(),
     val playing: Boolean = false,
     val timerMinutes: Int? = null,
@@ -47,7 +46,6 @@ data class PlayerUi(
     val status: Status? = null,
     val mode: Mode = Mode.SOUNDS,
     val tones: ToneSettings = ToneSettings(),
-    val toneLevel: Float = TonePattern.DEFAULT_LEVEL,
     /** -1 left only .. 0 centre .. +1 right only; see [Balance]. Per output device, never synced. */
     val balance: Float = Balance.CENTRE,
     /** Where the sound plays now; null until the first read. */
@@ -56,18 +54,21 @@ data class PlayerUi(
     /** The two-layer form the renders and older screens were written against. */
     constructor(
         noise: NoiseColour?, ambience: Ambience?,
-        noiseLevel: Float = LevelRules.DEFAULT_LEVEL, ambienceLevel: Float = LevelRules.DEFAULT_LEVEL,
+        noiseLevel: Float = LevelRules.FULL, ambienceLevel: Float = LevelRules.FULL,
         playing: Boolean = false, timerMinutes: Int? = null, timerRemainingMinutes: Int? = null, status: Status? = null,
-        mode: Mode = Mode.SOUNDS, tones: ToneSettings = ToneSettings(), toneLevel: Float = TonePattern.DEFAULT_LEVEL,
+        mode: Mode = Mode.SOUNDS, tones: ToneSettings = ToneSettings(),
         balance: Float = Balance.CENTRE, output: Output? = null,
     ) : this(
         listOfNotNull(noise?.let { MixLayer(Sound.Noise(it)) }, ambience?.let { MixLayer(Sound.Recorded(it)) }),
         listOfNotNull(noise?.let { Sound.Noise(it) to noiseLevel }, ambience?.let { Sound.Recorded(it) to ambienceLevel }).toMap(),
-        playing, timerMinutes, timerRemainingMinutes, status, mode, tones, toneLevel, balance, output,
+        playing, timerMinutes, timerRemainingMinutes, status, mode, tones, balance, output,
     )
 
     val sounds: List<Sound> get() = mix.map { it.sound }
-    fun level(sound: Sound): Float = levels[sound] ?: LevelRules.DEFAULT_LEVEL
+    /** Percentages balance sounds against each other: with one sound there is nothing to set. */
+    val balanced: Boolean get() = mix.size > 1
+    /** The level a sound plays at: its percentage in a mix, full when it is alone. */
+    fun level(sound: Sound): Float = if (balanced) levels[sound] ?: LevelRules.FULL else LevelRules.FULL
     fun tone(sound: Sound): Float = mix.firstOrNull { it.sound == sound }?.tone ?: Tone.DEFAULT
     /** The first noise and the first recording, for the art and the texture that draw one of each. */
     val noise: NoiseColour? get() = sounds.firstNotNullOfOrNull { (it as? Sound.Noise)?.colour }
@@ -77,21 +78,21 @@ data class PlayerUi(
 
 /**
  * The app side of the sound: holds the user's choices, drives [SoundEngine] and starts the
- * foreground service that pumps it. It never touches the system volume.
+ * foreground service that pumps it. It never touches the system volume, which alone sets the loudness.
  */
 class Player(
     private val context: Context,
     private val journal: Journal,
     private val scope: CoroutineScope,
     /**
-     * On a television every sound plays at [TvLevels.SOUND] and the television or soundbar sets the
-     * loudness. Stored levels are neither used nor written. The tones have no television screen, so
-     * Play always means the mix shown there.
+     * A television has no sliders, so every sound plays at 100 % there; percentages set on the phone
+     * screens are neither used nor written. The tones have no television screen, so Play always means
+     * the mix shown there.
      */
     private val television: Boolean = false,
 ) {
     private val prefs = context.getSharedPreferences("player", Context.MODE_PRIVATE)
-    /** Balance and levels per output device (ADR 0002). On this phone only: levels never sync. */
+    /** Left/right balance per output device (ADR 0002). On this phone only. */
     private val outputs = context.getSharedPreferences("outputs", Context.MODE_PRIVATE)
     /** A device that arrived while sound played: its settings wait for the stop. */
     private var pendingOutput: Output? = null
@@ -100,7 +101,6 @@ class Player(
         rate = context.getSystemService(AudioManager::class.java)
             ?.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)?.toIntOrNull() ?: 48_000,
         seed = System.nanoTime(),
-        headroomFollowsFades = television,
     )
 
     private val _ui = MutableStateFlow(load())
@@ -111,10 +111,17 @@ class Player(
     @Volatile private var pendingEnd: EndedBy? = null
     private var ticker: Job? = null
 
+    /**
+     * Levels from before percentages mean this phone played softer until now: the first start at full
+     * rises slowly, once it has been heard through, never again.
+     */
+    private var firstAtFull = !prefs.getBoolean(HEARD_AT_FULL, false) &&
+        prefs.all.keys.any { it.startsWith(LEVEL) || it == NOISE_LEVEL || it == AMBIENCE_LEVEL }
+
     init {
         val ui = _ui.value
         ui.mix.forEach { post(it, ui.level(it.sound)) }
-        engine.post(Command.Tones(ui.tones)); engine.post(Command.ToneLevel(ui.toneLevel)); engine.post(Command.Play(ui.mode))
+        engine.post(Command.Tones(ui.tones)); engine.post(Command.Play(ui.mode))
         engine.post(Command.Balance(ui.balance))
     }
 
@@ -124,64 +131,45 @@ class Player(
     }
 
     /**
-     * The output changed. Its own balance and levels come back, or, for a device never seen, the
-     * current balance with each level at most the soft default. Never while sound plays: a level only
-     * changes on a user action, so they wait for the stop (the service pauses on any device change).
+     * The output changed. Its own balance comes back, or, for a device never seen, the current one
+     * stays. Never while sound plays: it waits for the stop (the service pauses on any device change).
      */
     fun onOutput(output: Output) {
         val was = _ui.value.output
         if (was?.key == output.key) return
-        if (was == null) {
-            if (outputs.contains("${output.key}|balance")) useOutput(output)
-            else { _ui.update { it.copy(output = output) }; save(output) }
-            return
-        }
-        if (_ui.value.playing) { pendingOutput = output; return }
+        if (was != null && _ui.value.playing) { pendingOutput = output; return }
         useOutput(output)
     }
 
     private fun useOutput(output: Output) {
-        val key = output.key
-        val known = outputs.contains("$key|balance")
-        fun level(name: String, current: Float) =
-            if (known) LevelRules.clampLevel(outputs.getFloat("$key|$name", current)) else minOf(current, LevelRules.DEFAULT_LEVEL)
-        change {
-            it.copy(
-                output = output,
-                levels = it.sounds.associateWith { s -> if (television) TvLevels.SOUND else deviceLevel(key, s) ?: if (known) it.level(s) else minOf(it.level(s), LevelRules.DEFAULT_LEVEL) },
-                toneLevel = level("tone", it.toneLevel),
-                balance = if (known) Balance.snap(outputs.getFloat("$key|balance", it.balance)) else it.balance,
-            )
-        }
-        val ui = _ui.value
-        ui.sounds.forEach { engine.post(Command.Level(it, ui.level(it))) }
-        engine.post(Command.ToneLevel(ui.toneLevel)); engine.post(Command.Balance(ui.balance))
-    }
-
-    /**
-     * A sound's level stored for one output device. Before the mixer each device kept one "noise"
-     * and one "ambience" level; a sound with no level of its own takes its old slot's.
-     */
-    private fun deviceLevel(device: String, sound: Sound): Float? {
-        val own = "$device|${sound.key}"
-        val legacy = "$device|" + if (sound is Sound.Noise) "noise" else "ambience"
-        return when {
-            outputs.contains(own) -> outputs.getFloat(own, LevelRules.DEFAULT_LEVEL)
-            outputs.contains(legacy) -> outputs.getFloat(legacy, LevelRules.DEFAULT_LEVEL)
-            else -> null
-        }?.let(LevelRules::clampLevel)
+        val key = "${output.key}|balance"
+        change { it.copy(output = output, balance = if (outputs.contains(key)) Balance.snap(outputs.getFloat(key, it.balance)) else it.balance) }
+        engine.post(Command.Balance(_ui.value.balance))
     }
 
     private fun save(output: Output?) {
         val key = output?.key ?: return
-        val ui = _ui.value
-        val edit = outputs.edit()
-        if (!television) ui.levels.forEach { (sound, level) -> edit.putFloat("$key|${sound.key}", level) }
-        edit.putFloat("$key|tone", ui.toneLevel).putFloat("$key|balance", ui.balance).apply()
+        outputs.edit().putFloat("$key|balance", _ui.value.balance).apply()
+    }
+
+    /** The percentages kept for [sounds]; those never set come from the levels stored before them. */
+    private fun percentages(sounds: List<Sound>): Map<Sound, Float> {
+        if (television) return sounds.associateWith { LevelRules.FULL }
+        fun stored(key: String) = if (prefs.contains(key)) LevelRules.clampLevel(prefs.getFloat(key, LevelRules.FULL)) else null
+        val set = sounds.mapNotNull { s -> stored(PERCENT + s.key)?.let { s to it } }.toMap()
+        val old = sounds.associateWith { s -> stored(LEVEL + s.key) ?: stored(if (s is Sound.Noise) NOISE_LEVEL else AMBIENCE_LEVEL) }
+        if (old.values.all { it == null }) return sounds.associateWith { set[it] ?: LevelRules.FULL }
+        return LevelRules.percentages(old.mapValues { it.value ?: LevelRules.OLD_DEFAULT }, set)
+    }
+
+    /** From several sounds to one, or back: whoever's level changed glides there, never a jump. */
+    private fun rebalance(before: PlayerUi) {
+        val now = _ui.value
+        now.sounds.filter { it in before.sounds && now.level(it) != before.level(it) }
+            .forEach { engine.post(Command.Level(it, now.level(it), LevelRules.FADE_IN_SECONDS)) }
     }
 
     fun selectMode(mode: Mode) { change { it.copy(mode = mode) }; engine.post(Command.Play(mode)) }
-    fun setToneLevel(level: Float) { change { it.copy(toneLevel = LevelRules.clampLevel(level)) }; engine.post(Command.ToneLevel(level)) }
     fun setPitch(hz: Int) = tones { it.copy(pitch = TonePattern.clampPitch(hz)) }
     fun setTrim(tone: Int, trim: Float) = tones { t -> t.copy(trims = t.trims.mapIndexed { i, v -> if (i == tone) trim.coerceIn(0f, 1f) else v }) }
     fun setMatch(match: Boolean) = tones { it.copy(match = match) }
@@ -233,27 +221,32 @@ class Player(
         }
     }
 
-    /** A new layer, at this output's level for it, or at most the soft default: adding never startles. Full on a television, faded in like any. */
+    /** A new sound, at 100 %: it fades in, and never touches another's percentage. */
     fun add(sound: Sound) {
-        if (sound in _ui.value.sounds) return
-        val level = if (television) TvLevels.SOUND else _ui.value.output?.key?.let { deviceLevel(it, sound) } ?: prefs.getFloat(LEVEL + sound.key, LevelRules.DEFAULT_LEVEL).coerceAtMost(LevelRules.DEFAULT_LEVEL)
-        change { it.copy(mix = it.mix + MixLayer(sound), levels = it.levels + (sound to level)) }
-        post(MixLayer(sound), level)
+        val before = _ui.value
+        if (sound in before.sounds) return
+        change { it.copy(mix = it.mix + MixLayer(sound), levels = it.levels + (sound to LevelRules.FULL)) }
+        if (!television) prefs.edit().putFloat(PERCENT + sound.key, LevelRules.FULL).apply()
+        post(MixLayer(sound), _ui.value.level(sound))
+        rebalance(before)
     }
 
     fun remove(sound: Sound) {
-        removeLayer(sound)
+        val before = _ui.value
+        change { it.copy(mix = it.mix.filterNot { l -> l.sound == sound }, levels = it.levels - sound) }
+        drop(sound)
+        rebalance(before)
         pauseIfSilent()
     }
 
-    private fun removeLayer(sound: Sound) {
-        change { it.copy(mix = it.mix.filterNot { l -> l.sound == sound }, levels = it.levels - sound) }
+    private fun drop(sound: Sound) {
         engine.post(Command.Remove(sound))
         (sound as? Sound.Recorded)?.let { loops.remove(it.ambience) }
     }
 
+    /** A sound's percentage. It moves that sound alone, and only while there is another to balance. */
     fun setLevel(sound: Sound, level: Float) {
-        if (television || sound !in _ui.value.sounds) return
+        if (television || !_ui.value.balanced || sound !in _ui.value.sounds) return
         val l = LevelRules.clampLevel(level)
         change { it.copy(levels = it.levels + (sound to l)) }
         engine.post(Command.Level(sound, l))
@@ -267,12 +260,15 @@ class Player(
 
     /** A scene's mix comes back: what is new fades in, what is not in it fades out, the rest plays on. */
     fun setMix(layers: List<MixLayer>) {
+        val before = _ui.value
+        val sounds = layers.map { it.sound }
+        change { it.copy(mix = layers, levels = percentages(sounds)) }
+        before.sounds.filterNot { it in sounds }.forEach(::drop)
         layers.forEach { layer ->
-            if (layer.sound !in _ui.value.sounds) add(layer.sound)
-            if (layer.tone != _ui.value.tone(layer.sound)) setTone(layer.sound, layer.tone)
+            if (layer.sound !in before.sounds) post(layer, _ui.value.level(layer.sound))
+            else if (layer.tone != before.tone(layer.sound)) setTone(layer.sound, layer.tone)
         }
-        val wanted = layers.map { it.sound }.toSet()
-        _ui.value.sounds.filterNot { it in wanted }.forEach(::removeLayer)
+        rebalance(before)
         pauseIfSilent()
     }
 
@@ -291,7 +287,7 @@ class Player(
         if (!ui.hasSound) return
         pendingEnd = null
         engine.post(Command.Timer(ui.timerMinutes))
-        engine.post(Command.Start)
+        engine.post(if (firstAtFull) Command.StartSlowly(LevelRules.FIRST_FULL_FADE_SECONDS) else Command.Start)
         if (!ui.playing) { sessionStartedAt = System.currentTimeMillis(); sessionStartFrames = engine.playedFrames }
         _ui.update { it.copy(playing = true, status = null, timerRemainingMinutes = it.timerMinutes) }
         ContextCompat.startForegroundService(context, Intent(context, PlaybackService::class.java))
@@ -304,16 +300,10 @@ class Player(
         engine.post(Command.Pause)
     }
 
-    /** Cuts to silence at once, and lowers each layer one step for the next start (never on a television). */
+    /** Cuts to silence at once. The next start fades in, as every start does. */
     fun tooLoud() {
         pendingEnd = EndedBy.TOO_LOUD
         engine.post(Command.TooLoud)
-        if (television) return
-        change {
-            it.copy(levels = it.levels.mapValues { (_, l) -> LevelRules.afterTooLoud(l) }, toneLevel = LevelRules.afterTooLoud(it.toneLevel))
-        }
-        _ui.value.levels.forEach { (s, l) -> engine.post(Command.Level(s, l)) }
-        engine.post(Command.ToneLevel(_ui.value.toneLevel))
     }
 
     /** Called on the main thread by the service once the engine has gone silent. */
@@ -338,7 +328,7 @@ class Player(
             // The log keeps its two columns: every noise in the first, every recording in the second,
             // joined by "+", each with the loudest level of its group.
             noise = if (tones) TONE_PATTERN else (noises.map { it.colour.name } + bands.map { "BAND" }).joinToString("+").ifEmpty { null },
-            noiseLevel = if (tones) ui.toneLevel else (noises + bands).maxOfOrNull { ui.level(it) },
+            noiseLevel = if (tones) TonePattern.LEVEL else (noises + bands).maxOfOrNull { ui.level(it) },
             ambience = if (tones) null else recorded.joinToString("+") { it.ambience.name }.ifEmpty { null },
             ambienceLevel = if (tones) null else recorded.maxOfOrNull { ui.level(it) },
             endedBy = ended,
@@ -361,6 +351,10 @@ class Player(
         ticker = scope.launch {
             while (isActive) {
                 delay(1_000)
+                if (firstAtFull && engine.playedFrames - sessionStartFrames >= LevelRules.FIRST_FULL_FADE_SECONDS * engine.rate) {
+                    firstAtFull = false
+                    prefs.edit().putBoolean(HEARD_AT_FULL, true).apply()
+                }
                 val frames = engine.timerRemainingFrames
                 _ui.update { it.copy(timerRemainingMinutes = frames?.let { f -> ceil(f / engine.rate / 60.0).toInt() }) }
             }
@@ -371,10 +365,11 @@ class Player(
         _ui.update(transform)
         val ui = _ui.value
         val edit = prefs.edit()
-        if (!television) ui.levels.forEach { (s, l) -> edit.putFloat(LEVEL + s.key, l) }
+        // A percentage is worth keeping once it was heard against another sound.
+        if (!television && ui.balanced) ui.levels.forEach { (s, l) -> edit.putFloat(PERCENT + s.key, l) }
         edit.putString(MIX, Mix(ui.mix).encode())
         edit.putInt(TIMER, ui.timerMinutes ?: 0)
-            .putString(MODE, ui.mode.name).putFloat(TONE_LEVEL, ui.toneLevel).putInt(PITCH, ui.tones.pitch)
+            .putString(MODE, ui.mode.name).putInt(PITCH, ui.tones.pitch)
             .putString(TRIMS, ui.tones.trims.joinToString(","))
             .putFloat(BALANCE, ui.balance)
             .apply()
@@ -394,13 +389,11 @@ class Player(
             val rec = layer.sound as? Sound.Recorded
             rec == null || FlavorSounds.isAvailable(rec.ambience)
         }
-        fun legacy(sound: Sound) = prefs.getFloat(if (sound is Sound.Noise) NOISE_LEVEL else AMBIENCE_LEVEL, LevelRules.DEFAULT_LEVEL)
         return PlayerUi(
             mix = mix,
-            levels = mix.associate { it.sound to if (television) TvLevels.SOUND else LevelRules.clampLevel(prefs.getFloat(LEVEL + it.sound.key, legacy(it.sound))) },
+            levels = percentages(mix.map { it.sound }),
             timerMinutes = prefs.getInt(TIMER, 0).takeIf { it > 0 },
             mode = if (television) Mode.SOUNDS else Mode.entries.firstOrNull { it.name == prefs.getString(MODE, null) } ?: defaults.mode,
-            toneLevel = LevelRules.clampLevel(prefs.getFloat(TONE_LEVEL, defaults.toneLevel)),
             balance = Balance.snap(prefs.getFloat(BALANCE, defaults.balance)),
             // The match tone is never restored: a start always plays the pattern the screen shows.
             tones = ToneSettings(
@@ -414,10 +407,13 @@ class Player(
     private companion object {
         const val NONE = "none"
         const val NOISE = "noise"; const val AMBIENCE = "ambience"
-        const val MIX = "mix"; const val LEVEL = "level|"
+        const val MIX = "mix"; const val PERCENT = "percent|"
+        const val HEARD_AT_FULL = "heard_at_full"
+        /** Absolute levels, from before percentages: read to place the percentages, never written. */
+        const val LEVEL = "level|"
         const val NOISE_LEVEL = "noise_level"; const val AMBIENCE_LEVEL = "ambience_level"
         const val TIMER = "timer"
-        const val MODE = "mode"; const val TONE_LEVEL = "tone_level"; const val PITCH = "tone_pitch"; const val TRIMS = "tone_trims"; const val TONES_AT = "tones_at"
+        const val MODE = "mode"; const val PITCH = "tone_pitch"; const val TRIMS = "tone_trims"; const val TONES_AT = "tones_at"
         const val BALANCE = "balance"
         const val TONE_PATTERN = "TONE_PATTERN"
     }

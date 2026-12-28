@@ -152,7 +152,7 @@ private fun chosen(context: Context, ui: PlayerUi): String =
 fun soundLabel(context: Context, ui: PlayerUi): String = chosen(context, ui).ifEmpty { context.getString(R.string.app_name) }
 
 class ListenActions(
-    /** The mixer: add a sound as a new layer, take one out, set one's level or (a noise's) tone. */
+    /** The mixer: add a sound as a new layer, take one out, set one's percentage or (a noise's) tone. */
     val add: (Sound) -> Unit = {},
     val remove: (Sound) -> Unit = {},
     val level: (Sound, Float) -> Unit = { _, _ -> },
@@ -191,28 +191,6 @@ internal fun Wordmark(modifier: Modifier = Modifier) {
 internal fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier.padding(top = 20.dp, bottom = 8.dp).semantics { heading() })
-}
-
-@Composable
-internal fun LevelRow(name: String, character: String?, level: Float, onLevel: (Float) -> Unit) {
-    val steps = (level * 20).roundToInt()
-    val levelText = stringResource(R.string.listen_level, steps)
-    val sliderLabel = stringResource(R.string.listen_level_label, name)
-    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(name, style = MaterialTheme.typography.bodyLarge)
-        Text(character?.let { " · $it" } ?: "", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        Text(levelText, style = MaterialTheme.typography.bodyMedium.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-    Slider(
-        value = level,
-        onValueChange = onLevel,
-        steps = 19,
-        colors = quietSlider(),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).semantics {
-            contentDescription = sliderLabel; stateDescription = levelText
-        },
-    )
 }
 
 /** No tick dots: the value is written beside the slider, and twenty dots read as noise. */

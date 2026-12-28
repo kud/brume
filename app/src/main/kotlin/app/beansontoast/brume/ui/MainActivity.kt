@@ -9,10 +9,10 @@ import app.beansontoast.brume.playback.Bells
 import app.beansontoast.brume.core.calm.Ring
 import app.beansontoast.brume.core.sound.Ambience
 import app.beansontoast.brume.core.sound.Mix
-import app.beansontoast.brume.core.sound.LevelRules
-import app.beansontoast.brume.core.sound.Bell
+import app.beansontoast.brume.core.sound.SideLevels
 import app.beansontoast.brume.playback.openOutputSwitcher
 import android.content.Intent
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -84,6 +84,8 @@ class MainActivity : ComponentActivity() {
             finish()
             return
         }
+        // The volume keys are Brume's one volume: they set the media volume here, playing or not.
+        volumeControlStream = AudioManager.STREAM_MUSIC
         val splash = installSplashScreen()
         val graph = (application as BrumeApp).graph
         val initialMode = ThemeMode.fromStored(graph.settings.themeMode.value)
@@ -249,8 +251,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
 
     // A sound scene keeps its own mix: any change to its sounds or timer is saved to it at once.
     fun keepMix() { if (scene.sounds) graph.settings.setSceneMix(scene.name, Mix.of(graph.player.ui.value).encode()) }
-    // Opening a sound scene brings its mix back. Opening it is his own gesture, and levels stay his,
-    // per headphones, so a scene never makes anything louder. Never on the first visit: the scene
+    // Opening a sound scene brings its mix back, with the percentages he set. Never on the first visit: the scene
     // then starts from the mix already chosen, so nothing is lost when scenes arrive.
     fun goScene(next: Scene) {
         scene = next
@@ -291,8 +292,6 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
             .filter { it is Sound.Recorded && it.ambience.isMusic && it.ambience != track }
             .forEach { graph.player.remove(it) }
         if (target !in now.sounds) graph.player.add(target)
-        // Unity-comfortable level so direct music playback follows the phone's hardware media volume.
-        graph.player.setLevel(target, 0.9f)
         keepMix()
         if (!graph.player.ui.value.playing) graph.player.play()
     }
@@ -319,19 +318,15 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
         output = { openOutputSwitcher(context) },
         tones = ToneActions(
             pitch = graph.player::setPitch,
-            level = graph.player::setToneLevel,
             trim = graph.player::setTrim,
             match = graph.player::setMatch,
         ),
     )
 
 
-    // Bells follow the active session's comfortable level (and never drop silent when Zen music plays).
-    val bellLevel = if (player.playing) player.levels.values.maxOrNull()?.takeIf { it > 0f } ?: LevelRules.DEFAULT_LEVEL else LevelRules.DEFAULT_LEVEL
-
     DisposableEffect(Unit) { onDispose { graph.zenMusic.stop() } }
 
-    // The sound underneath goes through the player as ever: its fade-in, its levels, Too loud.
+    // The sound underneath goes through the player as ever: its fade-in, its percentages, Too loud.
     // Already playing, it plays on and is left playing after. Breathe and Meditation share this.
     fun startUnderneath(wanted: Boolean) {
         breathStartedSound = wanted && player.hasSound && !player.playing
@@ -341,7 +336,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
         if (breath.pattern.holds) graph.settings.holdNoteSeen = true
         breathPrelude = false
         startUnderneath(breath.sound)
-        if (breath.music) graph.zenMusic.start()
+        if (breath.music) graph.zenMusic.start(SideLevels.MUSIC)
         app.beansontoast.brume.diagnostic.BrumeLog.record("breath", "start ${breath.technique.name} music=${breath.music}")
         breathStartedAt = SystemClock.elapsedRealtime()
     }
@@ -350,7 +345,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     }
     fun startMeditation() {
         startUnderneath(meditation.sound)
-        if (meditation.music) graph.zenMusic.start()
+        if (meditation.music) graph.zenMusic.start(SideLevels.MUSIC)
         app.beansontoast.brume.diagnostic.BrumeLog.record("meditation", "start ${meditation.meditation.name} music=${meditation.music}")
         meditationStartedAt = SystemClock.elapsedRealtime()
     }
@@ -580,7 +575,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                                     MeditationSession(
                                         meditation, current.at, night, onEnd = ::endBreath,
                                         onBell = { ring ->
-                                            val gain = maxOf(Bell.gain(bellLevel, ring.strength), 0.28f * ring.strength).coerceAtMost(0.45f)
+                                            val gain = SideLevels.BELL * ring.strength
                                             if (ring == Ring.END) {
                                                 graph.zenMusic.stop()
                                                 bells.ringGentleClose(gain)

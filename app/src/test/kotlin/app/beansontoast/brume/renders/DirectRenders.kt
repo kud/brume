@@ -60,7 +60,7 @@ class DirectRenders(private val shot: String) {
     private val noted = listOf(CheckIn("2026-01-20", 5, 3, "Soirée calme, pluie basse.\n#poor-sleep")) + week
     private val idle = PlayerUi(NoiseColour.BROWN, Ambience.RAIN, 0.3f, 0.45f)
     private val playing = idle.copy(playing = true, timerMinutes = 45, timerRemainingMinutes = 38)
-    private val tones = PlayerUi(mode = SoundEngine.Mode.TONES, tones = ToneSettings(pitch = 6200, trims = listOf(1f, 0.85f, 0.7f, 0.6f)), toneLevel = 0.2f)
+    private val tones = PlayerUi(mode = SoundEngine.Mode.TONES, tones = ToneSettings(pitch = 6200, trims = listOf(1f, 0.85f, 0.7f, 0.6f)))
 
     @Test fun render() {
         val night = shot.endsWith("-night")

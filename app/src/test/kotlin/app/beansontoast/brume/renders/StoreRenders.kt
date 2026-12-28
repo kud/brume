@@ -72,7 +72,6 @@ private val storeMixed = PlayerUi(
 private val storeTones = PlayerUi(
     mode = SoundEngine.Mode.TONES,
     tones = ToneSettings(pitch = 6200, trims = listOf(1f, 0.85f, 0.7f, 0.6f)),
-    toneLevel = 0.25f,
     playing = true,
     timerMinutes = 20,
     timerRemainingMinutes = 14,
