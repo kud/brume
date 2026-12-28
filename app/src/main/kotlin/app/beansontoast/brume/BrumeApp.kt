@@ -12,6 +12,7 @@ import app.beansontoast.brume.playback.UiFeedback
 import app.beansontoast.brume.playback.ZenMusicPlayer
 import app.beansontoast.brume.playback.watchOutputs
 import app.beansontoast.brume.sync.Sync
+import app.beansontoast.brume.ui.isTelevision
 import app.beansontoast.brume.voice.Voice
 import app.beansontoast.brume.voice.VoiceConfig
 import kotlinx.coroutines.CoroutineScope
@@ -31,7 +32,7 @@ class AppGraph(app: Application) {
     val database = BrumeDatabase.open(app)
     val journal = Journal(database.journal())
     val settings = Settings(app)
-    val player = Player(app, journal, scope).also { p -> watchOutputs(app, p::onOutput) }
+    val player = Player(app, journal, scope, television = isTelevision(app)).also { p -> watchOutputs(app, p::onOutput) }
     val sync = Sync(app, database, journal, settings, player, scope).also { it.start() }
     val bells = Bells(sampleRate)
     val feedback = UiFeedback(app, sampleRate) { settings.uiFeedback.value }

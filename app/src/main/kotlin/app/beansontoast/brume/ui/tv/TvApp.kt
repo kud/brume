@@ -13,7 +13,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,10 +51,12 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -73,11 +74,10 @@ import app.beansontoast.brume.core.breath.Technique
 import app.beansontoast.brume.core.breath.Variants
 import app.beansontoast.brume.core.journal.EndedBy
 import app.beansontoast.brume.core.sound.Ambience
-import app.beansontoast.brume.core.sound.Bell
-import app.beansontoast.brume.core.sound.LevelRules
 import app.beansontoast.brume.core.sound.MixLayer
 import app.beansontoast.brume.core.sound.NoiseColour
 import app.beansontoast.brume.core.sound.Sound
+import app.beansontoast.brume.core.sound.TvLevels
 import app.beansontoast.brume.playback.LocalFeedback
 import app.beansontoast.brume.playback.PlayerUi
 import app.beansontoast.brume.ui.AppStyle
@@ -245,12 +245,6 @@ fun BrumeTvRoot(graph: AppGraph, intro: LaunchIntro) {
     var sessionStartedAt by rememberSaveable { mutableStateOf<Long?>(null) }
     var sessionStartedSound by rememberSaveable { mutableStateOf(false) }
 
-    val bellLevel = if (player.playing) {
-        player.levels.values.maxOrNull()?.takeIf { it > 0f } ?: LevelRules.DEFAULT_LEVEL
-    } else {
-        LevelRules.DEFAULT_LEVEL
-    }
-
     DisposableEffect(Unit) { onDispose { graph.zenMusic.stop() } }
 
     // Keep the TV screen awake while playing audio or running a visual sanctuary/session.
@@ -269,14 +263,14 @@ fun BrumeTvRoot(graph: AppGraph, intro: LaunchIntro) {
 
     fun startBreathSession() {
         startUnderneath(breath.sound)
-        if (breath.music) graph.zenMusic.start()
+        if (breath.music) graph.zenMusic.start(TvLevels.MUSIC)
         sessionStartedAt = SystemClock.elapsedRealtime()
         dest = TvDestination.BREATH_SESSION
     }
 
     fun startMeditationSession() {
         startUnderneath(meditation.sound)
-        if (meditation.music) graph.zenMusic.start()
+        if (meditation.music) graph.zenMusic.start(TvLevels.MUSIC)
         sessionStartedAt = SystemClock.elapsedRealtime()
         dest = TvDestination.MEDITATION_SESSION
     }
@@ -464,7 +458,7 @@ fun BrumeTvRoot(graph: AppGraph, intro: LaunchIntro) {
                                         night = night,
                                         onEnd = ::endSession,
                                         onBell = { ring ->
-                                            val gain = maxOf(Bell.gain(bellLevel, ring.strength), 0.28f * ring.strength).coerceAtMost(0.45f)
+                                            val gain = TvLevels.BELL * ring.strength
                                             if (ring == app.beansontoast.brume.core.calm.Ring.END) {
                                                 graph.zenMusic.stop()
                                                 graph.bells.ringGentleClose(gain)
@@ -502,7 +496,7 @@ internal fun TvHomeScreen(
     val scheme = MaterialTheme.colorScheme
     val pigments = brumePigments()
     val firstFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { try { firstFocus.requestFocus() } catch (_: Exception) { } }
+    TvFirstFocus(firstFocus)
 
     Box(Modifier.fillMaxSize().background(scheme.background)) {
         Landscape(Land.HOME)
@@ -756,7 +750,7 @@ internal fun TvSoundScreen(
     val fn = if (isSleep) Fn.SLEEP else Fn.SETTLE
     val accent = if (isSleep) pigments.sleepAccent else pigments.settleAccent
     val firstFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { try { firstFocus.requestFocus() } catch (_: Exception) { } }
+    TvFirstFocus(firstFocus)
 
     Box(Modifier.fillMaxSize().brumeSharedBounds("tv_card:${fn.name}").background(scheme.background)) {
         Landscape(Land.QUIET, mood = if (isSleep) LandMood.SLEEP else LandMood.SETTLE)
@@ -916,7 +910,7 @@ private fun TvBreathSetupScreen(
     val scheme = MaterialTheme.colorScheme
     val pigments = brumePigments()
     val startFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { try { startFocus.requestFocus() } catch (_: Exception) { } }
+    TvFirstFocus(startFocus)
 
     Box(Modifier.fillMaxSize().brumeSharedBounds("tv_card:${Fn.BREATHE.name}").background(scheme.background)) {
         Landscape(Land.QUIET, mood = LandMood.BREATHE)
@@ -1028,7 +1022,7 @@ private fun TvMeditateSetupScreen(
     val scheme = MaterialTheme.colorScheme
     val pigments = brumePigments()
     val startFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { try { startFocus.requestFocus() } catch (_: Exception) { } }
+    TvFirstFocus(startFocus)
 
     Box(Modifier.fillMaxSize().brumeSharedBounds("tv_card:${Fn.MEDITATE.name}").background(scheme.background)) {
         Landscape(Land.QUIET, mood = LandMood.MEDITATE)
@@ -1134,7 +1128,7 @@ internal fun TvOledSanctuary(
 ) {
     val reduced = rememberReducedMotion() || still
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) { try { focusRequester.requestFocus() } catch (_: Exception) { } }
+    TvFirstFocus(focusRequester)
 
     // 6 gentle anti-burn-in drift offsets (in dp) cycled every 60 seconds.
     val driftPositions = remember {
@@ -1167,18 +1161,8 @@ internal fun TvOledSanctuary(
             .fillMaxSize()
             .background(Color.Black)
             .focusRequester(focusRequester)
-            .focusable()
-            .clickable(role = Role.Button, onClick = onTogglePlay)
-            .onPreviewKeyEvent { ev ->
-                if (ev.type == KeyEventType.KeyDown &&
-                    (ev.nativeKeyEvent.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || ev.nativeKeyEvent.keyCode == KeyEvent.KEYCODE_ENTER)
-                ) {
-                    onTogglePlay()
-                    true
-                } else {
-                    false
-                }
-            },
+            // One focus target, OK and Enter included; no focus tint, so the ground stays pure black.
+            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onTogglePlay),
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -1224,8 +1208,21 @@ internal fun TvOledSanctuary(
     }
 }
 
+/**
+ * Puts the focus on a screen's first control. `clickable` takes focus only outside touch mode, and a
+ * window can start in it before the first key is pressed, so key mode is asked for first.
+ */
 @Composable
-private fun TvSanctuaryTile(
+private fun TvFirstFocus(requester: FocusRequester) {
+    val input = LocalInputModeManager.current
+    LaunchedEffect(Unit) {
+        input.requestInputMode(InputMode.Keyboard)
+        try { requester.requestFocus() } catch (_: Exception) { }
+    }
+}
+
+@Composable
+internal fun TvSanctuaryTile(
     fn: Fn,
     title: String,
     subtitle: String,
@@ -1258,7 +1255,6 @@ private fun TvSanctuaryTile(
             .background(surface)
             .border(borderWidth, borderColor, shape)
             .onFocusChanged { focused = it.isFocused }
-            .focusable()
             .clickable(role = Role.Button) {
                 feedback?.tap()
                 onClick()
@@ -1314,7 +1310,7 @@ private fun TvSanctuaryTile(
 }
 
 @Composable
-private fun TvOptionCard(
+internal fun TvOptionCard(
     title: String,
     subtitle: String? = null,
     layersText: List<Sound>? = null,
@@ -1352,7 +1348,6 @@ private fun TvOptionCard(
             .background(bg)
             .border(borderWidth, borderColor, shape)
             .onFocusChanged { focused = it.isFocused }
-            .focusable()
             .clickable(role = Role.Button) {
                 feedback?.tap()
                 onClick()
@@ -1388,7 +1383,7 @@ private fun TvOptionCard(
 }
 
 @Composable
-private fun TvFocusChip(
+internal fun TvFocusChip(
     label: String,
     selected: Boolean,
     modifier: Modifier = Modifier,
@@ -1430,7 +1425,6 @@ private fun TvFocusChip(
             .background(bg)
             .border(if (focused) 2.dp else pigments.borderWidth, borderColor, shape)
             .onFocusChanged { focused = it.isFocused }
-            .focusable()
             .clickable(role = Role.Button) {
                 feedback?.tap()
                 onClick()

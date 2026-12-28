@@ -20,6 +20,7 @@ import app.beansontoast.brume.core.sound.SoundEngine.Command
 import app.beansontoast.brume.core.sound.SoundEngine.Mode
 import app.beansontoast.brume.core.sound.TonePattern
 import app.beansontoast.brume.core.sound.ToneSettings
+import app.beansontoast.brume.core.sound.TvLevels
 import app.beansontoast.brume.data.Journal
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -78,7 +79,17 @@ data class PlayerUi(
  * The app side of the sound: holds the user's choices, drives [SoundEngine] and starts the
  * foreground service that pumps it. It never touches the system volume.
  */
-class Player(private val context: Context, private val journal: Journal, private val scope: CoroutineScope) {
+class Player(
+    private val context: Context,
+    private val journal: Journal,
+    private val scope: CoroutineScope,
+    /**
+     * On a television every sound plays at [TvLevels.SOUND] and the television or soundbar sets the
+     * loudness. Stored levels are neither used nor written. The tones have no television screen, so
+     * Play always means the mix shown there.
+     */
+    private val television: Boolean = false,
+) {
     private val prefs = context.getSharedPreferences("player", Context.MODE_PRIVATE)
     /** Balance and levels per output device (ADR 0002). On this phone only: levels never sync. */
     private val outputs = context.getSharedPreferences("outputs", Context.MODE_PRIVATE)
@@ -89,6 +100,7 @@ class Player(private val context: Context, private val journal: Journal, private
         rate = context.getSystemService(AudioManager::class.java)
             ?.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)?.toIntOrNull() ?: 48_000,
         seed = System.nanoTime(),
+        headroomFollowsFades = television,
     )
 
     private val _ui = MutableStateFlow(load())
@@ -136,7 +148,7 @@ class Player(private val context: Context, private val journal: Journal, private
         change {
             it.copy(
                 output = output,
-                levels = it.sounds.associateWith { s -> deviceLevel(key, s) ?: if (known) it.level(s) else minOf(it.level(s), LevelRules.DEFAULT_LEVEL) },
+                levels = it.sounds.associateWith { s -> if (television) TvLevels.SOUND else deviceLevel(key, s) ?: if (known) it.level(s) else minOf(it.level(s), LevelRules.DEFAULT_LEVEL) },
                 toneLevel = level("tone", it.toneLevel),
                 balance = if (known) Balance.snap(outputs.getFloat("$key|balance", it.balance)) else it.balance,
             )
@@ -164,7 +176,7 @@ class Player(private val context: Context, private val journal: Journal, private
         val key = output?.key ?: return
         val ui = _ui.value
         val edit = outputs.edit()
-        ui.levels.forEach { (sound, level) -> edit.putFloat("$key|${sound.key}", level) }
+        if (!television) ui.levels.forEach { (sound, level) -> edit.putFloat("$key|${sound.key}", level) }
         edit.putFloat("$key|tone", ui.toneLevel).putFloat("$key|balance", ui.balance).apply()
     }
 
@@ -221,10 +233,10 @@ class Player(private val context: Context, private val journal: Journal, private
         }
     }
 
-    /** A new layer, at this output's level for it, or at most the soft default: adding never startles. */
+    /** A new layer, at this output's level for it, or at most the soft default: adding never startles. Full on a television, faded in like any. */
     fun add(sound: Sound) {
         if (sound in _ui.value.sounds) return
-        val level = _ui.value.output?.key?.let { deviceLevel(it, sound) } ?: prefs.getFloat(LEVEL + sound.key, LevelRules.DEFAULT_LEVEL).coerceAtMost(LevelRules.DEFAULT_LEVEL)
+        val level = if (television) TvLevels.SOUND else _ui.value.output?.key?.let { deviceLevel(it, sound) } ?: prefs.getFloat(LEVEL + sound.key, LevelRules.DEFAULT_LEVEL).coerceAtMost(LevelRules.DEFAULT_LEVEL)
         change { it.copy(mix = it.mix + MixLayer(sound), levels = it.levels + (sound to level)) }
         post(MixLayer(sound), level)
     }
@@ -241,7 +253,7 @@ class Player(private val context: Context, private val journal: Journal, private
     }
 
     fun setLevel(sound: Sound, level: Float) {
-        if (sound !in _ui.value.sounds) return
+        if (television || sound !in _ui.value.sounds) return
         val l = LevelRules.clampLevel(level)
         change { it.copy(levels = it.levels + (sound to l)) }
         engine.post(Command.Level(sound, l))
@@ -292,10 +304,11 @@ class Player(private val context: Context, private val journal: Journal, private
         engine.post(Command.Pause)
     }
 
-    /** Cuts to silence at once, and lowers each layer one step for the next start. */
+    /** Cuts to silence at once, and lowers each layer one step for the next start (never on a television). */
     fun tooLoud() {
         pendingEnd = EndedBy.TOO_LOUD
         engine.post(Command.TooLoud)
+        if (television) return
         change {
             it.copy(levels = it.levels.mapValues { (_, l) -> LevelRules.afterTooLoud(l) }, toneLevel = LevelRules.afterTooLoud(it.toneLevel))
         }
@@ -358,7 +371,7 @@ class Player(private val context: Context, private val journal: Journal, private
         _ui.update(transform)
         val ui = _ui.value
         val edit = prefs.edit()
-        ui.levels.forEach { (s, l) -> edit.putFloat(LEVEL + s.key, l) }
+        if (!television) ui.levels.forEach { (s, l) -> edit.putFloat(LEVEL + s.key, l) }
         edit.putString(MIX, Mix(ui.mix).encode())
         edit.putInt(TIMER, ui.timerMinutes ?: 0)
             .putString(MODE, ui.mode.name).putFloat(TONE_LEVEL, ui.toneLevel).putInt(PITCH, ui.tones.pitch)
@@ -384,9 +397,9 @@ class Player(private val context: Context, private val journal: Journal, private
         fun legacy(sound: Sound) = prefs.getFloat(if (sound is Sound.Noise) NOISE_LEVEL else AMBIENCE_LEVEL, LevelRules.DEFAULT_LEVEL)
         return PlayerUi(
             mix = mix,
-            levels = mix.associate { it.sound to LevelRules.clampLevel(prefs.getFloat(LEVEL + it.sound.key, legacy(it.sound))) },
+            levels = mix.associate { it.sound to if (television) TvLevels.SOUND else LevelRules.clampLevel(prefs.getFloat(LEVEL + it.sound.key, legacy(it.sound))) },
             timerMinutes = prefs.getInt(TIMER, 0).takeIf { it > 0 },
-            mode = Mode.entries.firstOrNull { it.name == prefs.getString(MODE, null) } ?: defaults.mode,
+            mode = if (television) Mode.SOUNDS else Mode.entries.firstOrNull { it.name == prefs.getString(MODE, null) } ?: defaults.mode,
             toneLevel = LevelRules.clampLevel(prefs.getFloat(TONE_LEVEL, defaults.toneLevel)),
             balance = Balance.snap(prefs.getFloat(BALANCE, defaults.balance)),
             // The match tone is never restored: a start always plays the pattern the screen shows.
