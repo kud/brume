@@ -15,7 +15,16 @@ import kotlin.math.tanh
  * Threading: the UI [post]s commands from any thread; the render thread applies them at the start of
  * each block. The sleep timer counts rendered frames, so Doze can never make it late.
  */
-class SoundEngine(val rate: Int, private val seed: Long = 1L) {
+class SoundEngine(
+    val rate: Int,
+    private val seed: Long = 1L,
+    /**
+     * The headroom follows the layers' own fades instead of moving in [LevelRules.GAIN_RAMP_SECONDS].
+     * For a mix held at full level (a television), where the headroom is always at work: without it,
+     * a sound leaving the mix would make the others jump up by several dB.
+     */
+    private val headroomFollowsFades: Boolean = false,
+) {
 
     sealed interface Command {
         /**
@@ -201,11 +210,12 @@ class SoundEngine(val rate: Int, private val seed: Long = 1L) {
                 timerDone = remaining <= 0
             }
 
-            trim = toward(trim, trimTarget)
+            if (!headroomFollowsFades) trim = toward(trim, trimTarget)
             tonesGain = toward(tonesGain, tonesTarget)
             leftGain = toward(leftGain, leftTarget)
             rightGain = toward(rightGain, rightTarget)
             var mixed = 0f
+            var asked = 0f
             for (l in layers.indices) {
                 val layer = layers[l]
                 layer.gain = toward(layer.gain, layer.target)
@@ -219,7 +229,9 @@ class SoundEngine(val rate: Int, private val seed: Long = 1L) {
                 // Every layer runs on even while silent, so its place in the loop or the noise moves on.
                 val x = layer.source.next()
                 mixed += x * layer.gain * layer.fade
+                asked += layer.gain * layer.fade
             }
+            if (headroomFollowsFades) trim = toward(trim, if (asked > HEADROOM) HEADROOM / asked else 1f)
             // The tone layer advances only while it can be heard; it resumes under the 20 ms gain ramp.
             val t = if (tonesGain > 0f) tones?.next() ?: 0f else 0f
             val y = if (state == State.STOPPED) 0f else limit(mixed * trim + t * tonesGain) * master * timerGain
@@ -250,6 +262,9 @@ class SoundEngine(val rate: Int, private val seed: Long = 1L) {
         val mixed = layers.sumOf { (it.gain * it.fade).toDouble() }.toFloat()
         return if (state == State.STOPPED) 0f else master * timer * (mixed * trim + tonesGain)
     }
+
+    /** What one sound of the mix gets after the headroom, before the fades of the whole: for tests. */
+    internal fun gainOf(sound: Sound): Float = layers.firstOrNull { it.sound == sound }?.let { it.gain * it.fade * trim } ?: 0f
 
     companion object {
         private const val SILENT = 1e-4f
