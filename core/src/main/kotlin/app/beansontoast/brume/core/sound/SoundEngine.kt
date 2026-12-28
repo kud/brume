@@ -18,12 +18,6 @@ import kotlin.math.tanh
 class SoundEngine(
     val rate: Int,
     private val seed: Long = 1L,
-    /**
-     * The headroom follows the layers' own fades instead of moving in [LevelRules.GAIN_RAMP_SECONDS].
-     * For a mix held at full level (a television), where the headroom is always at work: without it,
-     * a sound leaving the mix would make the others jump up by several dB.
-     */
-    private val headroomFollowsFades: Boolean = false,
 ) {
 
     sealed interface Command {
@@ -35,17 +29,22 @@ class SoundEngine(
         data class Add(val sound: Sound, val level: Float, val tone: Float = Tone.DEFAULT, val loop: Loop? = null) : Command
         /** Fades a layer out over [LevelRules.REMOVE_FADE_SECONDS], then drops it. */
         data class Remove(val sound: Sound) : Command
-        data class Level(val sound: Sound, val level: Float) : Command
+        /**
+         * A layer's level, reached over [seconds]: at once under a finger on its slider, and over a
+         * fade-in's length when the mix goes from several sounds to one or back.
+         */
+        data class Level(val sound: Sound, val level: Float, val seconds: Double = LevelRules.GAIN_RAMP_SECONDS) : Command
         data class ToneOf(val sound: Sound, val tone: Float) : Command
         /** Sounds (noise and ambience) or the tone pattern: the other group ramps to silence. */
         data class Play(val mode: Mode) : Command
         data class Tones(val settings: ToneSettings) : Command
-        data class ToneLevel(val level: Float) : Command
         /** Left/right balance for every layer, sounds and tones alike; see [Balance]. */
         data class Balance(val balance: Float) : Command
         /** Starts (or restarts) the sleep timer from now; null turns it off. */
         data class Timer(val minutes: Int?) : Command
         data object Start : Command
+        /** A start that takes [seconds] to rise, for the first one after an update that plays louder. */
+        data class StartSlowly(val seconds: Double) : Command
         data object Pause : Command
         data object TooLoud : Command
     }
@@ -71,6 +70,8 @@ class SoundEngine(
 
     private class Layer(val sound: Sound, val source: Source, var level: Float) {
         var target = 0f; var gain = 0f
+        /** How far [gain] moves towards [target] in one sample. */
+        var step = 0f
         /** 0..1: the layer's own cosine fade-in, then its fade-out on removal. */
         var fade = 0f; var fadeAt = 0L
         var removing = false
@@ -80,11 +81,10 @@ class SoundEngine(
     private val layers = ArrayList<Layer>()
     /** The sounds in the mix as the render thread last saw them, for tests and the UI's sanity checks. */
     @Volatile var sounds: List<Sound> = emptyList(); private set
-    private var trimTarget = 1f; private var trim = 1f
+    private var trim = 1f
     private var mode = Mode.SOUNDS
     private var tones: ToneSource? = null
     private var tonesTarget = 0f; private var tonesGain = 0f
-    private var tonesLevel = TonePattern.DEFAULT_LEVEL
     // Per-channel balance gains, each in 0..1, ramped like the layer gains so a change never clicks.
     private var leftTarget = 1f; private var leftGain = 1f
     private var rightTarget = 1f; private var rightGain = 1f
@@ -92,6 +92,8 @@ class SoundEngine(
     private val rampStep = (1.0 / (rate * LevelRules.GAIN_RAMP_SECONDS)).toFloat()
     private val fadeInFrames = (rate * LevelRules.FADE_IN_SECONDS).toLong()
     private val removeFrames = (rate * LevelRules.REMOVE_FADE_SECONDS).toLong()
+    /** This start's own fade-in, usually [fadeInFrames]. */
+    private var startFrames = fadeInFrames
     private var fadeInAt = 0L
     private var master = 0f
     private var outStep = 0f
@@ -109,15 +111,17 @@ class SoundEngine(
             is Command.Remove -> layers.firstOrNull { it.sound == command.sound && !it.removing }?.let {
                 it.removing = true; it.fadeAt = 0L; aim()
             }
-            is Command.Level -> layers.firstOrNull { it.sound == command.sound }?.let { it.level = LevelRules.clampLevel(command.level); aim() }
+            is Command.Level -> layers.firstOrNull { it.sound == command.sound }?.let {
+                it.level = LevelRules.clampLevel(command.level); aim()
+                it.step = maxOf(abs(it.target - it.gain) / (rate * command.seconds).toFloat(), MIN_STEP)
+            }
             is Command.ToneOf -> (layers.firstOrNull { it.sound == command.sound }?.source as? TonedNoise)?.setTone(command.tone)
-            is Command.Play -> { mode = command.mode; aim() }
+            is Command.Play -> { mode = command.mode; layers.forEach { it.step = rampStep }; aim() }
             is Command.Tones -> {
                 val source = tones
                 if (source == null) tones = ToneSource(rate, seed + ++layerCount, command.settings) else source.configure(command.settings)
                 aim()
             }
-            is Command.ToneLevel -> { tonesLevel = LevelRules.clampLevel(command.level); aim() }
             is Command.Balance -> { leftTarget = Balance.left(command.balance); rightTarget = Balance.right(command.balance) }
             is Command.Timer -> {
                 val minutes = command.minutes
@@ -128,18 +132,21 @@ class SoundEngine(
                     timerRemainingFrames = timerTotal
                 }
             }
-            Command.Start -> {
-                if (state != State.PLAYING) {
-                    val keep = if (state == State.FADING_OUT) master.coerceIn(0f, 1f) else 0f
-                    state = State.PLAYING; stopReason = null; pendingReason = null
-                    master = keep
-                    fadeInAt = if (keep <= SILENT) 0L
-                    else ((kotlin.math.acos((1.0 - 2.0 * keep).coerceIn(-1.0, 1.0)) / PI) * fadeInFrames).toLong().coerceIn(0L, fadeInFrames)
-                }
-            }
+            Command.Start -> start(fadeInFrames)
+            is Command.StartSlowly -> start((rate * command.seconds).toLong())
             Command.Pause -> fadeOut(LevelRules.PAUSE_FADE_SECONDS, StopReason.PAUSED)
             Command.TooLoud -> fadeOut(LevelRules.GAIN_RAMP_SECONDS, StopReason.TOO_LOUD)
         }
+    }
+
+    private fun start(frames: Long) {
+        if (state == State.PLAYING) return
+        val keep = if (state == State.FADING_OUT) master.coerceIn(0f, 1f) else 0f
+        state = State.PLAYING; stopReason = null; pendingReason = null
+        master = keep
+        startFrames = frames
+        fadeInAt = if (keep <= SILENT) 0L
+        else ((kotlin.math.acos((1.0 - 2.0 * keep).coerceIn(-1.0, 1.0)) / PI) * frames).toLong().coerceIn(0L, frames)
     }
 
     private fun add(command: Command.Add) {
@@ -159,23 +166,18 @@ class SoundEngine(
         }
         // A layer still fading out is replaced by the new one, which starts from silence.
         if (existing != null) layers.remove(existing)
-        layers.add(Layer(command.sound, source, LevelRules.clampLevel(command.level)))
+        layers.add(Layer(command.sound, source, LevelRules.clampLevel(command.level)).apply { step = rampStep })
         sounds = layers.filterNot { it.removing }.map { it.sound }
         aim()
     }
 
     private fun aim() {
         val playSounds = mode == Mode.SOUNDS
-        var sum = 0f
         for (layer in layers) {
             // A layer on its way out keeps its level: its own fade takes it down, never a 20 ms cut.
             layer.target = if (!playSounds) 0f else LevelRules.gainFor(layer.level)
-            sum += layer.target
         }
-        // Headroom: the layers together never ask for more than one layer at full level. Below that
-        // nothing changes; above it every layer comes down together, keeping the balance between them.
-        trimTarget = if (sum > HEADROOM) HEADROOM / sum else 1f
-        tonesTarget = if (tones == null || playSounds) 0f else LevelRules.gainFor(tonesLevel)
+        tonesTarget = if (tones == null || playSounds) 0f else LevelRules.gainFor(TonePattern.LEVEL)
         sounds = layers.filterNot { it.removing }.map { it.sound }
     }
 
@@ -192,9 +194,9 @@ class SoundEngine(
         for (i in 0 until frames) {
             if (state == State.STOPPED) { out[2 * i] = 0f; out[2 * i + 1] = 0f; continue }
 
-            if (state == State.PLAYING && fadeInAt < fadeInFrames) {
+            if (state == State.PLAYING && fadeInAt < startFrames) {
                 fadeInAt++
-                master = ((1 - cos(PI * fadeInAt / fadeInFrames)) / 2).toFloat()
+                master = ((1 - cos(PI * fadeInAt / startFrames)) / 2).toFloat()
             } else if (state == State.FADING_OUT) {
                 master -= outStep
                 if (master <= SILENT) { master = 0f; stop(pendingReason ?: StopReason.PAUSED) }
@@ -210,15 +212,14 @@ class SoundEngine(
                 timerDone = remaining <= 0
             }
 
-            if (!headroomFollowsFades) trim = toward(trim, trimTarget)
             tonesGain = toward(tonesGain, tonesTarget)
             leftGain = toward(leftGain, leftTarget)
             rightGain = toward(rightGain, rightTarget)
             var mixed = 0f
-            var asked = 0f
+            var sounding = 0f
             for (l in layers.indices) {
                 val layer = layers[l]
-                layer.gain = toward(layer.gain, layer.target)
+                layer.gain = toward(layer.gain, layer.target, layer.step)
                 if (layer.removing) {
                     if (layer.fadeAt < removeFrames) layer.fadeAt++
                     layer.fade = minOf(layer.fade, ((1 + cos(PI * layer.fadeAt / removeFrames)) / 2).toFloat())
@@ -229,9 +230,12 @@ class SoundEngine(
                 // Every layer runs on even while silent, so its place in the loop or the noise moves on.
                 val x = layer.source.next()
                 mixed += x * layer.gain * layer.fade
-                asked += layer.gain * layer.fade
+                sounding += layer.fade
             }
-            if (headroomFollowsFades) trim = toward(trim, if (asked > HEADROOM) HEADROOM / asked else 1f)
+            // Headroom: each of n sounds gets a share of 1/n, so all of them at full ask for no more
+            // than one at full. It depends on how many sounds there are, never on their levels: a
+            // slider moves its own sound and no other. It follows their fades, so nobody jumps.
+            trim = toward(trim, if (sounding > 1f) 1f / sounding else 1f)
             // The tone layer advances only while it can be heard; it resumes under the 20 ms gain ramp.
             val t = if (tonesGain > 0f) tones?.next() ?: 0f else 0f
             val y = if (state == State.STOPPED) 0f else limit(mixed * trim + t * tonesGain) * master * timerGain
@@ -250,11 +254,11 @@ class SoundEngine(
         state = State.STOPPED; stopReason = reason; master = 0f
     }
 
-    private fun toward(current: Float, target: Float): Float =
-        if (current < target) minOf(target, current + rampStep) else maxOf(target, current - rampStep)
+    private fun toward(current: Float, target: Float, step: Float = rampStep): Float =
+        if (current < target) minOf(target, current + step) else maxOf(target, current - step)
 
     /** What the engine is asking for right now, before the signal: for tests and the "never louder" rule. */
-    internal fun effectiveGain(): Float {
+    fun effectiveGain(): Float {
         val timer = if (timerTotal > 0 && timerElapsed < timerTotal) {
             val remaining = timerTotal - timerElapsed
             if (remaining < timerFade) ((1 - cos(PI * remaining / timerFade)) / 2).toFloat() else 1f
@@ -268,6 +272,7 @@ class SoundEngine(
 
     companion object {
         private const val SILENT = 1e-4f
+        private const val MIN_STEP = 1e-9f
         /** The most the layers may ask for together: one layer at full level. */
         val HEADROOM = LevelRules.gainFor(1f)
         private const val KNEE = 0.5f

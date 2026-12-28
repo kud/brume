@@ -10,6 +10,9 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import app.beansontoast.brume.core.sound.LevelRules
+import app.beansontoast.brume.core.sound.NoiseColour
+import app.beansontoast.brume.core.sound.noiseSource
 import org.junit.Test
 import kotlin.math.PI
 import kotlin.math.abs
@@ -121,7 +124,7 @@ class TonesTest {
 
     private fun tonesEngine() = SoundEngine(RATE, 3).apply {
         post(Command.Add(PINK, 0.6f))
-        post(Command.Tones(ToneSettings(pitch = 4000))); post(Command.ToneLevel(0.6f))
+        post(Command.Tones(ToneSettings(pitch = 4000)));
         post(Command.Play(SoundEngine.Mode.TONES))
     }
 
@@ -156,6 +159,30 @@ class TonesTest {
         val e = tonesEngine(); e.post(Command.Start); e.peaks(4.0)
         e.post(Command.Play(SoundEngine.Mode.SOUNDS)); e.peaks(0.05)
         assertEquals(0f, e.tonesGainNow)
+    }
+
+    /** IEC 61672 A-weighting, in dB: how loud a frequency is to the ear for the same power. */
+    private fun weight(hz: Double): Double {
+        val f = hz * hz
+        val r = 12194.0 * 12194 * f * f / ((f + 20.6 * 20.6) * kotlin.math.sqrt((f + 107.7 * 107.7) * (f + 737.9 * 737.9)) * (f + 12194.0 * 12194))
+        return db(r) + 2.0
+    }
+
+    /** What a noise loses to the ear, over third-of-an-octave steps from 25 Hz to 20 kHz. */
+    private fun weight(colour: NoiseColour): Double {
+        var heard = 0.0; var all = 0.0
+        generateSequence(25.0) { it * 1.26 }.takeWhile { it < 20_000 }.forEach { hz ->
+            val power = Math.pow(10.0, powerDb(noiseSource(colour, RATE, 3), hz, 40) / 10) * hz
+            all += power; heard += power * Math.pow(10.0, weight(hz) / 10)
+        }
+        return 10 * kotlin.math.log10(heard / all)
+    }
+
+    @Test fun `no tone sounds louder than the softest noise, nor drowned`() {
+        val fixed = db((LevelRules.gainFor(TonePattern.LEVEL) / LevelRules.gainFor(LevelRules.FULL)).toDouble())
+        val softest = NoiseColour.entries.minOf(::weight)
+        val sharpest = (TonePattern.PITCH_MIN..20_000 step 50).maxOf { weight(it.toDouble()) }
+        assertEquals("tone ${sharpest + fixed}, softest noise $softest dB", softest, sharpest + fixed, 1.5)
     }
 
     private companion object {

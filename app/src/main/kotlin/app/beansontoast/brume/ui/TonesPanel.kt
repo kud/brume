@@ -36,7 +36,6 @@ import kotlin.math.roundToInt
 /** What the tone panel can ask of the player. Kept apart from [ListenActions] so a restyle moves it whole. */
 class ToneActions(
     val pitch: (Int) -> Unit = {},
-    val level: (Float) -> Unit = {},
     val trim: (tone: Int, trim: Float) -> Unit = { _, _ -> },
     val match: (Boolean) -> Unit = {},
 )
@@ -52,8 +51,8 @@ internal fun positionOf(pitch: Int): Float = ((ln(pitch.toDouble()) - logMin) / 
 
 /*
  * The tone pattern's controls (Iris, 2026-10-31), in pieces the Tones path places one step at a
- * time: the pitch on its own card with the value written large and the match tone, the level like
- * any layer's, and the four balance trims on one card. Values are always written; nothing rests on colour.
+ * time: the pitch on its own card with the value written large and the match tone, and the four balance
+ * trims on one card. Values are always written; nothing rests on colour.
  */
 
 @Composable
@@ -82,10 +81,6 @@ internal fun PitchCard(ui: PlayerUi, actions: ToneActions) {
         SwitchRow(stringResource(R.string.tones_match), stringResource(R.string.tones_match_summary), tones.match, actions.match)
     }
 }
-
-@Composable
-internal fun ToneLevel(ui: PlayerUi, actions: ToneActions) =
-    LevelRow(stringResource(R.string.tones_level_label), null, ui.toneLevel, actions.level)
 
 @Composable
 internal fun TrimsCard(ui: PlayerUi, actions: ToneActions, titled: Boolean = true) {

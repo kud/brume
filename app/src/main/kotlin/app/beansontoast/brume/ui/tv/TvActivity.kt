@@ -31,6 +31,8 @@ class TvActivity : ComponentActivity() {
         applyBrumeWindow(dark = initialDark, style = initialStyle)
         syncBrumeSplashTheme(initialMode, initialStyle, nightActive = initialNight)
         super.onCreate(savedInstanceState)
+        // As on the phone: the volume keys set the media volume, playing or not.
+        volumeControlStream = android.media.AudioManager.STREAM_MUSIC
         val intro = LaunchIntro(LaunchIntro.kindFor(restored = savedInstanceState != null))
         splash.setOnExitAnimationListener(intro::takeOver)
         lifecycle.addObserver(LifecycleEventObserver { _, event ->

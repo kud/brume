@@ -1,6 +1,5 @@
 package app.beansontoast.brume.ui
 
-import app.beansontoast.design.calmAlpha
 import app.beansontoast.design.Motion
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.alpha
@@ -17,9 +16,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,7 +47,6 @@ import androidx.compose.runtime.LaunchedEffect
 import app.beansontoast.design.rememberReducedMotion
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,11 +66,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -87,13 +80,11 @@ import androidx.compose.ui.unit.dp
 import app.beansontoast.brume.Modules
 import app.beansontoast.brume.R
 import app.beansontoast.brume.core.sound.Ambience
-import app.beansontoast.brume.core.sound.LevelRules
 import app.beansontoast.brume.core.sound.Mix
 import app.beansontoast.brume.core.sound.MixLayer
 import app.beansontoast.brume.core.sound.NoiseColour
 import app.beansontoast.brume.core.sound.Sound
 import app.beansontoast.brume.core.sound.SoundEngine.Mode
-import app.beansontoast.brume.core.sound.Volume
 import app.beansontoast.brume.playback.PlayerUi
 import app.beansontoast.design.tabular
 import java.util.Locale
@@ -102,7 +93,7 @@ import java.util.Locale
  * A sound scene (Erwann, 2026-10-31; one screen each since 2026-11-01): Dormir, Se poser and Tons
  * each open from home in their own frame, over the landscape. What plays is the title, one light
  * disc plays or pauses it.
- *  - Volume is a slide up or down anywhere on the page, told in words, never a number.
+ *  - No volume: the phone's own keys set the loudness (Erwann, 2026-12-28).
  *  - Too loud is always on screen.
  *  - Sacha's sound thumbnails wait for a redo ([thumb]).
  */
@@ -117,7 +108,7 @@ enum class Scene(@StringRes val title: Int, val sounds: Boolean, @StringRes val 
  * What an empty sound scene offers (Iris, 2026-11-01, from Erwann on dev.15: « ça peut être
  * improve »): one tap on the disc plays it, so the first visit is never a dead end, and Sleep and
  * Settle no longer look the same. Sleep is deep and stops by itself; Settle is lighter, with no
- * timer. Nothing plays without that tap, levels stay his own, and the start fades in as always.
+ * timer. Nothing plays without that tap, and the start fades in as always.
  */
 fun Scene.suggestion(): Mix? = when (this) {
     Scene.SLEEP -> Mix(listOf(MixLayer(Sound.Noise(NoiseColour.BROWN)), MixLayer(Sound.Recorded(Ambience.RAIN))), 45)
@@ -137,7 +128,7 @@ fun Modules.scenes(): List<Scene> = Scene.entries.filter { it != Scene.TONES || 
 @DrawableRes internal fun NoiseColour.thumb(): Int? = null
 @DrawableRes internal fun Ambience.thumb(): Int? = null
 
-/** The mix a sound scene remembers: its layers and its timer. Levels stay per headphones. */
+/** The mix a sound scene remembers: its layers and its timer. Percentages stay with the sounds. */
 fun Mix.Companion.of(ui: PlayerUi) = Mix(ui.mix, ui.timerMinutes)
 
 /**
@@ -189,14 +180,6 @@ private fun ScenePage(
     val (ui, actions) = forMode(all, allActions, if (scene == Scene.TONES) Mode.TONES else Mode.SOUNDS)
     val context = LocalContext.current
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    // The layers the slide moves, each with its own setter: the tone pattern alone, or noise and nature.
-    val layers: List<Pair<Float, (Float) -> Unit>> = when (scene) {
-        Scene.TONES -> listOf(ui.toneLevel to actions.tones.level)
-        else -> ui.sounds.map { s -> ui.level(s) to { v: Float -> actions.level(s, v) } }
-    }
-    val levels = layers.map { it.first }
-    val set: (List<Float>) -> Unit = { new -> layers.forEachIndexed { i, layer -> new.getOrNull(i)?.let(layer.second) } }
-    val word = stringResource(volumeWord(Volume.band(levels)))
     // An empty sound scene shows its suggestion, ready to play; once anything is chosen, the mix is his.
     val suggestion = scene.suggestion()?.takeIf { !ui.hasSound }
     val title: String
@@ -205,8 +188,8 @@ private fun ScenePage(
     when (scene) {
         Scene.TONES -> {
             title = stringResource(R.string.ux_tone_kind)
-            // What it is doing over what it is: « En lecture · encore 12 min » / « À 6 200 Hz · doux ».
-            line = listOf(statusLine(stateWords(ui)), statusLine(listOf(stringResource(R.string.tones_at, ui.tones.pitch), word)))
+            // What it is doing over what it is: « En lecture · encore 12 min » / « À 6 200 Hz ».
+            line = listOf(statusLine(stateWords(ui)), statusLine(listOf(stringResource(R.string.tones_at, ui.tones.pitch))))
                 .filter { it.isNotEmpty() }.joinToString("\n")
         }
         else -> if (suggestion != null) {
@@ -219,12 +202,12 @@ private fun ScenePage(
                 else -> stringResource(if (scene == Scene.SLEEP) R.string.scene_sleep_mix else R.string.scene_settle_mix)
             }
             val countWord = if (ui.sounds.size >= 2) listOf(stringResource(R.string.scene_layers_count, ui.sounds.size)) else emptyList()
-            line = statusLine(stateWords(ui) + word + countWord)
+            line = statusLine(stateWords(ui) + countWord)
         }
     }
     Box(Modifier.fillMaxSize()) {
         Column(
-            Modifier.fillMaxSize().volumeSlide(levels, set).padding(insets).padding(horizontal = 20.dp),
+            Modifier.fillMaxSize().padding(insets).padding(horizontal = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.weight(0.5f))
@@ -241,21 +224,11 @@ private fun ScenePage(
                 Text(l, style = MaterialTheme.typography.bodyLarge.tabular(), color = muted, textAlign = TextAlign.Center, minLines = 2, maxLines = 2,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite })
             }
-            Row(Modifier.fillMaxWidth().padding(top = 22.dp), verticalAlignment = Alignment.CenterVertically) {
-                Spacer(Modifier.weight(1f).height(1.dp))
-                Spacer(Modifier.width(56.dp))
-                Box {
+            Box(Modifier.fillMaxWidth().padding(top = 22.dp), contentAlignment = Alignment.Center) {
                 if (suggestion != null) Disc(ui, ring = suggestion.timer?.let { 1f }, word = R.string.scene_suggest_play,
                     onClick = { onSuggest(suggestion) }, always = true)
                 else Disc(ui, ring(ui), word = null, onClick = if (ui.hasSound) actions.toggle else onSounds)
-                }
-                VolumeTrack(levels, set, word, Modifier.width(56.dp))
-                Spacer(Modifier.weight(1f).height(1.dp))
             }
-            // Always laid out, faded in once there is something to slide, so the disc never rises.
-            Text(stringResource(R.string.scene_volume_hint), style = MaterialTheme.typography.bodySmall, color = muted,
-                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 16.dp).alpha(calmAlpha(levels.isNotEmpty()))
-                    .then(if (levels.isNotEmpty()) Modifier else Modifier.clearAndSetSemantics { }))
             Spacer(Modifier.weight(1f))
             // All active layers in the mix (up to 4 pills + overflow count) alongside +, never just the first sound.
             val dockKey = if (scene == Scene.TONES) "page_tones" else "page_sounds"
@@ -276,7 +249,7 @@ private fun ScenePage(
                 val dioramaLayers = suggestion?.layers ?: ui.mix
                 SoundscapeDiorama(
                     layers = dioramaLayers,
-                    levels = ui.levels,
+                    levels = ui.sounds.associateWith(ui::level),
                     playing = ui.playing,
                     showCat = true,
                     modifier = Modifier.padding(top = 6.dp).size(width = 216.dp, height = 56.dp),
@@ -366,41 +339,11 @@ private fun stateWords(ui: PlayerUi): List<String> = when {
 internal fun statusLine(parts: List<String>): String =
     parts.joinToString(" · ") { if (it.length <= 24) it.replace(' ', '\u00A0') else it }
 
-@StringRes private fun volumeWord(band: Int) = when (band) {
-    0 -> R.string.volume_0
-    1 -> R.string.volume_1
-    2 -> R.string.volume_2
-    3 -> R.string.volume_3
-    else -> R.string.volume_4
-}
-
 /** The timer's share left, for the ring: null with no timer; whole until it runs. */
 private fun ring(ui: PlayerUi): Float? {
     val total = ui.timerMinutes ?: return null
     val left = ui.timerRemainingMinutes ?: return 1f
     return (left.toFloat() / total).coerceIn(0f, 1f)
-}
-
-/**
- * Up is louder, down softer, anywhere on the page: every layer moves together from where the
- * slide began (so a dropped frame never loses a step). A slide is the user's own action, the only
- * thing that raises a level here.
- */
-@Composable
-private fun Modifier.volumeSlide(levels: List<Float>, set: (List<Float>) -> Unit): Modifier {
-    if (levels.isEmpty()) return this
-    val latest by rememberUpdatedState(levels)
-    val apply by rememberUpdatedState(set)
-    val span = with(LocalDensity.current) { 360.dp.toPx() }
-    val drag = remember { floatArrayOf(0f) }
-    val base = remember { mutableListOf<Float>() }
-    val state = rememberDraggableState { dy ->
-        drag[0] -= dy / span
-        apply(Volume.shift(base.ifEmpty { latest }, drag[0]))
-    }
-    return draggable(state, Orientation.Vertical,
-        onDragStarted = { drag[0] = 0f; base.clear(); base.addAll(latest) },
-        onDragStopped = { base.clear() })
 }
 
 /** The play disc's face: sculpted tactile core inside the radial timepiece dial. */
@@ -502,46 +445,6 @@ private fun Disc(ui: PlayerUi, ring: Float?, @StringRes word: Int?, onClick: () 
                 else -> Icon(painterResource(R.drawable.ic_play), null, tint = iconTint, modifier = Modifier.size(38.dp))
             }
         }
-    }
-}
-
-/**
- * Where the volume stands: "loud" above, "soft" below, a crisp architectural line fader between.
- * TalkBack exposes Louder and Softer actions.
- */
-@Composable
-private fun VolumeTrack(levels: List<Float>, set: (List<Float>) -> Unit, word: String, modifier: Modifier) {
-    if (levels.isEmpty()) { Spacer(modifier); return }
-    val scheme = MaterialTheme.colorScheme
-    val muted = scheme.onSurfaceVariant
-    val loudest = levels.max().coerceIn(0f, 1f)
-    val name = stringResource(R.string.volume_label)
-    val up = stringResource(R.string.volume_up)
-    val down = stringResource(R.string.volume_down)
-    Column(
-        modifier.semantics(mergeDescendants = true) {
-            contentDescription = name; stateDescription = word
-            customActions = listOf(
-                CustomAccessibilityAction(up) { set(Volume.shift(levels, LevelRules.STEP)); true },
-                CustomAccessibilityAction(down) { set(Volume.shift(levels, -LevelRules.STEP)); true },
-            )
-        },
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(stringResource(R.string.volume_3), style = MaterialTheme.typography.labelMedium, color = muted)
-        Canvas(Modifier.padding(vertical = 8.dp).width(22.dp).height(124.dp)) {
-            val x = size.width / 2f
-            val pad = 7.dp.toPx()
-            val topY = pad
-            val botY = size.height - pad
-            val levelY = botY - (botY - topY) * loudest
-            // Crisp flat hairline track + ink active rail + ringed flat bead.
-            drawLine(scheme.outlineVariant, Offset(x, topY), Offset(x, botY), 1.5.dp.toPx(), StrokeCap.Round)
-            drawLine(scheme.onSurface, Offset(x, levelY), Offset(x, botY), 2.5.dp.toPx(), StrokeCap.Round)
-            drawCircle(scheme.surfaceContainerLowest, 6.5.dp.toPx(), Offset(x, levelY))
-            drawCircle(scheme.primary, 6.5.dp.toPx(), Offset(x, levelY), style = Stroke(1.8.dp.toPx()))
-        }
-        Text(stringResource(R.string.volume_1), style = MaterialTheme.typography.labelMedium, color = muted)
     }
 }
 

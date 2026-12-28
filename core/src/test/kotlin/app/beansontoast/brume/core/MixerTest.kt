@@ -38,26 +38,24 @@ class MixerTest {
         assertTrue(e.effectiveGain() <= SoundEngine.HEADROOM + 1e-4f, "gain ${e.effectiveGain()}")
     }
 
-    @Test fun `quiet layers are left exactly as set`() {
+    @Test fun `each of two sounds gets half the headroom, whatever its level`() {
         val one = SoundEngine(RATE, 5).apply { post(Command.Add(PINK, 0.3f)); post(Command.Start) }
-        val two = SoundEngine(RATE, 5).apply { post(Command.Add(PINK, 0.3f)); post(Command.Add(BROWN, 0.3f)); post(Command.Start) }
+        val two = SoundEngine(RATE, 5).apply { post(Command.Add(PINK, 0.3f)); post(Command.Add(BROWN, 0.9f)); post(Command.Start) }
         one.peaks(4.0); two.peaks(4.0)
-        assertEquals(2 * one.effectiveGain(), two.effectiveGain(), 1e-4f)
+        assertEquals(one.gainOf(PINK) / 2, two.gainOf(PINK), 1e-4f)
     }
 
-    @Test fun `a layer added while playing fades in on its own, and the others never move`() {
+    @Test fun `a layer added while playing fades in on its own, and the other makes room as slowly`() {
         val e = SoundEngine(RATE, 5).apply { post(Command.Add(PINK, 0.5f)); post(Command.Start) }
         e.peaks(4.0)
-        val before = e.effectiveGain()
+        val full = LevelRules.gainFor(0.5f)
         e.post(Command.Add(RAIN, 0.5f, loop = testLoop()))
         e.peaks(0.02)
-        val added = LevelRules.gainFor(0.5f)
-        assertTrue(e.effectiveGain() - before < added * 0.01f, "rain jumped in: ${e.effectiveGain() - before}")
-        e.peaks(1.0)
-        assertTrue(e.effectiveGain() - before < added * 0.6f, "still rising at 1 s")
-        var last = e.effectiveGain()
-        repeat(300) { e.render(buffer, block); assertTrue(e.effectiveGain() >= last - 1e-6f); last = e.effectiveGain() }
-        assertEquals(before + added, e.effectiveGain(), 1e-4f)
+        assertTrue(e.gainOf(RAIN) < full * 0.01f, "rain jumped in: ${e.gainOf(RAIN)}")
+        assertTrue(e.gainOf(PINK) > full * 0.99f, "pink dropped at once: ${e.gainOf(PINK)}")
+        var last = e.gainOf(RAIN)
+        repeat(400) { e.render(buffer, block); assertTrue(e.gainOf(RAIN) >= last - 1e-6f); last = e.gainOf(RAIN) }
+        assertEquals(full / 2, e.gainOf(RAIN), 1e-4f); assertEquals(full / 2, e.gainOf(PINK), 1e-4f)
     }
 
     @Test fun `removing a layer fades it out, then it is gone`() {
@@ -66,8 +64,9 @@ class MixerTest {
         e.post(Command.Remove(SEA))
         e.peaks(0.1)
         assertEquals(listOf<Sound>(PINK), e.sounds)
-        assertTrue(e.effectiveGain() > LevelRules.gainFor(0.5f) * 1.5f, "cut, not faded")
+        assertTrue(e.gainOf(SEA) > LevelRules.gainFor(0.5f) * 0.45f, "cut, not faded")
         e.peaks(LevelRules.REMOVE_FADE_SECONDS + 0.1)
+        assertEquals(0f, e.gainOf(SEA))
         assertEquals(LevelRules.gainFor(0.5f), e.effectiveGain(), 1e-4f)
     }
 
@@ -83,9 +82,9 @@ class MixerTest {
     @Test fun `each layer has its own level`() {
         val e = SoundEngine(RATE, 5).apply { post(Command.Add(PINK, 0.2f)); post(Command.Add(RAIN, 0.7f, loop = testLoop())); post(Command.Start) }
         e.peaks(4.0)
-        assertEquals(LevelRules.gainFor(0.2f) + LevelRules.gainFor(0.7f), e.effectiveGain(), 1e-4f)
+        assertEquals((LevelRules.gainFor(0.2f) + LevelRules.gainFor(0.7f)) / 2, e.effectiveGain(), 1e-4f)
         e.post(Command.Level(RAIN, 0.1f)); e.peaks(0.1)
-        assertEquals(LevelRules.gainFor(0.2f) + LevelRules.gainFor(0.1f), e.effectiveGain(), 1e-4f)
+        assertEquals((LevelRules.gainFor(0.2f) + LevelRules.gainFor(0.1f)) / 2, e.effectiveGain(), 1e-4f)
     }
 
     @Test fun `too loud silences every layer`() {

@@ -12,8 +12,7 @@
     <string name="noise_blue">Blue</string>
     <string name="nature_rain">Rain</string>
     <string name="nature_wind">Wind</string>
-    <string name="listen_level">Level %1$d of 20</string>
-    <string name="listen_level_label">%1$s level</string>
+    <string name="mix_percentage_label">%1$s in the mix</string>
     <string name="listen_timer">Sleep timer</string>
     <string name="timer_off">Off</string>
     <string name="timer_minutes">%1$d min</string>
@@ -21,7 +20,7 @@
     <string name="action_pause">Pause</string>
     <string name="action_pick">Pick a sound</string>
     <string name="action_too_loud">Too loud</string>
-    <string name="status_too_loud">Stopped. The next start is quieter.</string>
+    <string name="status_too_loud">Stopped. Turn the volume down before playing again.</string>
     <string name="status_route">Paused: the headphones or speaker changed.</string>
     <string name="status_focus">Paused: another app is playing.</string>
     <string name="status_timer">The sleep timer ended.</string>
@@ -88,7 +87,6 @@
     <string name="tones_pitch_up">Raise the pitch a little</string>
     <string name="tones_match">Match tone</string>
     <string name="tones_match_summary">A steady tone at the pitch instead of the pattern</string>
-    <string name="tones_level_label">Tone level</string>
     <string name="tones_balance">Balance</string>
     <string name="tones_balance_help">Even out the four tones so none stands out.</string>
     <string name="tones_trim">Tone %1$d · %2$,d Hz · %3$d%%</string>
@@ -101,7 +99,7 @@
     <string name="ux_tones_session">ACRN · a practice in timed sessions, on its own, never over other sounds.</string>
     <string name="ux_session_timer">Session</string>
     <string name="ux_tone_kind">Tone pattern</string>
-    <string name="ux_level_short">%1$d/20</string>
+    <string name="mix_percentage">%1$d%%</string>
     <string name="play_state_playing">Playing</string>
 
     <!-- The introduction (Iris, 2026-10-31): shown once, skippable, replayed from About Brume. -->
@@ -110,10 +108,10 @@
     <string name="intro_back">Back</string>
     <string name="intro_step">%1$d of %2$d</string>
     <string name="intro_safe_title">Listening safely</string>
-    <string name="intro_safe_level">Keep the level just under your tinnitus, never louder than it. It should blend in, still just there.</string>
+    <string name="intro_safe_level">Set the volume just under your tinnitus, never louder than it. It should blend in, still just there.</string>
     <string name="intro_safe_fade">Every start fades in from silence.</string>
-    <string name="intro_safe_too_loud">If it\'s ever too much, “Too loud” stops everything at once, and the next start is quieter.</string>
-    <string name="intro_safe_volume">Brume never changes your phone\'s volume. Only you do.</string>
+    <string name="intro_safe_too_loud">If it\'s ever too much, “Too loud” stops everything at once.</string>
+    <string name="intro_safe_volume">The volume keys set how loud Brume plays. Brume never changes the volume itself.</string>
     <string name="intro_doctor_intro">Brume can\'t tell what\'s behind your tinnitus. A doctor can. See one if any of this is true for you:</string>
     <string name="intro_hearing_title">A hearing check first</string>
     <string name="intro_hearing">If you haven\'t had one, a hearing check is the best first step. Your doctor, an ENT or an audiologist can do it.</string>
@@ -250,7 +248,7 @@
     <string name="learn_c2_3_try">Set the sound just under your tinnitus so the two blend.</string>
     <string name="learn_c2_4_title">Blending sound rather than covering it up</string>
     <string name="learn_c2_4_body">Drowning tinnitus out completely can feel welcome on a hard night, but turning a loud sound off often makes the contrast sharper afterwards. Many specialists suggest a softer “mixing point”: loud enough to soften the silence, quiet enough that the tinnitus stays faintly there without feeling urgent.</string>
-    <string name="learn_c2_4_try">Lower Brume until the background sound sits just beneath your tinnitus, at a gentle, easy-to-forget volume.</string>
+    <string name="learn_c2_4_try">Turn the volume down until the background sound sits just beneath your tinnitus, gentle and easy to forget.</string>
     <string name="learn_c2_5_title">Research digest (late 2026)</string>
     <string name="learn_c2_5_body">Research keeps moving, slowly and unevenly. Bimodal sound-and-tongue devices (Lenire) have real-world data, though trials had high cost and strong gains in sound-only groups too. A sham-controlled sound-and-skin trial from the University of Michigan (2023) showed promising results, yet remains unapproved late 2026. Acoustic coordinated reset did not beat placebo in RESET2.</string>
     <string name="learn_c2_5_try">When a headline announces a breakthrough, ask three questions: was there a sham control, how large was the group, and is it independent? Don\'t put your life on hold waiting for a future device.</string>
@@ -375,15 +373,10 @@
     <string name="scene_suggest_open">A suggestion · no timer</string>
     <string name="scene_suggest_play">Play this suggestion</string>
     <string name="scene_choose_other">Choose other sounds</string>
-    <string name="scene_volume_hint">Slide up or down for the volume</string>
     <string name="volume_0">very soft</string>
     <string name="volume_1">soft</string>
     <string name="volume_2">medium</string>
     <string name="volume_3">loud</string>
-    <string name="volume_4">very loud</string>
-    <string name="volume_label">Volume</string>
-    <string name="volume_up">Louder</string>
-    <string name="volume_down">Softer</string>
     <string name="scene_mix_and">%1$s + %2$s</string>
     <string name="scene_sleep_mix">Sleep mix</string>
     <string name="scene_settle_mix">Calm mix</string>
@@ -393,8 +386,8 @@
     <string name="scene_add">Add or change a sound</string>
     <string name="scene_in_mix">%1$s, in the mix. Change the sounds</string>
     <string name="scene_sounds">Sounds</string>
-    <string name="scene_sounds_hint">Layer as many sounds as you like, each at its own level.</string>
-    <string name="scene_tones_setup">Pitch and levels</string>
+    <string name="scene_sounds_hint">Layer as many sounds as you like, and balance them with a percentage each.</string>
+    <string name="scene_tones_setup">Pitch and balance</string>
     <string name="scene_start">Start</string>
     <string name="scene_minutes">%1$d min</string>
 
@@ -440,7 +433,7 @@
     <string name="db_aeroplane">Jet plane taking off</string>
     <string name="db_rocket">Rocket launch, 1.5 km away</string>
     <string name="learn_library">Library</string>
-    <string name="picker_hint">Mix any sounds together, each at its own level: a noise to blend, a place to be.</string>
+    <string name="picker_hint">Mix any sounds together, with a percentage each: a noise to blend, a place to be.</string>
     <string name="breath_long">Long out-breath</string>
     <string name="breath_sigh">Cyclic sigh</string>
     <string name="breath_box">Box breathing</string>

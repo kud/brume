@@ -88,7 +88,7 @@ class Renders(private val shot: String) {
     private val idle = PlayerUi(NoiseColour.PINK, Ambience.RAIN, 0.3f, 0.45f)
     private val playing = PlayerUi(NoiseColour.BROWN, Ambience.RAIN, 0.35f, 0.25f, playing = true, timerMinutes = 45, timerRemainingMinutes = 38)
 
-    private val tones = PlayerUi(mode = SoundEngine.Mode.TONES, tones = ToneSettings(pitch = 6200, trims = listOf(1f, 0.85f, 0.7f, 0.6f)), toneLevel = 0.2f)
+    private val tones = PlayerUi(mode = SoundEngine.Mode.TONES, tones = ToneSettings(pitch = 6200, trims = listOf(1f, 0.85f, 0.7f, 0.6f)))
 
     // Three layers, each at its own level; the pink noise turned two steps soft (invented).
     private val mixed = PlayerUi(
@@ -106,6 +106,8 @@ class Renders(private val shot: String) {
 
     @Test fun render() = when (shot) {
         "mixer-night" -> shoot(dark = true, night = true) { SoundsScreen(mixed, ListenActions(), onBack = {}) }
+        "mixer-one-day" -> shoot(dark = false, night = false) { SoundsScreen(PlayerUi(NoiseColour.BROWN, null, playing = true), ListenActions(), onBack = {}) }
+        "mixer-one-recording-night" -> shoot(dark = true, night = true) { SoundsScreen(PlayerUi(null, Ambience.RAIN, playing = true), ListenActions(), onBack = {}) }
         "mixer-day" -> shoot(dark = false, night = false) { SoundsScreen(mixed, ListenActions(), onBack = {}) }
         "mixer-first-visit-day" -> shoot(dark = false, night = false) { SoundsScreen(idle, ListenActions(), onBack = {}, hint = true) }
         "mixer-add-sheet-night" -> shoot(dark = true, night = true) { SoundsScreen(mixed, ListenActions(), onBack = {}, sheet = SoundsSheet.ADD) }
@@ -213,7 +215,7 @@ class Renders(private val shot: String) {
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
         fun shots() = listOf(
-            "mixer-night", "mixer-day", "mixer-first-visit-day", "mixer-empty-dark", "mixer-add-sheet-night", "journal-note-sheet-night", "mixer-ears-sheet-day", "mixer-many-day", "listen-mix-day",
+            "mixer-night", "mixer-day", "mixer-one-day", "mixer-one-recording-night", "mixer-first-visit-day", "mixer-empty-dark", "mixer-add-sheet-night", "journal-note-sheet-night", "mixer-ears-sheet-day", "mixer-many-day", "listen-mix-day",
             "listen-idle-night", "listen-playing-night", "listen-idle-day", "listen-playing-day", "listen-empty-dark", "listen-stopped-dark", "listen-tones-night", "listen-tones-day",
             "journal-day", "journal-night", "journal-empty-dark", "about-night", "about-day", "listen-playing-open-day",
             "sync-night", "sync-day", "sync-off-day", "sync-problem-night",

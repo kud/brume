@@ -77,7 +77,7 @@ import app.beansontoast.brume.core.sound.Ambience
 import app.beansontoast.brume.core.sound.MixLayer
 import app.beansontoast.brume.core.sound.NoiseColour
 import app.beansontoast.brume.core.sound.Sound
-import app.beansontoast.brume.core.sound.TvLevels
+import app.beansontoast.brume.core.sound.SideLevels
 import app.beansontoast.brume.playback.LocalFeedback
 import app.beansontoast.brume.playback.PlayerUi
 import app.beansontoast.brume.ui.AppStyle
@@ -263,14 +263,14 @@ fun BrumeTvRoot(graph: AppGraph, intro: LaunchIntro) {
 
     fun startBreathSession() {
         startUnderneath(breath.sound)
-        if (breath.music) graph.zenMusic.start(TvLevels.MUSIC)
+        if (breath.music) graph.zenMusic.start(SideLevels.MUSIC)
         sessionStartedAt = SystemClock.elapsedRealtime()
         dest = TvDestination.BREATH_SESSION
     }
 
     fun startMeditationSession() {
         startUnderneath(meditation.sound)
-        if (meditation.music) graph.zenMusic.start(TvLevels.MUSIC)
+        if (meditation.music) graph.zenMusic.start(SideLevels.MUSIC)
         sessionStartedAt = SystemClock.elapsedRealtime()
         dest = TvDestination.MEDITATION_SESSION
     }
@@ -458,7 +458,7 @@ fun BrumeTvRoot(graph: AppGraph, intro: LaunchIntro) {
                                         night = night,
                                         onEnd = ::endSession,
                                         onBell = { ring ->
-                                            val gain = TvLevels.BELL * ring.strength
+                                            val gain = SideLevels.BELL * ring.strength
                                             if (ring == app.beansontoast.brume.core.calm.Ring.END) {
                                                 graph.zenMusic.stop()
                                                 graph.bells.ringGentleClose(gain)

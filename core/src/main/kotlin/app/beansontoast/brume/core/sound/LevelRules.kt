@@ -1,21 +1,19 @@
 package app.beansontoast.brume.core.sound
 
-import kotlin.math.max
 import kotlin.math.pow
 
 /**
- * Safe listening, as far as an app can hold it. Brume knows its own samples, not the sound at the
- * ear, so these rules are relative: start quiet, fade in, never get louder on its own.
+ * How loud Brume plays (Erwann, 2026-12-28): the phone or the television sets the loudness, and
+ * nothing in the app does. What is left here is the balance between sounds that play together, one
+ * percentage each, and the rules that keep a start gentle.
  */
 object LevelRules {
-    /** A layer's level is 0..1 on its slider. 0 is silence. */
-    const val DEFAULT_LEVEL = 0.3f
-    const val STEP = 0.05f
-
-    /** "Too loud" lowers the layer this much before the next start (about 6 dB). */
-    const val TOO_LOUD_DROP = 0.15f
+    /** A sound's level is 0..1, its percentage. 0 is silence; a sound alone, or just added, is at full. */
+    const val FULL = 1f
 
     const val FADE_IN_SECONDS = 3.0
+    /** The first start after the update that plays at full level: long enough to reach for the volume keys. */
+    const val FIRST_FULL_FADE_SECONDS = 12.0
     const val PAUSE_FADE_SECONDS = 0.25
     /** A layer taken out of the mix fades away over this, so the others are left in peace. */
     const val REMOVE_FADE_SECONDS = 1.0
@@ -38,8 +36,19 @@ object LevelRules {
 
     fun clampLevel(level: Float): Float = level.coerceIn(0f, 1f)
 
-    fun afterTooLoud(level: Float): Float = max(0f, level - TOO_LOUD_DROP)
+    /** What a sound with no level of its own played at, before percentages. */
+    const val OLD_DEFAULT = 0.3f
 
-    /** A resumed layer starts at or below where it was: never louder than last time. */
-    fun resumeLevel(last: Float, requested: Float): Float = minOf(clampLevel(last), clampLevel(requested))
+    /**
+     * The percentages for a mix stored with the [old] absolute levels: the loudest at 100 %, the
+     * others as far below it as they were. Levels are even in dB, so that is the same step for all,
+     * and the balance sounds exactly as it did. Silence stays silence. [set] holds the percentages
+     * some of these sounds already have: they are kept, and the others are placed around them.
+     */
+    fun <S> percentages(old: Map<S, Float>, set: Map<S, Float> = emptyMap()): Map<S, Float> {
+        val anchor = old.filter { (s, l) -> l > 0f && (set[s] ?: 0f) > 0f }.maxByOrNull { it.value }
+        val loudest = old.values.maxOrNull() ?: 0f
+        val step = if (anchor != null) set.getValue(anchor.key) - anchor.value else FULL - loudest
+        return old.mapValues { (s, l) -> set[s] ?: if (l == 0f && loudest > 0f) 0f else clampLevel(l + step) }
+    }
 }
