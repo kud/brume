@@ -34,7 +34,8 @@ import app.beansontoast.brume.BrumeApp
 import app.beansontoast.brume.R
 import app.beansontoast.brume.core.journal.EndedBy
 import app.beansontoast.brume.core.sound.SoundEngine
-import app.beansontoast.brume.ui.MainActivity
+import app.beansontoast.brume.ui.isTelevision
+import app.beansontoast.brume.ui.openBrumeIntent
 import app.beansontoast.brume.ui.soundLabel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -106,6 +107,8 @@ class PlaybackService : Service() {
                 override fun onStop() = dismissPlayback()
             })
             isActive = settings.mediaControls.value
+            // A television shows what is playing on its home screen, not in a notification shade.
+            if (isTelevision(this@PlaybackService)) setSessionActivity(openBrume())
         }
         registerReceiver(noisy, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
         audio.registerAudioDeviceCallback(devices, main)
@@ -281,8 +284,11 @@ class PlaybackService : Service() {
         )
     }
 
+    private fun openBrume(): PendingIntent =
+        PendingIntent.getActivity(this, 0, openBrumeIntent(this), PendingIntent.FLAG_IMMUTABLE)
+
     private fun notification(playing: Boolean): Notification {
-        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val open = openBrume()
         val controls = settings.mediaControls.value
         val builder = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_brume_mark)

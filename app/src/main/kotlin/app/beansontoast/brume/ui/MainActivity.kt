@@ -12,6 +12,7 @@ import app.beansontoast.brume.core.sound.Mix
 import app.beansontoast.brume.core.sound.LevelRules
 import app.beansontoast.brume.core.sound.Bell
 import app.beansontoast.brume.playback.openOutputSwitcher
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -75,6 +76,14 @@ import java.time.LocalTime
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        if (isTelevision(this)) {
+            // Finished before it is ever shown, so nothing of the phone's screen appears. Both
+            // activities are singleTask on one affinity: a TvActivity already open comes back as it was.
+            super.onCreate(savedInstanceState)
+            startActivity(openBrumeIntent(this).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION))
+            finish()
+            return
+        }
         val splash = installSplashScreen()
         val graph = (application as BrumeApp).graph
         val initialMode = ThemeMode.fromStored(graph.settings.themeMode.value)
