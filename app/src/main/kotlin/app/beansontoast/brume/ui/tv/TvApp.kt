@@ -69,7 +69,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.beansontoast.brume.AppGraph
 import app.beansontoast.brume.R
-import app.beansontoast.brume.core.NightHours
 import app.beansontoast.brume.core.breath.Technique
 import app.beansontoast.brume.core.breath.Variants
 import app.beansontoast.brume.core.journal.EndedBy
@@ -111,6 +110,7 @@ import app.beansontoast.brume.ui.hint
 import app.beansontoast.brume.ui.label
 import app.beansontoast.brume.ui.launch.LaunchIntro
 import app.beansontoast.brume.ui.launch.LaunchIntroOverlay
+import app.beansontoast.brume.ui.rememberNightHours
 import app.beansontoast.brume.ui.rememberNow
 import app.beansontoast.brume.ui.title
 import app.beansontoast.design.Motion
@@ -194,9 +194,9 @@ fun BrumeTvRoot(graph: AppGraph, intro: LaunchIntro) {
     val themeMode = ThemeMode.fromStored(themeModeName)
     val appStyle = AppStyle.fromStored(appStyleName)
     val now = rememberNow()
-    val nowHour by remember { derivedStateOf { now.value.hour } }
     val clockText by remember { derivedStateOf { now.value.format(CLOCK_FMT) } }
-    val night = nightHours && NightHours.contains(nowHour)
+    val nightNow by rememberNightHours()
+    val night = nightHours && nightNow
 
     val systemDark = isSystemInDarkTheme()
     val effectiveDark = when (themeMode) {
