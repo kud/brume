@@ -105,5 +105,34 @@ class DatabaseTest {
         db.close()
     }
 
+    @Test fun `a database already on the phone opens intact and takes an interrupted night`() {
+        helper.createDatabase(NAME, 2).apply {
+            execSQL("INSERT INTO check_ins (day, loudness, bother, note, updatedAt) VALUES ('2026-01-01', 6, 4, 'Invented', 7)")
+            listOf("USER", "TIMER", "TOO_LOUD", "ROUTE_CHANGE", "FOCUS_LOSS").forEachIndexed { i, end ->
+                execSQL("INSERT INTO sessions (startedAt, seconds, noise, noiseLevel, ambience, ambienceLevel, endedBy) VALUES (${i + 1}000, 60, 'PINK', 0.3, NULL, NULL, '$end')")
+            }
+            close()
+        }
+        val db = Room.databaseBuilder(ApplicationProvider.getApplicationContext(), BrumeDatabase::class.java, NAME)
+            .addMigrations(BrumeDatabase.MIGRATION_1_2).allowMainThreadQueries().build()
+        runBlocking {
+            val journal = Journal(db.journal())
+            journal.log(ListeningSession(9000, 14_400, "BROWN", 0.3f, null, null, EndedBy.INTERRUPTED))
+            assertEquals(listOf(CheckIn("2026-01-01", 6, 4, "Invented")), journal.checkIns.first())
+            assertEquals(listOf("user", "timer", "too_loud", "route_change", "focus_loss", "interrupted"), journal.snapshot("test").sessions.map { it.endedBy })
+        }
+        db.close()
+    }
+
+    @Test fun `a session that ended in a way this version has no name for is exported as it is`() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), BrumeDatabase::class.java)
+            .allowMainThreadQueries().build()
+        db.openHelper.writableDatabase.execSQL("INSERT INTO sessions (startedAt, seconds, noise, noiseLevel, ambience, ambienceLevel, endedBy) VALUES (1000, 60, 'PINK', 0.3, NULL, NULL, 'SOMETHING_NEWER')")
+        val journal = Journal(db.journal())
+        assertTrue("\"endedBy\": \"something_newer\"" in journal.exportJson("test"))
+        assertEquals(60L, journal.snapshot("test").sessions.single().seconds)
+        db.close()
+    }
+
     private companion object { const val NAME = "migration-test.db" }
 }
