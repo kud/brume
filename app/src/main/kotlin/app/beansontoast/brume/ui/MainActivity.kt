@@ -53,7 +53,6 @@ import app.beansontoast.brume.AppGraph
 import app.beansontoast.brume.BrumeApp
 import app.beansontoast.brume.BuildConfig
 import app.beansontoast.brume.R
-import app.beansontoast.brume.core.NightHours
 import app.beansontoast.brume.core.region.Country
 import app.beansontoast.brume.core.learn.Learn
 import androidx.compose.ui.res.stringResource
@@ -72,7 +71,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
-import java.time.LocalTime
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -121,9 +119,10 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val nightHours by graph.settings.nightHours.collectAsStateWithLifecycle()
+    // The day on the wall, not the day Brume was opened: derived, so only a new day redraws the root.
     val now = rememberNow()
-    val nowHour by remember { derivedStateOf { now.value.hour } }
-    val night = nightHours && NightHours.contains(nowHour)
+    val nightNow by rememberNightHours()
+    val night = nightHours && nightNow
     // Brume opens on home, the choice of every function; each opens its own screen and ✕ or Back comes home.
     var place by rememberSaveable { mutableStateOf<String?>(null) }
     val fn = place?.let { name -> Fn.entries.firstOrNull { it.name == name } }

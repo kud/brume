@@ -36,4 +36,19 @@ class NowTest {
         compose.mainClock.advanceTimeBy(31_000)
         compose.onNodeWithText("2026-01-21").assertExists()
     }
+
+    @Test fun `night comes on the return to Brume, never while it is on screen`() {
+        var wall = LocalDateTime.of(2026, 1, 20, 16, 0)
+        compose.mainClock.autoAdvance = false
+        compose.setContent { val night by rememberNightHours { wall }; Text(if (night) "night" else "day") }
+        compose.onNodeWithText("day").assertExists()
+        wall = LocalDateTime.of(2026, 1, 20, 23, 15)
+        compose.mainClock.advanceTimeBy(120_000)
+        compose.onNodeWithText("day").assertExists()
+        compose.mainClock.autoAdvance = true
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.waitForIdle()
+        compose.onNodeWithText("night").assertExists()
+    }
 }
