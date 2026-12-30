@@ -181,15 +181,40 @@ fun CloseBar(title: String?, onClose: () -> Unit, back: Boolean = false, sharedF
 }
 
 /**
- * The sound playing, on Home: sculpted warm sumi-ink dock with glowing brass pulse dot, mix title,
- * and tactile Pause pill. Tapping the title reopens its scene.
+ * "Too loud", one drawing everywhere: words and edge in full ink on a ground of its own, so what is
+ * behind it (a pale sky, a dimmed session) never makes it hard to find. It cuts to silence at once.
  */
 @Composable
-fun MiniPlayer(name: String, onPause: () -> Unit, onOpen: () -> Unit = {}) {
+fun TooLoudButton(onTooLoud: () -> Unit, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        modifier.heightIn(min = 48.dp).clip(shape).background(scheme.surfaceContainerLowest).border(2.dp, scheme.onSurface, shape)
+            .clickable(role = Role.Button, onClick = onTooLoud).padding(horizontal = 12.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(R.drawable.ic_too_loud), null, tint = scheme.onSurface, modifier = Modifier.size(20.dp))
+        Text(
+            stringResource(R.string.action_too_loud),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+            color = scheme.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(start = 8.dp),
+        )
+    }
+}
+
+/**
+ * The sound playing, on Home: sculpted warm sumi-ink dock with glowing brass pulse dot, mix title,
+ * Pause, and Too loud. Tapping the title reopens its scene.
+ */
+@Composable
+fun MiniPlayer(name: String, onPause: () -> Unit, onTooLoud: () -> Unit, onOpen: () -> Unit = {}) {
     val pigments = brumePigments()
     val pause = stringResource(R.string.action_pause)
     val shape = RoundedCornerShape(pigments.cardRadius)
-    val pill = RoundedCornerShape(pigments.tileRadius)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(shape)
             .background(pigments.sleepSurface)
@@ -198,7 +223,7 @@ fun MiniPlayer(name: String, onPause: () -> Unit, onOpen: () -> Unit = {}) {
     ) {
         Column(
             Modifier.weight(1f).heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onOpen)
-                .padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
             verticalArrangement = Arrangement.Center,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -207,17 +232,15 @@ fun MiniPlayer(name: String, onPause: () -> Unit, onOpen: () -> Unit = {}) {
             }
             Text(name, style = MaterialTheme.typography.titleSmall, color = pigments.sleepInk, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        Row(
-            Modifier.padding(end = 10.dp).heightIn(min = 40.dp).clip(pill)
-                .background(pigments.sleepAccent.copy(alpha = 0.16f))
-                .border(pigments.borderWidth, pigments.sleepAccent.copy(alpha = 0.45f), pill)
-                .clickable(role = Role.Button, onClick = onPause)
-                .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Box(
+            Modifier.size(48.dp).clip(CircleShape)
+                .clickable(role = Role.Button, onClickLabel = pause, onClick = onPause)
+                .semantics { contentDescription = pause },
+            contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(R.drawable.ic_pause), null, tint = pigments.sleepAccent, modifier = Modifier.size(16.dp))
-            Text(pause, style = MaterialTheme.typography.labelLarge, color = pigments.sleepInk, modifier = Modifier.padding(start = 6.dp))
+            Icon(painterResource(R.drawable.ic_pause), null, tint = pigments.sleepAccent, modifier = Modifier.size(22.dp))
         }
+        TooLoudButton(onTooLoud, Modifier.padding(4.dp))
     }
 }
 

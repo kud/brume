@@ -244,6 +244,9 @@ fun MusicScreen(
             }
 
             Spacer(Modifier.weight(0.65f))
+            if (ui.playing) {
+                TooLoudButton(actions.tooLoud, Modifier.padding(bottom = 10.dp))
+            }
 
             // Optional ambient mixer shortcut + sleep timer row at bottom.
             Row(

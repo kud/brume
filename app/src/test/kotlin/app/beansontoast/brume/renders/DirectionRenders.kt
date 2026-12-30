@@ -59,7 +59,7 @@ class DirectionRenders(private val shot: String) {
         big = shot.removeSuffix("-night").removeSuffix("-day").endsWith("-big")
         when (shot.removeSuffix("-night").removeSuffix("-day").removeSuffix("-big")) {
             "home" -> capture(night) { HomeScreen(Modules().fns(), onOpen = {}) }
-            "home-mini" -> capture(night) { HomeScreen(Modules().fns(), onOpen = {}, mini = { MiniPlayer("Bruit brun et pluie", onPause = {}) }) }
+            "home-mini" -> capture(night) { HomeScreen(Modules().fns(), onOpen = {}, mini = { MiniPlayer("Bruit brun et pluie", onPause = {}, onTooLoud = {}) }) }
             "home-modules-off" -> capture(night) { HomeScreen(Modules(tones = false, meditation = false).fns(), onOpen = {}) }
             "breathe" -> capture(night) { FnFrame(onClose = {}, title = "Respirer") { BreatheScreen(box, {}, {}, previewAt = 1.5) } }
             // Phase 5: pace, length and voice in a quiet sheet over Respirer, as Méditer's options are.
@@ -130,7 +130,7 @@ class DirectionRenders(private val shot: String) {
             "learn-db" -> capture(night) { FnFrame(onClose = {}, title = "Comprendre", land = Land.SKY) { app.beansontoast.brume.ui.LearnScreen(still = true, startPage = 2, loudnessAt = 100) } }
             "learn-rocket" -> capture(night) { FnFrame(onClose = {}, title = "Comprendre", land = Land.SKY) { app.beansontoast.brume.ui.LearnScreen(still = true, startPage = 2, loudnessAt = 136) } }
             "learn-doctor-numbers" -> capture(night) { FnFrame(onClose = {}, title = "Comprendre", land = Land.SKY) { app.beansontoast.brume.ui.LearnScreen(doctorOpen = true, doctorPage = 1) } }
-            "home-mix" -> capture(night) { HomeScreen(Modules().fns(), onOpen = {}, mini = { MiniPlayer("Bruit rose + Pluie + Café", onPause = {}) }) }
+            "home-mix" -> capture(night) { HomeScreen(Modules().fns(), onOpen = {}, mini = { MiniPlayer("Bruit rose + Pluie + Café", onPause = {}, onTooLoud = {}) }) }
             "learn-doctor" -> capture(night) { FnFrame(onClose = {}, title = "Comprendre", land = Land.SKY) { app.beansontoast.brume.ui.LearnScreen(doctorOpen = true) } }
             "intro-tinnitus" -> capture(night) { app.beansontoast.brume.ui.Onboarding(onFinish = {}, startPage = 2) }
             "intro-doctor" -> capture(night) { app.beansontoast.brume.ui.Onboarding(onFinish = {}, startPage = 3) }

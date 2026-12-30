@@ -402,6 +402,8 @@ fun BreathSession(
     active: Boolean = true,
     drawBackdrop: Boolean = true,
     countdownSeconds: Double = BREATH_COUNTDOWN_SECONDS,
+    /** Set while anything sounds under the session, music or sound underneath included. */
+    onTooLoud: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val reduced = still ?: rememberReducedMotion()
@@ -525,18 +527,19 @@ fun BreathSession(
                 style = MaterialTheme.typography.bodyMedium,
                 color = muted,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 36.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = if (onTooLoud != null) 16.dp else 36.dp),
             )
         } else {
             // A hold's seconds as marks: filled for each second held, outlined for those to come. Room kept when not holding.
             val marks = ceil(plan.pattern.steps[moment.step].seconds - 1e-9).toInt()
             val held = floor(moment.stepElapsed + 1e-9).toInt().coerceAtMost(marks)
             val marksLabel = stringResource(R.string.breath_hold_marks, held, marks)
-            Canvas(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 40.dp).height(12.dp)
+            Canvas(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = if (onTooLoud != null) 16.dp else 40.dp).height(12.dp)
                 .then(if (holding) Modifier.semantics { contentDescription = marksLabel } else Modifier.clearAndSetSemantics { })) {
                 if (holding) holdMarks(marks, held, muted.copy(alpha = 0.8f * fade + 0.2f))
             }
         }
+        if (onTooLoud != null && !moment.done) TooLoudButton(onTooLoud, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
     }
     }
 }

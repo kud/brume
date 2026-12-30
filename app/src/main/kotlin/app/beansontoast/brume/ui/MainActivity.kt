@@ -161,6 +161,8 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     var breathStartedAt by rememberSaveable { mutableStateOf<Long?>(null) }
     var meditationStartedAt by rememberSaveable { mutableStateOf<Long?>(null) }
     var breathStartedSound by rememberSaveable { mutableStateOf(false) }
+    // "Too loud" in a session: the sound, the bells and the music stay silent until the next one.
+    var hushed by rememberSaveable { mutableStateOf(false) }
     var breathPrelude by rememberSaveable { mutableStateOf(false) }
     val bells = graph.bells
     val pickerHint = remember { !graph.settings.pickerHintSeen }
@@ -328,6 +330,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     // The sound underneath goes through the player as ever: its fade-in, its percentages, Too loud.
     // Already playing, it plays on and is left playing after. Breathe and Meditation share this.
     fun startUnderneath(wanted: Boolean) {
+        hushed = false
         breathStartedSound = wanted && player.hasSound && !player.playing
         if (breathStartedSound) graph.player.play()
     }
@@ -347,6 +350,12 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
         if (meditation.music) graph.zenMusic.start(SideLevels.MUSIC)
         app.beansontoast.brume.diagnostic.BrumeLog.record("meditation", "start ${meditation.meditation.name} music=${meditation.music}")
         meditationStartedAt = SystemClock.elapsedRealtime()
+    }
+    fun hush() {
+        hushed = true
+        graph.player.tooLoud()
+        bells.stop()
+        graph.zenMusic.stop()
     }
     fun endBreath() {
         if (breathStartedSound) graph.player.pause(EndedBy.USER)
@@ -567,6 +576,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                                         speak = null,
                                         active = stage is AppStage.Breath && stage.at == current.at,
                                         drawBackdrop = false,
+                                        onTooLoud = ::hush.takeIf { player.playing || (breath.music && !hushed) },
                                     )
                                 }
                                 is AppStage.Meditation -> {
@@ -574,16 +584,19 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                                     MeditationSession(
                                         meditation, current.at, night, onEnd = ::endBreath,
                                         onBell = { ring ->
-                                            val gain = SideLevels.BELL * ring.strength
-                                            if (ring == Ring.END) {
-                                                graph.zenMusic.stop()
-                                                bells.ringGentleClose(gain)
-                                            } else {
-                                                bells.ring(gain)
+                                            if (!hushed) {
+                                                val gain = SideLevels.BELL * ring.strength
+                                                if (ring == Ring.END) {
+                                                    graph.zenMusic.stop()
+                                                    bells.ringGentleClose(gain)
+                                                } else {
+                                                    bells.ring(gain)
+                                                }
                                             }
                                         },
                                         speak = null,
                                         active = stage is AppStage.Meditation && stage.at == current.at,
+                                        onTooLoud = ::hush.takeIf { player.playing || !hushed },
                                     )
                                 }
                                 is AppStage.Place -> {
@@ -599,6 +612,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                                                     MiniPlayer(
                                                         chosenSound(context, player),
                                                         onPause = { graph.player.pause(EndedBy.USER) },
+                                                        onTooLoud = graph.player::tooLoud,
                                                         onOpen = {
                                                             open(
                                                                 if (hasMusicLayer) Fn.MUSIC

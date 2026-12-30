@@ -102,7 +102,7 @@ private fun renderStoreShot(
     val night = shot == 1 || shot == 3 || shot == 5
     val content: @Composable () -> Unit = when (shot) {
         1 -> {
-            { HomeScreen(Modules().fns(), onOpen = {}, mini = { MiniPlayer(miniLabel, onPause = {}) }) }
+            { HomeScreen(Modules().fns(), onOpen = {}, mini = { MiniPlayer(miniLabel, onPause = {}, onTooLoud = {}) }) }
         }
         2 -> {
             {
