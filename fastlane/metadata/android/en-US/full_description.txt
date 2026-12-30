@@ -4,7 +4,7 @@ Everything runs on your phone. The F-Droid build asks for no network permission 
 
 <b>What it does</b>
 <ul>
-<li><b>Layered soundscapes</b>: combine synthesised noises (white, pink, brown, grey, Om hum), CC0 field recordings (rain, sea, stream, wind, fire, night, birds, café, train) and optional ambient music loops with individual volumes</li>
+<li><b>Layered soundscapes</b>: combine synthesised noises (white, pink, brown, grey, blue, Om hum), CC0 field recordings (rain, sea, stream, wind, fire, night, birds, café, train) and optional ambient music loops with individual mix percentages</li>
 <li><b>Guided breathing</b>: calm presets including Box 4-4-4-4, 4-7-8 and slow coherent breathing, with a short pre-session briefing and gentle 3-2-1 countdown</li>
 <li><b>Timed meditation</b>: quiet visual focus, soft ambient backing and a gentle closing bell</li>
 <li><b>Tones and pitch finder</b>: explore steady and patterned tones around your own pitch, with optional left/right ear profiles</li>

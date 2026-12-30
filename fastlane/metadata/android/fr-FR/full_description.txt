@@ -4,7 +4,7 @@ Tout se passe sur votre téléphone. La version F-Droid ne demande aucune permis
 
 <b>Ce qu’elle propose</b>
 <ul>
-<li><b>Paysages sonores en couches</b> : combinez bruits synthétisés (blanc, rose, brun, gris, bourdon Om), enregistrements de terrain sous licence CC0 (pluie, mer, ruisseau, vent, feu, nuit, oiseaux, café, train) et pistes musicales ambiantes facultatives avec réglages de volume indépendants</li>
+<li><b>Paysages sonores en couches</b> : combinez bruits synthétisés (blanc, rose, brun, gris, bleu, bourdon Om), enregistrements de terrain sous licence CC0 (pluie, mer, ruisseau, vent, feu, nuit, oiseaux, café, train) et pistes musicales ambiantes facultatives avec pourcentages de mixage indépendants</li>
 <li><b>Respiration guidée</b> : rythmes apaisés dont Carré 4-4-4-4, 4-7-8 et respiration cohérente, avec présentation avant séance et décompte 3-2-1</li>
 <li><b>Méditation minutée</b> : repère visuel discret, fond sonore doux et carillon de fin tout en retenue</li>
 <li><b>Tonalités et repère de hauteur</b> : explorez des sons continus ou en motifs autour de votre propre hauteur, avec profils oreille gauche et droite facultatifs</li>

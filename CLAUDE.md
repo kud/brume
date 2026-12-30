@@ -12,7 +12,7 @@ The name lives only in `gradle.properties` (`app.name`, `app.label`, `app.applic
 
 ## Working here
 
-- Full check: `export ANDROID_HOME=/root/android-sdk; ./gradlew -q :core:test :app:testGithubDebugUnitTest :app:testFdroidDebugUnitTest :app:lintGithubDebug :app:assembleGithubDebug :app:assembleFdroidDebug`, then `grep -c 'severity="Error"' app/build/reports/lint-results-githubDebug.xml` must print 0. Run it before every commit you'd push.
+- Full check: `./gradlew -q :core:test :app:testGithubDebugUnitTest :app:testFdroidDebugUnitTest :app:lintGithubDebug :app:lintFdroidDebug :app:assembleGithubDebug :app:assembleFdroidDebug`, then `grep -c 'severity="Error"' app/build/reports/lint-results-githubDebug.xml app/build/reports/lint-results-fdroidDebug.xml` must print 0 for both. Run it before every commit you'd push.
 - Versions move together, in `gradle/libs.versions.toml`: AGP 9 with its built-in Kotlin (no `org.jetbrains.kotlin.android`; `kotlin-jvm` in the root build sets the Kotlin version for every module), Gradle 9, KSP, Room, the Compose BOM and Robolectric. `compileSdk` follows what AndroidX asks for (37.2); `targetSdk` stays 35 until its behaviour changes are tested on a phone. Dependabot proposes updates weekly.
 - The release build shrinks resources it sees no use of. Anything found by name (`getIdentifier`) must have its prefix in `res/raw/keep.xml`; `GuardsTest` checks.
 - **Playback** uses the platform `MediaSession` and `Notification.MediaStyle`, not Media3. Media3 resolves now; the swap is a change of its own.
