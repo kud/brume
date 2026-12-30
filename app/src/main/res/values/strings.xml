@@ -828,7 +828,6 @@
     <!-- Tactile feedback, Zen music, and Settings diagnostic / developer tools -->
     <string name="settings_feedback">Soft sounds &amp; haptics</string>
     <string name="settings_feedback_summary">Quiet micro-tones and gentle taps across the app</string>
-    <string name="settings_updates">Updates</string>
     <string name="settings_about">About</string>
     <string name="settings_developer_row">Diagnostic &amp; developer</string>
     <string name="settings_developer_pill">Diagnostics</string>

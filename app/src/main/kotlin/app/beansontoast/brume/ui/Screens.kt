@@ -829,7 +829,8 @@ fun SettingsScreen(
     onThemeMode: (ThemeMode) -> Unit = {},
     appStyle: AppStyle = AppStyle.CALQUE,
     onAppStyle: (AppStyle) -> Unit = {},
-    onUpdates: (() -> Unit)? = null,
+    /** The github build's row to its updater (src/github); the fdroid build has none. */
+    updates: @Composable () -> Unit = {},
     onAbout: (() -> Unit)? = null,
     tinnitusSummary: String? = null,
     onTinnitus: (() -> Unit)? = null,
@@ -849,7 +850,7 @@ fun SettingsScreen(
     Box(Modifier.fillMaxSize()) {
         Column(
             Modifier.fillMaxSize().then(gutter).underChrome().padding(top = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Column(
                 Modifier.fillMaxWidth().clip(cardShape)
@@ -857,7 +858,7 @@ fun SettingsScreen(
                     .border(pigments.borderWidth, pigments.cardBorder, cardShape)
                     .padding(horizontal = 16.dp, vertical = 2.dp),
             ) {
-                NavRow(stringResource(R.string.settings_appearance), trailing = "$modeLabel · $styleLabel") {
+                NavRow(stringResource(R.string.settings_appearance), trailing = "$modeLabel · $styleLabel", compact = true) {
                     feedback?.tap(); open = SettingsSheet.APPEARANCE
                 }
                 HorizontalDivider(color = line)
@@ -866,7 +867,7 @@ fun SettingsScreen(
                 }
                 HorizontalDivider(color = line)
                 val on = listOf(modules.breath, modules.meditation, modules.tones, modules.tinnitus).count { it } + 1
-                NavRow(stringResource(R.string.modules_title), trailing = stringResource(R.string.modules_count, on, 5)) {
+                NavRow(stringResource(R.string.modules_title), trailing = stringResource(R.string.modules_count, on, 5), compact = true) {
                     feedback?.tap(); open = SettingsSheet.MODULES
                 }
                 if (onTinnitus != null) {
@@ -875,19 +876,20 @@ fun SettingsScreen(
                         stringResource(R.string.settings_tinnitus_title),
                         trailing = tinnitusSummary,
                         modifier = Modifier.brumeSharedBounds("page_finder", androidx.compose.foundation.shape.RoundedCornerShape(12.dp), zIndex = 1f),
+                        compact = true,
                     ) {
                         feedback?.tap(); onTinnitus()
                     }
                 }
                 if (language != null) {
                     HorizontalDivider(color = line)
-                    NavRow(stringResource(R.string.language_title), trailing = languageName(language.tag)) {
+                    NavRow(stringResource(R.string.language_title), trailing = languageName(language.tag), compact = true) {
                         feedback?.tap(); open = SettingsSheet.LANGUAGE
                     }
                 }
                 if (country != null) {
                     HorizontalDivider(color = line)
-                    NavRow(stringResource(R.string.country_title), trailing = countryName(country.chosen ?: country.guess)) {
+                    NavRow(stringResource(R.string.country_title), trailing = countryName(country.chosen ?: country.guess), compact = true) {
                         feedback?.tap(); open = SettingsSheet.COUNTRY
                     }
                 }
@@ -898,28 +900,24 @@ fun SettingsScreen(
                     .border(pigments.borderWidth, pigments.cardBorder, cardShape)
                     .padding(horizontal = 16.dp, vertical = 2.dp),
             ) {
-                NavRow(stringResource(R.string.sync_title), if (sync.hasFolder) syncSummary(sync) else stringResource(R.string.sync_row_off)) {
+                NavRow(stringResource(R.string.sync_title), if (sync.hasFolder) syncSummary(sync) else stringResource(R.string.sync_row_off), compact = true) {
                     feedback?.tap(); open = SettingsSheet.SYNC
                 }
                 HorizontalDivider(color = line)
-                NavRow(stringResource(R.string.import_title)) { feedback?.tap(); open = SettingsSheet.IMPORT }
+                NavRow(stringResource(R.string.import_title), compact = true) { feedback?.tap(); open = SettingsSheet.IMPORT }
                 HorizontalDivider(color = line)
-                NavRow(stringResource(R.string.settings_output)) { feedback?.tap(); onOutput() }
+                NavRow(stringResource(R.string.settings_output), compact = true) { feedback?.tap(); onOutput() }
                 HorizontalDivider(color = line)
                 SwitchRow(stringResource(R.string.settings_media_controls), stringResource(R.string.settings_media_controls_summary), mediaControls) {
                     feedback?.tap(); onMediaControls(it)
                 }
+                updates()
             }
-            // Quick utility pills: Updates (github flavor), About, and Diagnostic / Developer tools.
+            // Quick utility pills: About and Diagnostic / Developer tools.
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (HAS_IN_APP_UPDATES && onUpdates != null) {
-                    SettingsActionPill(stringResource(R.string.settings_updates), Modifier.weight(1f)) {
-                        feedback?.tap(); onUpdates()
-                    }
-                }
                 if (onAbout != null) {
                     SettingsActionPill(
                         stringResource(R.string.settings_about),

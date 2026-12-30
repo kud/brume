@@ -12,8 +12,8 @@ internal fun UpdatesOnOpen(canAnnounce: () -> Boolean, onFound: () -> Unit) = Un
 internal fun UpdatesAbout(onOpen: () -> Unit) = Unit
 
 @Composable
-internal fun UpdateSheet(open: Boolean, onDismiss: () -> Unit) = Unit
+internal fun UpdatesRow(onOpen: () -> Unit) = Unit
 
-/** Whether this build flavour ships the in-app GitHub updater (false for fdroid). */
-internal const val HAS_IN_APP_UPDATES: Boolean = false
+@Composable
+internal fun UpdateSheet(open: Boolean, onDismiss: () -> Unit) = Unit
 

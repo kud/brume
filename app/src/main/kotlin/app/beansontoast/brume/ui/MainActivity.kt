@@ -427,7 +427,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
             developerMode = developerMode, onDeveloperMode = graph.settings::setDeveloperMode,
             themeMode = themeMode, onThemeMode = { graph.settings.setThemeMode(it.name) },
             appStyle = appStyle, onAppStyle = { graph.settings.setAppStyle(it.name) },
-            onUpdates = if (HAS_IN_APP_UPDATES) ({ showUpdate = true }) else null,
+            updates = { UpdatesRow(onOpen = { showUpdate = true }) },
             onAbout = { push("about") },
             tinnitusSummary = tinnitusSummary,
             onTinnitus = { push("finder") },

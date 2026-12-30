@@ -105,9 +105,10 @@ fun EvidenceMark(evidence: Evidence, modifier: Modifier = Modifier) {
 
 /** A row that opens something: the words and a chevron carry it, 56 dp, announced as a button. */
 @Composable
-internal fun NavRow(title: String, summary: String? = null, trailing: String? = null, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun NavRow(title: String, summary: String? = null, trailing: String? = null, modifier: Modifier = Modifier, compact: Boolean = false, onClick: () -> Unit) {
     Row(
-        modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onClick).padding(vertical = 10.dp),
+        modifier.fillMaxWidth().heightIn(min = if (compact) 48.dp else 56.dp).clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = if (compact) 6.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(end = 8.dp)) {
