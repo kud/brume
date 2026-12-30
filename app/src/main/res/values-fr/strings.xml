@@ -826,7 +826,6 @@
     <!-- Tactile feedback, Zen music, and Settings diagnostic / developer tools -->
     <string name="settings_feedback">Sons doux &amp; vibrations</string>
     <string name="settings_feedback_summary">Micro-sons feutrés et légères vibrations dans l’app</string>
-    <string name="settings_updates">Mises à jour</string>
     <string name="settings_about">À propos</string>
     <string name="settings_developer_row">Diagnostic &amp; développeur</string>
     <string name="settings_developer_pill">Diagnostic</string>
