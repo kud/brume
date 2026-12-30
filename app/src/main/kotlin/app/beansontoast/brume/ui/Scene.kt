@@ -156,7 +156,7 @@ fun SoloScene(
             .padding(bottom = LocalChromeBottom.current).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             TimerWord(view, onClick = { timerSheetOpen = true })
             Spacer(Modifier.weight(1f))
-            TooLoudWord(actions.tooLoud)
+            TooLoudButton(actions.tooLoud)
         }
         TimerPickerSheet(
             open = timerSheetOpen,
@@ -533,24 +533,6 @@ internal fun TimerWord(ui: PlayerUi, onClick: () -> Unit) {
     ) {
         Icon(painterResource(R.drawable.ic_timer), null, tint = scheme.primary, modifier = Modifier.size(18.dp))
         Text(value, style = MaterialTheme.typography.labelLarge.tabular(), color = scheme.onSurface, modifier = Modifier.padding(start = 8.dp))
-    }
-}
-
-/** Always on screen, playing or not: soft terracotta-tinted pill that cuts to silence and lowers the next start. */
-@Composable
-private fun TooLoudWord(onTooLoud: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    Row(
-        Modifier.heightIn(min = 48.dp).clip(CircleShape)
-            .background(scheme.tertiaryContainer.copy(alpha = 0.78f))
-            .border(0.75.dp, scheme.tertiary.copy(alpha = 0.35f), CircleShape)
-            .clickable(role = Role.Button, onClick = onTooLoud)
-            .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(painterResource(R.drawable.ic_too_loud), null, tint = scheme.onTertiaryContainer, modifier = Modifier.size(18.dp))
-        Text(stringResource(R.string.action_too_loud), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
-            color = scheme.onTertiaryContainer, modifier = Modifier.padding(start = 8.dp))
     }
 }
 

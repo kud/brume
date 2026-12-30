@@ -244,6 +244,7 @@ fun BrumeTvRoot(graph: AppGraph, intro: LaunchIntro) {
     }
     var sessionStartedAt by rememberSaveable { mutableStateOf<Long?>(null) }
     var sessionStartedSound by rememberSaveable { mutableStateOf(false) }
+    var hushed by rememberSaveable { mutableStateOf(false) }
 
     DisposableEffect(Unit) { onDispose { graph.zenMusic.stop() } }
 
@@ -257,6 +258,7 @@ fun BrumeTvRoot(graph: AppGraph, intro: LaunchIntro) {
     }
 
     fun startUnderneath(wanted: Boolean) {
+        hushed = false
         sessionStartedSound = wanted && player.hasSound && !player.playing
         if (sessionStartedSound) graph.player.play()
     }
@@ -273,6 +275,13 @@ fun BrumeTvRoot(graph: AppGraph, intro: LaunchIntro) {
         if (meditation.music) graph.zenMusic.start(SideLevels.MUSIC)
         sessionStartedAt = SystemClock.elapsedRealtime()
         dest = TvDestination.MEDITATION_SESSION
+    }
+
+    fun hush() {
+        hushed = true
+        graph.player.tooLoud()
+        graph.bells.stop()
+        graph.zenMusic.stop()
     }
 
     fun endSession() {
@@ -447,6 +456,7 @@ fun BrumeTvRoot(graph: AppGraph, intro: LaunchIntro) {
                                         onEnd = ::endSession,
                                         speak = null,
                                         active = dest == TvDestination.BREATH_SESSION,
+                                        onTooLoud = ::hush.takeIf { player.playing || (breath.music && !hushed) },
                                     )
                                 }
 
@@ -458,16 +468,19 @@ fun BrumeTvRoot(graph: AppGraph, intro: LaunchIntro) {
                                         night = night,
                                         onEnd = ::endSession,
                                         onBell = { ring ->
-                                            val gain = SideLevels.BELL * ring.strength
-                                            if (ring == app.beansontoast.brume.core.calm.Ring.END) {
-                                                graph.zenMusic.stop()
-                                                graph.bells.ringGentleClose(gain)
-                                            } else {
-                                                graph.bells.ring(gain)
+                                            if (!hushed) {
+                                                val gain = SideLevels.BELL * ring.strength
+                                                if (ring == app.beansontoast.brume.core.calm.Ring.END) {
+                                                    graph.zenMusic.stop()
+                                                    graph.bells.ringGentleClose(gain)
+                                                } else {
+                                                    graph.bells.ring(gain)
+                                                }
                                             }
                                         },
                                         speak = null,
                                         active = dest == TvDestination.MEDITATION_SESSION,
+                                        onTooLoud = ::hush.takeIf { player.playing || !hushed },
                                     )
                                 }
                             }

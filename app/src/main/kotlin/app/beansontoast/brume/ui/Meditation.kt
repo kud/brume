@@ -427,6 +427,8 @@ fun MeditationSession(
     onBell: (Ring) -> Unit = {},
     speak: ((Line) -> Unit)? = null,
     active: Boolean = true,
+    /** Set while anything can sound: the bells, the music, the sound underneath. */
+    onTooLoud: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val reduced = still ?: rememberReducedMotion()
@@ -465,95 +467,103 @@ fun MeditationSession(
     val smoothElapsed = elapsed ?: if (reduced) clock else (initialElapsed + orbClock)
     val darkSurface = night || scheme.background.red * 0.299f + scheme.background.green * 0.587f + scheme.background.blue * 0.114f < 0.5f
     val veilColor = Color(0xFF0E0D0B)
-    Column(
-        Modifier.fillMaxSize().background(scheme.background)
-            .drawWithContent {
-                drawContent()
-                val veil = meditationVeilAlpha(smoothElapsed, timeline, darkSurface)
-                if (veil > 0.001f) drawRect(veilColor, alpha = veil)
+    Box(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.fillMaxSize().background(scheme.background)
+                .drawWithContent {
+                    drawContent()
+                    val veil = meditationVeilAlpha(smoothElapsed, timeline, darkSurface)
+                    if (veil > 0.001f) drawRect(veilColor, alpha = veil)
+                }
+                .safeDrawingPadding().padding(horizontal = 20.dp, vertical = 10.dp),
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                val end = stringResource(R.string.breath_end)
+                TextButton(onClick = onEnd, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = end }) {
+                    Icon(painterResource(R.drawable.ic_close), null, tint = scheme.onSurface, modifier = Modifier.size(20.dp))
+                    Text(end, style = MaterialTheme.typography.labelLarge, color = scheme.onSurface, modifier = Modifier.padding(start = 6.dp))
+                }
+                if (!place.done) {
+                    val left = kotlin.math.ceil(place.totalLeft).toInt()
+                    Text(
+                        stringResource(R.string.breath_left, left / 60, left % 60),
+                        style = MaterialTheme.typography.bodyMedium.tabular(),
+                        color = muted,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.weight(1f).padding(end = 8.dp),
+                    )
+                }
             }
-            .safeDrawingPadding().padding(horizontal = 20.dp, vertical = 10.dp),
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            val end = stringResource(R.string.breath_end)
-            TextButton(onClick = onEnd, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = end }) {
-                Icon(painterResource(R.drawable.ic_close), null, tint = scheme.onSurface, modifier = Modifier.size(20.dp))
-                Text(end, style = MaterialTheme.typography.labelLarge, color = scheme.onSurface, modifier = Modifier.padding(start = 6.dp))
-            }
-            if (!place.done) {
-                val left = kotlin.math.ceil(place.totalLeft).toInt()
+            if (place.done) {
+                RestingOrb(orbAt, still = true, modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 40.dp).alpha(fade)) {
+                    ZenPebblesAlcove(Modifier.size(width = 76.dp, height = 34.dp), still = true)
+                }
                 Text(
-                    stringResource(R.string.breath_left, left / 60, left % 60),
-                    style = MaterialTheme.typography.bodyMedium.tabular(),
-                    color = muted,
-                    textAlign = TextAlign.End,
-                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                    stringResource(R.string.breath_done),
+                    style = MaterialTheme.typography.headlineMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
                 )
+                Text(
+                    stringResource(R.string.breath_done_body),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = muted,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                )
+                OutlinedButton(onEnd, Modifier.align(Alignment.CenterHorizontally).padding(top = 24.dp, bottom = 32.dp).heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.breath_back))
+                }
+            } else {
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    RestingOrb(
+                        orbAt,
+                        still = reduced,
+                        modifier = Modifier
+                            .brumeSharedElement("meditation_orb", durationMs = 500, zIndex = 2f)
+                            .fillMaxSize()
+                            .padding(horizontal = 40.dp, vertical = 24.dp)
+                            .alpha(fade),
+                    )
+                    Crossfade(place.part.word(setup.meditation), Modifier.align(Alignment.Center), animationSpec = tween(if (reduced) 0 else 1500), label = "part") { id ->
+                        if (id != null) Text(
+                            stringResource(id),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = scheme.onSurface.copy(alpha = 0.88f),
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    val isArriving = place.part == Part.ARRIVE || place.part == Part.SETTLE
+                    val line = if (isArriving) null else guide?.current(elapsed ?: clock, CAPTION_SECONDS)?.what
+                    val messageRes = when {
+                        isArriving -> R.string.med_close_eyes_invite
+                        line != null -> line.text()
+                        else -> R.string.med_resting_hint
+                    }
+                    Crossfade(
+                        messageRes,
+                        Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp, start = 16.dp, end = 16.dp),
+                        animationSpec = tween(if (reduced) 0 else 1500),
+                        label = "line",
+                    ) { res ->
+                        Text(
+                            stringResource(res),
+                            style = if (res == R.string.med_resting_hint) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
+                            color = scheme.onSurface.copy(alpha = if (res == R.string.med_resting_hint) 0.68f else 0.86f),
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    }
+                }
+                Spacer(Modifier.height(64.dp))
             }
         }
-        if (place.done) {
-            RestingOrb(orbAt, still = true, modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 40.dp).alpha(fade)) {
-                ZenPebblesAlcove(Modifier.size(width = 76.dp, height = 34.dp), still = true)
+        // Over the dimming, never under it: the screen goes dark, this stays readable.
+        if (onTooLoud != null && !place.done) {
+            Box(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 16.dp)) {
+                TooLoudButton(onTooLoud)
             }
-            Text(
-                stringResource(R.string.breath_done),
-                style = MaterialTheme.typography.headlineMedium,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-            )
-            Text(
-                stringResource(R.string.breath_done_body),
-                style = MaterialTheme.typography.bodyLarge,
-                color = muted,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-            )
-            OutlinedButton(onEnd, Modifier.align(Alignment.CenterHorizontally).padding(top = 24.dp, bottom = 32.dp).heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.breath_back))
-            }
-        } else {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                RestingOrb(
-                    orbAt,
-                    still = reduced,
-                    modifier = Modifier
-                        .brumeSharedElement("meditation_orb", durationMs = 500, zIndex = 2f)
-                        .fillMaxSize()
-                        .padding(horizontal = 40.dp, vertical = 24.dp)
-                        .alpha(fade),
-                )
-                Crossfade(place.part.word(setup.meditation), Modifier.align(Alignment.Center), animationSpec = tween(if (reduced) 0 else 1500), label = "part") { id ->
-                    if (id != null) Text(
-                        stringResource(id),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = scheme.onSurface.copy(alpha = 0.88f),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                val isArriving = place.part == Part.ARRIVE || place.part == Part.SETTLE
-                val line = if (isArriving) null else guide?.current(elapsed ?: clock, CAPTION_SECONDS)?.what
-                val messageRes = when {
-                    isArriving -> R.string.med_close_eyes_invite
-                    line != null -> line.text()
-                    else -> R.string.med_resting_hint
-                }
-                Crossfade(
-                    messageRes,
-                    Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp, start = 16.dp, end = 16.dp),
-                    animationSpec = tween(if (reduced) 0 else 1500),
-                    label = "line",
-                ) { res ->
-                    Text(
-                        stringResource(res),
-                        style = if (res == R.string.med_resting_hint) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
-                        color = scheme.onSurface.copy(alpha = if (res == R.string.med_resting_hint) 0.68f else 0.86f),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-                    )
-                }
-            }
-            Spacer(Modifier.height(56.dp))
         }
     }
 }
