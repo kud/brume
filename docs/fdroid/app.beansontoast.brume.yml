@@ -11,10 +11,13 @@ Categories:
   - Ambient Sound
 License: GPL-3.0-or-later
 AuthorName: Erwann Mest
+AuthorEmail: m@kud.io
+AuthorWebSite: https://kud.io
 WebSite: https://brume.beansontoast.app
 SourceCode: https://github.com/kud/brume
 IssueTracker: https://github.com/kud/brume/issues
 Changelog: https://github.com/kud/brume/releases
+Donate: https://ko-fi.com/kud
 
 AutoName: Brume
 

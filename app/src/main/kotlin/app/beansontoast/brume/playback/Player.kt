@@ -51,6 +51,8 @@ data class PlayerUi(
     val balance: Float = Balance.CENTRE,
     /** Where the sound plays now; null until the first read. */
     val output: Output? = null,
+    /** True while the soundscape is gently exhaling after Pause, before reaching silence. */
+    val pausing: Boolean = false,
 ) {
     /** The two-layer form the renders and older screens were written against. */
     constructor(
@@ -286,7 +288,7 @@ class Player(
         if (_ui.value.playing) engine.post(Command.Timer(minutes))
     }
 
-    fun toggle() = if (_ui.value.playing) pause(EndedBy.USER) else play()
+    fun toggle() = if (_ui.value.playing && !_ui.value.pausing) pause(EndedBy.USER) else play()
 
     fun play() {
         val ui = _ui.value
@@ -295,20 +297,24 @@ class Player(
         engine.post(Command.Timer(ui.timerMinutes))
         engine.post(if (firstAtFull) Command.StartSlowly(LevelRules.FIRST_FULL_FADE_SECONDS) else Command.Start)
         if (!ui.playing) { sessionStartedAt = System.currentTimeMillis(); sessionStartFrames = engine.playedFrames }
-        _ui.update { it.copy(playing = true, status = null, timerRemainingMinutes = it.timerMinutes) }
+        _ui.update { it.copy(playing = true, pausing = false, status = null, timerRemainingMinutes = it.timerMinutes) }
         ContextCompat.startForegroundService(context, Intent(context, PlaybackService::class.java))
         startTicker()
     }
 
     fun pause(reason: EndedBy) {
-        if (!_ui.value.playing) return
+        val ui = _ui.value
+        if (!ui.playing) return
+        if (ui.pausing && reason == EndedBy.USER) return
         pendingEnd = reason
-        engine.post(Command.Pause)
+        _ui.update { it.copy(pausing = true) }
+        engine.post(if (reason == EndedBy.USER) Command.Pause else Command.QuickPause)
     }
 
     /** Cuts to silence at once. The next start fades in, as every start does. */
     fun tooLoud() {
         pendingEnd = EndedBy.TOO_LOUD
+        _ui.update { it.copy(pausing = true) }
         engine.post(Command.TooLoud)
     }
 
@@ -353,7 +359,7 @@ class Player(
             EndedBy.TIMER -> Status.TIMER
             EndedBy.USER, EndedBy.INTERRUPTED -> null
         }
-        _ui.update { it.copy(playing = false, timerRemainingMinutes = null, status = status) }
+        _ui.update { it.copy(playing = false, pausing = false, timerRemainingMinutes = null, status = status) }
         ticker?.cancel()
         pendingOutput?.let { pendingOutput = null; useOutput(it) }
     }

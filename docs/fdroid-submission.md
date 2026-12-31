@@ -29,6 +29,12 @@ Brume is a fully offline Android wellbeing and soundscape companion (GPL-3.0-or-
 
 The `fdroid` build has zero network permissions (enforced at build time by `checkNoNetwork*` and `GuardsTest`). Two optional author-generated ambient music loops are declared transparently under `NonFreeAssets` and can be toggled off in Settings › Activities › Music.
 
+Screenshots (rendered from invented fixtures, also in the fastlane folder):
+
+![home](https://raw.githubusercontent.com/kud/brume/main/fastlane/metadata/android/en-US/images/phoneScreenshots/1.png)
+![soundscape](https://raw.githubusercontent.com/kud/brume/main/fastlane/metadata/android/en-US/images/phoneScreenshots/2.png)
+![breathe](https://raw.githubusercontent.com/kud/brume/main/fastlane/metadata/android/en-US/images/phoneScreenshots/3.png)
+
 ## Checklist
 
 ### Policy

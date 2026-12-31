@@ -14,7 +14,10 @@ object LevelRules {
     const val FADE_IN_SECONDS = 3.0
     /** The first start after the update that plays at full level: long enough to reach for the volume keys. */
     const val FIRST_FULL_FADE_SECONDS = 12.0
-    const val PAUSE_FADE_SECONDS = 0.25
+    /** Graceful exhale when the user pauses the soundscape. */
+    const val PAUSE_FADE_SECONDS = 1.8
+    /** Prompt fade-out when audio focus is lost or headphones disconnect. */
+    const val QUICK_PAUSE_FADE_SECONDS = 0.25
     /** A layer taken out of the mix fades away over this, so the others are left in peace. */
     const val REMOVE_FADE_SECONDS = 1.0
     const val GAIN_RAMP_SECONDS = 0.02

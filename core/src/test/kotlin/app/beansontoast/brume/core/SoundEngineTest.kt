@@ -85,7 +85,7 @@ class SoundEngineTest {
         e.run(4.0, track)
         val bed = worst; worst = 0f
         e.post(Command.Level(PINK, 0.1f)); e.run(1.0, track)
-        e.post(Command.Pause); e.run(1.0, track)
+        e.post(Command.Pause); e.run(LevelRules.PAUSE_FADE_SECONDS + 0.1, track)
         assertTrue("step $worst against the sound's own $bed", worst <= bed * 1.5f)
     }
 
@@ -94,12 +94,26 @@ class SoundEngineTest {
         assertTrue(e.run(10.0).all { it < 0.96f })
     }
 
-    @Test fun `pause keeps the layers and start resumes them`() {
+    @Test fun `pause exhales gently, keeps the layers, and start resumes them`() {
         val e = engine(); e.post(Command.Start); e.run(4.0)
-        e.post(Command.Pause); e.run(0.5)
+        val settled = e.effectiveGain()
+        e.post(Command.Pause)
+        e.run(0.5)
+        assertEquals(SoundEngine.State.FADING_OUT, e.state)
+        assertTrue("still easing gently at 0.5 s", e.effectiveGain() in settled * 0.25f..settled * 0.9f)
+        e.run(LevelRules.PAUSE_FADE_SECONDS)
+        assertEquals(SoundEngine.State.STOPPED, e.state)
         assertEquals(SoundEngine.StopReason.PAUSED, e.stopReason)
         e.post(Command.Start)
         assertTrue(e.run(4.0).last() > 0f)
+    }
+
+    @Test fun `quick pause stops promptly for system interruptions`() {
+        val e = engine(); e.post(Command.Start); e.run(4.0)
+        e.post(Command.QuickPause)
+        e.run(LevelRules.QUICK_PAUSE_FADE_SECONDS + 0.05)
+        assertEquals(SoundEngine.State.STOPPED, e.state)
+        assertEquals(SoundEngine.StopReason.PAUSED, e.stopReason)
     }
 
     @Test fun `limit is continuous and bounded`() {
@@ -114,7 +128,7 @@ class SoundEngineTest {
         e.run(4.0)
         val settled = e.effectiveGain()
         e.post(Command.Pause)
-        e.run(0.05) // mid-way through the 250 ms exponential pause fade-out
+        e.run(0.6) // mid-way through the 1.8 s cosine-squared pause fade-out
         val midGain = e.effectiveGain()
         assertTrue("expected partial fade-out gain, got $midGain", midGain in settled * 0.1f..settled * 0.9f)
         e.post(Command.Start)

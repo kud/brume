@@ -358,23 +358,51 @@ private val DISC = 114.dp
 private fun Disc(ui: PlayerUi, ring: Float?, @StringRes word: Int?, onClick: () -> Unit, always: Boolean = false) {
     val scheme = MaterialTheme.colorScheme
     val night = duskTheme()
+    val reduced = rememberReducedMotion()
     val has = always || ui.hasSound
+    val active = ui.playing && !ui.pausing
     val label = stringResource(word ?: when {
         !has -> R.string.action_pick
-        ui.playing -> R.string.action_pause
+        active -> R.string.action_pause
         else -> R.string.action_play
     })
-    val discBg = when {
+    val targetBg = when {
         !has -> scheme.surfaceContainerLowest.copy(alpha = 0.72f)
-        ui.playing -> scheme.primary
+        active -> scheme.primary
         night -> Color(0xFFEDE5D8)
         else -> Color(0xFF231E1A)
     }
-    val iconTint = when {
+    val targetTint = when {
         !has -> scheme.onSurface
-        ui.playing -> scheme.onPrimary
+        active -> scheme.onPrimary
         night -> Color(0xFF171310)
         else -> Color(0xFFF8F3EA)
+    }
+    val transitionMs = if (ui.pausing) Motion.SLOW else Motion.CALM
+    val discBg by androidx.compose.animation.animateColorAsState(
+        targetValue = targetBg,
+        animationSpec = Motion.tween(transitionMs),
+        label = "discBg",
+    )
+    val iconTint by androidx.compose.animation.animateColorAsState(
+        targetValue = targetTint,
+        animationSpec = Motion.tween(transitionMs),
+        label = "discTint",
+    )
+    val borderAlpha by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (active) 0.75f else 0.35f,
+        animationSpec = Motion.tween(transitionMs),
+        label = "discBorder",
+    )
+    // Gentle exhale halo expanding and dissolving into the dial when pausing an ambience.
+    val exhale = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(ui.pausing, reduced) {
+        if (ui.pausing && !reduced) {
+            exhale.snapTo(0f)
+            exhale.animateTo(1f, animationSpec = Motion.tween(1_200))
+        } else {
+            exhale.snapTo(0f)
+        }
     }
     val tickColor = if (night) scheme.primary else scheme.onSurface
     Box(Modifier.size(204.dp), contentAlignment = Alignment.Center) {
@@ -412,6 +440,18 @@ private fun Disc(ui: PlayerUi, ring: Float?, @StringRes word: Int?, onClick: () 
                 center = Offset(cx, cy),
                 style = Stroke(1.0.dp.toPx()),
             )
+            if (ui.pausing && exhale.value in 0.001f..0.999f) {
+                val p = exhale.value
+                val startR = DISC.toPx() / 2f
+                val haloR = startR + (arcR - startR) * p
+                val haloAlpha = (1f - p) * (1f - p) * 0.42f
+                drawCircle(
+                    color = scheme.primary.copy(alpha = haloAlpha),
+                    radius = haloR,
+                    center = Offset(cx, cy),
+                    style = Stroke(width = (2.0f - 1.0f * p).dp.toPx()),
+                )
+            }
             if (ring != null) {
                 val sweep = 360f * ring
                 drawArc(
@@ -428,21 +468,32 @@ private fun Disc(ui: PlayerUi, ring: Float?, @StringRes word: Int?, onClick: () 
                 drawCircle(scheme.primary, 3.5.dp.toPx(), tip)
             }
         }
-    val feedback = app.beansontoast.brume.playback.LocalFeedback.current
-    Box(
+        val feedback = app.beansontoast.brume.playback.LocalFeedback.current
+        val iconState = when {
+            !has -> 0
+            active -> 1
+            else -> 2
+        }
+        Box(
             Modifier.size(DISC).clip(CircleShape)
                 .background(discBg)
                 .then(
                     if (!has) Modifier.border(1.25.dp, scheme.outline, CircleShape)
-                    else Modifier.border(1.25.dp, scheme.primary.copy(alpha = if (ui.playing) 0.75f else 0.35f), CircleShape),
+                    else Modifier.border(1.25.dp, scheme.primary.copy(alpha = borderAlpha), CircleShape),
                 )
-                .clickable(role = Role.Button, onClickLabel = label) { feedback?.confirm(); onClick() }.semantics { contentDescription = label },
+                .clickable(role = Role.Button, onClickLabel = label) {
+                    if (active) feedback?.settle() else feedback?.confirm()
+                    onClick()
+                }
+                .semantics { contentDescription = label },
             contentAlignment = Alignment.Center,
         ) {
-            when {
-                !has -> Icon(painterResource(R.drawable.ic_plus), null, tint = iconTint, modifier = Modifier.size(30.dp))
-                ui.playing -> Icon(painterResource(R.drawable.ic_pause), null, tint = iconTint, modifier = Modifier.size(34.dp))
-                else -> Icon(painterResource(R.drawable.ic_play), null, tint = iconTint, modifier = Modifier.size(38.dp))
+            Crossfade(targetState = iconState, animationSpec = Motion.tween(Motion.CALM), label = "discIcon") { state ->
+                when (state) {
+                    0 -> Icon(painterResource(R.drawable.ic_plus), null, tint = iconTint, modifier = Modifier.size(30.dp))
+                    1 -> Icon(painterResource(R.drawable.ic_pause), null, tint = iconTint, modifier = Modifier.size(34.dp))
+                    else -> Icon(painterResource(R.drawable.ic_play), null, tint = iconTint, modifier = Modifier.size(38.dp))
+                }
             }
         }
     }
