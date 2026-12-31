@@ -46,6 +46,8 @@ class SoundEngine(
         /** A start that takes [seconds] to rise, for the first one after an update that plays louder. */
         data class StartSlowly(val seconds: Double) : Command
         data object Pause : Command
+        /** Prompt fade-out for system interruptions (headphones unplugged, incoming call). */
+        data object QuickPause : Command
         data object TooLoud : Command
     }
 
@@ -96,7 +98,9 @@ class SoundEngine(
     private var startFrames = fadeInFrames
     private var fadeInAt = 0L
     private var master = 0f
-    private var outStep = 0f
+    private var fadeOutStart = 0f
+    private var fadeOutAt = 0L
+    private var fadeOutFrames = 1L
     private var pendingReason: StopReason? = null
 
     private var timerTotal = 0L
@@ -135,6 +139,7 @@ class SoundEngine(
             Command.Start -> start(fadeInFrames)
             is Command.StartSlowly -> start((rate * command.seconds).toLong())
             Command.Pause -> fadeOut(LevelRules.PAUSE_FADE_SECONDS, StopReason.PAUSED)
+            Command.QuickPause -> fadeOut(LevelRules.QUICK_PAUSE_FADE_SECONDS, StopReason.PAUSED)
             Command.TooLoud -> fadeOut(LevelRules.GAIN_RAMP_SECONDS, StopReason.TOO_LOUD)
         }
     }
@@ -185,7 +190,13 @@ class SoundEngine(
         if (state == State.STOPPED) { stopReason = reason; return }
         state = State.FADING_OUT
         pendingReason = reason
-        outStep = (master / (rate * seconds)).toFloat().coerceAtLeast(1e-6f)
+        fadeOutStart = master.coerceIn(0f, 1f)
+        fadeOutAt = 0L
+        fadeOutFrames = (rate * seconds).toLong().coerceAtLeast(1L)
+        if (fadeOutStart <= SILENT) {
+            master = 0f
+            stop(reason)
+        }
     }
 
     /** Fills [out] with [frames] interleaved stereo frames. Allocates nothing unless a command arrived. */
@@ -198,8 +209,15 @@ class SoundEngine(
                 fadeInAt++
                 master = ((1 - cos(PI * fadeInAt / startFrames)) / 2).toFloat()
             } else if (state == State.FADING_OUT) {
-                master -= outStep
-                if (master <= SILENT) { master = 0f; stop(pendingReason ?: StopReason.PAUSED) }
+                fadeOutAt++
+                if (fadeOutAt >= fadeOutFrames) {
+                    master = 0f
+                    stop(pendingReason ?: StopReason.PAUSED)
+                } else {
+                    val c = ((1.0 + cos(PI * fadeOutAt / fadeOutFrames)) / 2.0).toFloat()
+                    master = fadeOutStart * c * c
+                    if (master <= SILENT) { master = 0f; stop(pendingReason ?: StopReason.PAUSED) }
+                }
             }
 
             var timerGain = 1f

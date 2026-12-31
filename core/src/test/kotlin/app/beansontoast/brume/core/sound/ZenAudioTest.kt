@@ -8,16 +8,20 @@ import kotlin.math.sqrt
 
 class ZenAudioTest {
     @Test
-    fun `tap and confirm chimes are smooth, finite, and bounded by gain`() {
+    fun `tap, confirm and settle chimes are smooth, finite, and bounded by gain`() {
         val tap = ZenChime.renderTap(48_000, 0.14f)
         val confirm = ZenChime.renderConfirm(48_000, 0.16f)
-        assertTrue(tap.isNotEmpty() && confirm.isNotEmpty())
+        val settle = ZenChime.renderSettle(48_000, 0.13f)
+        assertTrue(tap.isNotEmpty() && confirm.isNotEmpty() && settle.isNotEmpty())
         assertEquals(0f, tap.first(), 1e-4f)
         assertEquals(0f, confirm.first(), 1e-4f)
+        assertEquals(0f, settle.first(), 1e-4f)
         assertTrue(tap.all { it.isFinite() && abs(it) <= 0.1401f })
         assertTrue(confirm.all { it.isFinite() && abs(it) <= 0.1601f })
+        assertTrue(settle.all { it.isFinite() && abs(it) <= 0.1301f })
         assertTrue(tap.maxOf { abs(it) } > 0.10f)
         assertTrue(confirm.maxOf { abs(it) } > 0.12f)
+        assertTrue(settle.maxOf { abs(it) } > 0.09f)
     }
 
     @Test

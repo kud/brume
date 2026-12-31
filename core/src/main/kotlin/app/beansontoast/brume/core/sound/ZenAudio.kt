@@ -15,6 +15,7 @@ import kotlin.math.tanh
 object ZenChime {
     const val TAP_SECONDS = 0.065
     const val CONFIRM_SECONDS = 0.145
+    const val SETTLE_SECONDS = 0.21
 
     /** Velvety wooden-pebble micro-tone for taps and navigation (528 Hz + gentle octave overtone). */
     fun renderTap(rate: Int, gain: Float = 0.14f): FloatArray {
@@ -45,6 +46,29 @@ object ZenChime {
             val envIn = if (i < attack) (1.0 - cos(PI * i / attack)) * 0.5 else 1.0
             val envOut = if (i >= n - tail) (1.0 + cos(PI * (i - (n - tail)) / tail)) * 0.5 else 1.0
             body * envIn * envOut
+        }
+        return normalise(raw, gain)
+    }
+
+    /** Warm descending fourth micro-chime for pausing an ambience: settles gently from 528 Hz to 396 Hz. */
+    fun renderSettle(rate: Int, gain: Float = 0.13f): FloatArray {
+        val n = (rate * SETTLE_SECONDS).toInt().coerceAtLeast(1)
+        val attack = (rate * 0.010).toInt().coerceAtLeast(1)
+        val tail = (rate * 0.055).toInt().coerceAtLeast(1)
+        val secondStart = 0.055
+        val raw = DoubleArray(n) { i ->
+            val t = i.toDouble() / rate
+            val first = sin(2.0 * PI * 528.0 * t) * exp(-22.0 * t)
+            val second = if (t >= secondStart) {
+                val u = t - secondStart
+                val in2 = if (u < 0.012) (1.0 - cos(PI * u / 0.012)) * 0.5 else 1.0
+                (0.82 * sin(2.0 * PI * 396.0 * u) + 0.18 * sin(2.0 * PI * 792.0 * u)) * exp(-15.0 * u) * in2
+            } else {
+                0.0
+            }
+            val envIn = if (i < attack) (1.0 - cos(PI * i / attack)) * 0.5 else 1.0
+            val envOut = if (i >= n - tail) (1.0 + cos(PI * (i - (n - tail)) / tail)) * 0.5 else 1.0
+            (first + second) * envIn * envOut
         }
         return normalise(raw, gain)
     }

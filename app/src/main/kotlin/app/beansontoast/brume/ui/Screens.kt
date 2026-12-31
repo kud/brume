@@ -258,9 +258,14 @@ internal fun Dock(
         ui.mode == Mode.TONES && ui.tones.match -> stringResource(R.string.listen_state_ready, stringResource(R.string.tones_match))
         else -> stringResource(R.string.listen_state_ready, sound)
     }
+    val active = ui.playing && !ui.pausing
     // Pinned at the page's foot, so it stands clear of the floating bar.
     Box(Modifier.fillMaxWidth().padding(bottom = chromeBottom())) {
-        val strength = if (ui.playing) 1f else 0.35f
+        val strength by androidx.compose.animation.core.animateFloatAsState(
+            targetValue = if (active) 1f else 0.35f,
+            animationSpec = Motion.tween(Motion.SLOW),
+            label = "mistStrength",
+        )
         val mistInk = MaterialTheme.colorScheme.onSurfaceVariant
         Mist(Modifier.fillMaxWidth().height(132.dp).align(Alignment.Center), strength = strength, color = mistInk)
         Column(gutter.padding(top = 8.dp, bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -286,23 +291,35 @@ internal fun Dock(
 @Composable
 private fun PlayDisc(ui: PlayerUi, onToggle: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
+    val feedback = app.beansontoast.brume.playback.LocalFeedback.current
+    val active = ui.playing && !ui.pausing
     val word = stringResource(when {
         !ui.hasSound -> R.string.action_pick
-        ui.playing -> R.string.action_pause
+        active -> R.string.action_pause
         else -> R.string.action_play
     })
+    val iconState = when {
+        !ui.hasSound -> 0
+        active -> 1
+        else -> 2
+    }
     val shape = CircleShape
     Box(
         Modifier.size(84.dp).clip(shape)
             .then(if (ui.hasSound) Modifier.background(scheme.inverseSurface) else Modifier.border(2.dp, scheme.outline, shape))
-            .clickable(role = Role.Button, onClickLabel = word, onClick = onToggle)
+            .clickable(role = Role.Button, onClickLabel = word) {
+                if (active) feedback?.settle() else feedback?.confirm()
+                onToggle()
+            }
             .semantics { contentDescription = word },
         contentAlignment = Alignment.Center,
     ) {
-        when {
-            !ui.hasSound -> Icon(painterResource(R.drawable.ic_brume_mark), null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(36.dp))
-            ui.playing -> Icon(painterResource(R.drawable.ic_pause), null, tint = scheme.inverseOnSurface, modifier = Modifier.size(36.dp))
-            else -> Icon(painterResource(R.drawable.ic_play), null, tint = scheme.inverseOnSurface, modifier = Modifier.size(40.dp))
+        Crossfade(targetState = iconState, animationSpec = Motion.tween(Motion.CALM), label = "playDiscIcon") { state ->
+            when (state) {
+                0 -> Icon(painterResource(R.drawable.ic_brume_mark), null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(36.dp))
+                1 -> Icon(painterResource(R.drawable.ic_pause), null, tint = scheme.inverseOnSurface, modifier = Modifier.size(36.dp))
+                else -> Icon(painterResource(R.drawable.ic_play), null, tint = scheme.inverseOnSurface, modifier = Modifier.size(40.dp))
+            }
         }
     }
 }

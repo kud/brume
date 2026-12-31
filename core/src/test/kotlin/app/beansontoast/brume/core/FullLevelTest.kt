@@ -112,7 +112,7 @@ class FullLevelTest {
         assertTrue(e.effectiveGain() < SoundEngine.HEADROOM * 0.2f, "at 3 s: ${e.effectiveGain()}")
         e.peak(9.5)
         assertEquals(SoundEngine.HEADROOM, e.effectiveGain(), 1e-3f)
-        e.post(Command.Pause); e.peak(0.5); e.post(Command.Start); e.peak(3.2)
+        e.post(Command.Pause); e.peak(LevelRules.PAUSE_FADE_SECONDS + 0.1); e.post(Command.Start); e.peak(3.2)
         assertEquals(SoundEngine.HEADROOM, e.effectiveGain(), 1e-3f)
     }
 }

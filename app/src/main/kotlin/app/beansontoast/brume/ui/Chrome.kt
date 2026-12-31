@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -211,10 +212,22 @@ fun TooLoudButton(onTooLoud: () -> Unit, modifier: Modifier = Modifier) {
  * Pause, and Too loud. Tapping the title reopens its scene.
  */
 @Composable
-fun MiniPlayer(name: String, onPause: () -> Unit, onTooLoud: () -> Unit, onOpen: () -> Unit = {}) {
+fun MiniPlayer(
+    name: String,
+    onPause: () -> Unit,
+    onTooLoud: () -> Unit,
+    onOpen: () -> Unit = {},
+    pausing: Boolean = false,
+) {
     val pigments = brumePigments()
+    val feedback = app.beansontoast.brume.playback.LocalFeedback.current
     val pause = stringResource(R.string.action_pause)
     val shape = RoundedCornerShape(pigments.cardRadius)
+    val contentAlpha by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (pausing) 0.55f else 1f,
+        animationSpec = app.beansontoast.design.Motion.tween(app.beansontoast.design.Motion.SLOW),
+        label = "miniPause",
+    )
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(shape)
             .background(pigments.sleepSurface)
@@ -227,18 +240,21 @@ fun MiniPlayer(name: String, onPause: () -> Unit, onTooLoud: () -> Unit, onOpen:
             verticalArrangement = Arrangement.Center,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(Modifier.size(6.dp).clip(CircleShape).background(pigments.sleepAccent))
-                Text(stringResource(R.string.home_playing), style = MaterialTheme.typography.labelSmall, color = pigments.sleepAccent)
+                Box(Modifier.size(6.dp).clip(CircleShape).background(pigments.sleepAccent.copy(alpha = contentAlpha)))
+                Text(stringResource(R.string.home_playing), style = MaterialTheme.typography.labelSmall, color = pigments.sleepAccent.copy(alpha = contentAlpha))
             }
-            Text(name, style = MaterialTheme.typography.titleSmall, color = pigments.sleepInk, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(name, style = MaterialTheme.typography.titleSmall, color = pigments.sleepInk.copy(alpha = contentAlpha), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Box(
             Modifier.size(48.dp).clip(CircleShape)
-                .clickable(role = Role.Button, onClickLabel = pause, onClick = onPause)
+                .clickable(enabled = !pausing, role = Role.Button, onClickLabel = pause) {
+                    feedback?.settle()
+                    onPause()
+                }
                 .semantics { contentDescription = pause },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(R.drawable.ic_pause), null, tint = pigments.sleepAccent, modifier = Modifier.size(22.dp))
+            Icon(painterResource(R.drawable.ic_pause), null, tint = pigments.sleepAccent.copy(alpha = contentAlpha), modifier = Modifier.size(22.dp))
         }
         TooLoudButton(onTooLoud, Modifier.padding(4.dp))
     }

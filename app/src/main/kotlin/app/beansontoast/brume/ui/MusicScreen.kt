@@ -76,7 +76,7 @@ fun MusicScreen(
         ?: tracks.firstOrNull()
         ?: Ambience.KISSATEN
     val activeSound = Sound.Recorded(activeAmbience)
-    val isPlayingTrack = ui.playing && activeSound in ui.sounds
+    val isPlayingTrack = ui.playing && !ui.pausing && activeSound in ui.sounds
     val extraLayers = ui.sounds.filterNot { it is Sound.Recorded && it.ambience.isMusic }
 
     val scheme = MaterialTheme.colorScheme
@@ -140,29 +140,51 @@ fun MusicScreen(
             // Primary play/pause control (follows the phone's own media volume directly).
             Spacer(Modifier.height(18.dp))
             val playDesc = stringResource(if (isPlayingTrack) R.string.action_pause else R.string.action_play)
+            val transitionMs = if (ui.pausing) app.beansontoast.design.Motion.SLOW else app.beansontoast.design.Motion.CALM
+            val discBg by androidx.compose.animation.animateColorAsState(
+                targetValue = if (isPlayingTrack) scheme.primary else scheme.surfaceContainerLowest,
+                animationSpec = app.beansontoast.design.Motion.tween(transitionMs),
+                label = "musicDiscBg",
+            )
+            val discBorder by androidx.compose.animation.animateColorAsState(
+                targetValue = if (isPlayingTrack) scheme.primary else scheme.primary.copy(alpha = 0.55f),
+                animationSpec = app.beansontoast.design.Motion.tween(transitionMs),
+                label = "musicDiscBorder",
+            )
+            val discTint by androidx.compose.animation.animateColorAsState(
+                targetValue = if (isPlayingTrack) scheme.onPrimary else scheme.onSurface,
+                animationSpec = app.beansontoast.design.Motion.tween(transitionMs),
+                label = "musicDiscTint",
+            )
             Box(
                 Modifier
                     .size(72.dp)
                     .clip(CircleShape)
-                    .background(if (isPlayingTrack) scheme.primary else scheme.surfaceContainerLowest)
+                    .background(discBg)
                     .border(
                         width = 1.5.dp,
-                        color = if (isPlayingTrack) scheme.primary else scheme.primary.copy(alpha = 0.55f),
+                        color = discBorder,
                         shape = CircleShape,
                     )
                     .clickable(role = Role.Button, onClickLabel = playDesc) {
-                        feedback?.confirm()
+                        if (isPlayingTrack) feedback?.settle() else feedback?.confirm()
                         onToggleTrack(activeAmbience)
                     }
                     .semantics { contentDescription = playDesc },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    painterResource(if (isPlayingTrack) R.drawable.ic_pause else R.drawable.ic_play),
-                    null,
-                    tint = if (isPlayingTrack) scheme.onPrimary else scheme.onSurface,
-                    modifier = Modifier.size(32.dp),
-                )
+                androidx.compose.animation.Crossfade(
+                    targetState = isPlayingTrack,
+                    animationSpec = app.beansontoast.design.Motion.tween(app.beansontoast.design.Motion.CALM),
+                    label = "musicPlayIcon",
+                ) { playing ->
+                    Icon(
+                        painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play),
+                        null,
+                        tint = discTint,
+                        modifier = Modifier.size(32.dp),
+                    )
+                }
             }
 
             // Track list card.

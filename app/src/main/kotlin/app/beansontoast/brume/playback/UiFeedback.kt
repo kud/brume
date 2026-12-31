@@ -34,19 +34,29 @@ class UiFeedback(
     }
     @Volatile private var tapWave: FloatArray? = null
     @Volatile private var confirmWave: FloatArray? = null
+    @Volatile private var settleWave: FloatArray? = null
+
+    private enum class Chime { TAP, CONFIRM, SETTLE }
 
     /** Gentle stone-tap haptic + soft micro-tone for cards, tiles and navigation. */
     fun tap() {
         if (!enabled()) return
         vibrateSoft(confirm = false)
-        playChime(confirm = false)
+        playChime(Chime.TAP)
     }
 
     /** Slightly warmer fifth micro-chime + gentle haptic for starting a session or confirming. */
     fun confirm() {
         if (!enabled()) return
         vibrateSoft(confirm = true)
-        playChime(confirm = true)
+        playChime(Chime.CONFIRM)
+    }
+
+    /** Warm descending fourth micro-chime + soft haptic for gently pausing an ambience. */
+    fun settle() {
+        if (!enabled()) return
+        vibrateSoft(confirm = false)
+        playChime(Chime.SETTLE)
     }
 
     private fun vibrateSoft(confirm: Boolean) {
@@ -63,13 +73,18 @@ class UiFeedback(
         }
     }
 
-    private fun playChime(confirm: Boolean) {
+    private fun playChime(chime: Chime) {
         if (audioManager?.ringerMode != AudioManager.RINGER_MODE_NORMAL) return
         executor.execute {
-            val samples = if (confirm) {
-                confirmWave ?: ZenChime.renderConfirm(rate, gain = 0.14f).also { confirmWave = it }
-            } else {
-                tapWave ?: ZenChime.renderTap(rate, gain = 0.11f).also { tapWave = it }
+            val samples = when (chime) {
+                Chime.TAP -> tapWave ?: ZenChime.renderTap(rate, gain = 0.11f).also { tapWave = it }
+                Chime.CONFIRM -> confirmWave ?: ZenChime.renderConfirm(rate, gain = 0.14f).also { confirmWave = it }
+                Chime.SETTLE -> settleWave ?: ZenChime.renderSettle(rate, gain = 0.12f).also { settleWave = it }
+            }
+            val sleepMs = when (chime) {
+                Chime.TAP -> 95L
+                Chime.CONFIRM -> 180L
+                Chime.SETTLE -> 240L
             }
             val track = runCatching {
                 AudioTrack.Builder()
@@ -94,7 +109,7 @@ class UiFeedback(
                 runCatching {
                     track.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING)
                     track.play()
-                    Thread.sleep(if (confirm) 180L else 95L)
+                    Thread.sleep(sleepMs)
                 }
             } finally {
                 runCatching { track.stop() }

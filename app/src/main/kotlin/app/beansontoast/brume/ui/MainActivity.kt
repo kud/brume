@@ -299,7 +299,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
     fun toggleMusicTrack(track: Ambience) {
         val now = graph.player.ui.value
         val target = Sound.Recorded(track)
-        if (now.playing && now.mode == SoundEngine.Mode.SOUNDS && target in now.sounds) {
+        if (now.playing && !now.pausing && now.mode == SoundEngine.Mode.SOUNDS && target in now.sounds) {
             graph.player.pause(EndedBy.USER)
         } else {
             selectMusicTrack(track)
@@ -620,6 +620,7 @@ private fun BrumeRoot(graph: AppGraph, intro: LaunchIntro) {
                                                                 else Fn.SETTLE,
                                                             )
                                                         },
+                                                        pausing = player.pausing,
                                                     )
                                                 }
                                             } else null,
